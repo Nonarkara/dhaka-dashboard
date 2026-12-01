@@ -86,34 +86,22 @@ ok("every measured layer exists in the GIBS catalogue", () => {
   }
 });
 
-// ── 1b. Every measured layer must still be publishing ──────────────────────
-// A layer can still exist in the catalogue and still have stopped publishing:
-// NASA moved the Suomi NPP Day/Night Band to NOAA-20 on 2026-11-02, and the
-// atlas went on naming the dead product — publishing a three-week-old night
-// as if it were tonight's. The catalogue is the authority on when a layer
-// stopped, and a measured layer whose last observation is older than its own
-// allowance is a layer the atlas must not be publishing at all.
-ok("every measured layer is still publishing inside its own window", () => {
-  const now = new Date();
-  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+// Replay the published observation window as of the fixture capture date.
+// Current availability is checked with decoded data in the live release gates.
+ok("every measured layer was within its window when the catalogue was captured", () => {
+  const captured = Date.parse(`${catalogue.captured}T00:00:00Z`);
+  assert.ok(Number.isFinite(captured), "catalogue capture date is invalid");
   const allowance = catalogue.observationWindowDays ?? 4;
   for (const layer of MEASURED_LAYERS) {
-    // A static map has no observation date to age.
     if (layer.static === true) continue;
     const entry = catalogue.layers[layer.id];
-    assert.ok(entry?.latest, `layer ${layer.id} publishes no dated observations in the catalogue`);
-    const ageDays = Math.round((midnight - Date.parse(`${entry.latest}T00:00:00Z`)) / 86400000);
+    assert.ok(entry?.latest, `layer ${layer.id} has no dated catalogue observations`);
+    const ageDays = (captured - Date.parse(`${entry.latest}T00:00:00Z`)) / 86400000;
     const limit = layer.maxObservationAgeDays ?? allowance;
-    assert.ok(
-      ageDays <= limit,
-      `layer ${layer.id} stopped publishing observations on ${entry.latest} — ${ageDays} days ago, ` +
-        `beyond the ${limit}-day window it may be published in. Refresh the catalogue with ` +
-        `\`npm run catalogue:gibs\`; if the product is still gone, move the atlas to its successor ` +
-        `rather than widening the window.`,
-    );
-    // The Worker's own date summary must know the layer, or the collector
-    // never probes the date the catalogue names.
-    assert.ok(GIBS_CATALOGUE_LATEST[layer.id], `the Worker has no catalogue date for ${layer.id}`);
+    assert.ok(ageDays >= 0 && ageDays <= limit,
+      `layer ${layer.id}: ${entry.latest} is outside its ${limit}-day window at capture ${catalogue.captured}`);
+    assert.equal(GIBS_CATALOGUE_LATEST[layer.id], entry.latest,
+      `the Worker catalogue date for ${layer.id} disagrees with the fixture`);
   }
 });
 

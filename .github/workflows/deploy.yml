@@ -3,6 +3,8 @@ name: Validate and optionally release Dhaka
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       release:
@@ -14,12 +16,11 @@ on:
 # A push never deploys. Manual CI releases serialize; local canonical releases
 # additionally check that no manual CI run is queued/running before upload.
 concurrency:
-  group: dhaka-production
+  group: ${{ github.event_name == 'pull_request' && format('dhaka-pr-{0}', github.event.pull_request.number) || 'dhaka-production' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-  deployments: write
 
 jobs:
   gate-and-deploy:
@@ -47,19 +48,21 @@ jobs:
       - name: Run test contract suite
         run: npm test
 
+      - name: Summarize validation
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release) }}
+        run: |
+          echo "### Validation only — no deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "Checks passed. Production was not deployed or verified by this run." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Select release writer
+        if: github.event_name == 'workflow_dispatch' && inputs.release
         id: cf_auth
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          RELEASE_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
           DHAKA_RELEASE_DIR: ${{ runner.temp }}/dhaka-release
         run: |
-          echo "release_requested=$RELEASE_REQUESTED" >> "$GITHUB_OUTPUT"
-          if [ "$RELEASE_REQUESTED" != true ]; then
-            echo "has_token=false" >> "$GITHUB_OUTPUT"
-            echo "### Validation only — no deployment" >> "$GITHUB_STEP_SUMMARY"
-            echo "Checks passed; production was not deployed or verified by this run." >> "$GITHUB_STEP_SUMMARY"
-          elif [ -z "$CF_TOKEN" ]; then
+          echo "release_requested=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$CF_TOKEN" ]; then
             echo "has_token=false" >> "$GITHUB_OUTPUT"
             echo "::error::A manual release was requested but CLOUDFLARE_API_TOKEN is not configured. Production was not deployed."
             node scripts/lib/release-receipt.mjs init "$DHAKA_RELEASE_DIR/receipt.json"

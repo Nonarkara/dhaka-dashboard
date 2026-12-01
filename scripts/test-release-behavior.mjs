@@ -154,7 +154,10 @@ globalThis.fetch=async()=>{if(mode==='transport')throw Error('fixture transport 
   }
   console.log('✓ Actual satellite gate: healthy, acceptable partial, two quiet instruments, low coverage, missing/unit/source faults and transport classification.');
   const workflow=readFileSync('.github/workflows/deploy.yml','utf8');
-  assert.match(workflow,/concurrency:[\s\S]*group: dhaka-production[\s\S]*cancel-in-progress: false/);
+  assert.match(workflow,/^  pull_request:\n    branches: \[main\]/m);
+  assert.match(workflow,/concurrency:\n  group: .*'dhaka-pr-\{0\}'.*\|\| 'dhaka-production'.*\n  cancel-in-progress: false/);
+  assert.match(workflow,/^permissions:\n  contents: read\n\njobs:/m);
+  assert.match(workflow,/name: Select release writer\n        if: github.event_name == 'workflow_dispatch' && inputs.release/);
   assert.match(workflow,/if: github.event_name == 'workflow_dispatch' && inputs.release && steps.cf_auth.outputs.has_token == 'true'/);
   assert.match(workflow,/Validation only — no deployment/);
   console.log('✓ Release behavior: mandatory preflight, exclusive writer checks, bounded stages, typed data results, independent checks and honest durable receipts.');
