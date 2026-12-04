@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T09:04:04.294Z",
+  "finishedAt": "2026-12-01T09:07:16.105Z",
+  "sourceCommit": "46601e5da3f5b702baa06cb3da3c7e87a0809d55",
+  "canonicalUrl": "https://dhaka.nonarkara.org",
+  "writer": "local-canonical",
+  "buildId": "dhaka-atlas-20261201-1796115915-46601e5",
+  "workerVersion": "0845e0b8-b85e-4044-a09f-09ce065a4744",
+  "previousDeployment": {
+    "id": "e5d843cc-79cd-44e3-888e-99783cb2baf6",
+    "createdOn": "2026-11-25T19:38:02.998203Z",
+    "versions": [
+      {
+        "versionId": "df29045c-6b79-42f3-a02e-b3de0207f7ad",
+        "percentage": 100
+      }
+    ]
+  },
+  "deployment": "deployed",
+  "codeVerification": "passed",
+  "dataStatus": "ok",
+  "releaseAccepted": false,
+  "outcome": "deployed-verification-failed",
+  "requiredStages": [
+    "writer-check",
+    "types",
+    "local-files",
+    "contracts",
+    "migrations",
+    "stamp",
+    "deploy",
+    "static-entry",
+    "api",
+    "live-bytes",
+    "gibs",
+    "satellite",
+    "snapshots",
+    "population",
+    "planning"
+  ],
+  "stages": [
+    {
+      "id": "writer-check",
+      "kind": "coordination",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:04:04.411Z",
+      "finishedAt": "2026-12-01T09:04:14.918Z",
+      "exitCode": 0,
+      "log": "writer-check.log"
+    },
+    {
+      "id": "types",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:04:15.001Z",
+      "finishedAt": "2026-12-01T09:04:15.905Z",
+      "exitCode": 0,
+      "log": "types.log"
+    },
+    {
+      "id": "local-files",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:04:15.998Z",
+      "finishedAt": "2026-12-01T09:04:16.330Z",
+      "exitCode": 0,
+      "log": "local-files.log"
+    },
+    {
+      "id": "contracts",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:04:16.432Z",
+      "finishedAt": "2026-12-01T09:05:03.503Z",
+      "exitCode": 0,
+      "log": "contracts.log"
+    },
+    {
+      "id": "previous-deployment",
+      "kind": "metadata",
+      "required": false,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:03.774Z",
+      "finishedAt": "2026-12-01T09:05:10.701Z",
+      "exitCode": 0,
+      "log": "previous-deployment.log"
+    },
+    {
+      "id": "migrations",
+      "kind": "schema",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:10.824Z",
+      "finishedAt": "2026-12-01T09:05:15.431Z",
+      "exitCode": 0,
+      "log": "migrations.log"
+    },
+    {
+      "id": "stamp",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:15.540Z",
+      "finishedAt": "2026-12-01T09:05:15.723Z",
+      "exitCode": 0,
+      "log": "stamp.log"
+    },
+    {
+      "id": "deploy",
+      "kind": "deployment",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:15.827Z",
+      "finishedAt": "2026-12-01T09:05:30.458Z",
+      "exitCode": 0,
+      "log": "deploy.log"
+    },
+    {
+      "id": "static-entry",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:31.987Z",
+      "finishedAt": "2026-12-01T09:05:36.009Z",
+      "exitCode": 0,
+      "log": "static-entry.log"
+    },
+    {
+      "id": "api",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:36.644Z",
+      "finishedAt": "2026-12-01T09:05:45.939Z",
+      "exitCode": 0,
+      "log": "api.log"
+    },
+    {
+      "id": "live-bytes",
+      "kind": "integrity",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:05:47.009Z",
+      "finishedAt": "2026-12-01T09:06:00.958Z",
+      "exitCode": 0,
+      "log": "live-bytes.log"
+    },
+    {
+      "id": "gibs",
+      "kind": "data",
+      "required": true,
+      "status": "failed",
+      "startedAt": "2026-12-01T09:06:04.693Z",
+      "finishedAt": "2026-12-01T09:06:40.087Z",
+      "exitCode": 1,
+      "log": "gibs.log"
+    },
+    {
+      "id": "satellite",
+      "kind": "data",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:06:41.514Z",
+      "finishedAt": "2026-12-01T09:06:51.295Z",
+      "exitCode": 0,
+      "log": "satellite.log"
+    },
+    {
+      "id": "snapshots",
+      "kind": "integrity",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:06:52.817Z",
+      "finishedAt": "2026-12-01T09:07:02.112Z",
+      "exitCode": 0,
+      "log": "snapshots.log"
+    },
+    {
+      "id": "population",
+      "kind": "integrity",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:07:03.440Z",
+      "finishedAt": "2026-12-01T09:07:08.727Z",
+      "exitCode": 0,
+      "log": "population.log"
+    },
+    {
+      "id": "planning",
+      "kind": "integrity",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T09:07:10.220Z",
+      "finishedAt": "2026-12-01T09:07:13.878Z",
+      "exitCode": 0,
+      "log": "planning.log"
+    }
+  ],
+  "rollback": {
+    "eligibility": "candidate-recorded",
+    "reasonCode": "compatibility-review-required",
+    "automatic": false,
+    "limitations": [
+      "Worker rollback does not restore D1 or R2 contents.",
+      "Previous code, bindings and asset URLs require compatibility review."
+    ]
+  },
+  "satellite": {
+    "status": "ok",
+    "reasonCode": null,
+    "coverage": 1,
+    "quietLayers": []
+  },
+  "failedStages": [
+    "gibs"
+  ],
+  "missingStages": [],
+  "duplicateStages": [],
+  "exitCode": 1
+}

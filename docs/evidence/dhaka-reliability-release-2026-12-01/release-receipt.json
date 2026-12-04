@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T08:57:21.910Z",
+  "finishedAt": "2026-12-01T08:58:22.957Z",
+  "sourceCommit": "46601e5da3f5b702baa06cb3da3c7e87a0809d55",
+  "canonicalUrl": "https://dhaka.nonarkara.org",
+  "writer": "local-canonical",
+  "buildId": "dhaka-atlas-20261201-1796115490-46601e5",
+  "workerVersion": null,
+  "previousDeployment": null,
+  "deployment": "failed-or-unknown",
+  "codeVerification": "not-run",
+  "dataStatus": "unverified",
+  "releaseAccepted": false,
+  "outcome": "deployment-failed-or-unknown",
+  "requiredStages": [
+    "writer-check",
+    "types",
+    "local-files",
+    "contracts",
+    "migrations",
+    "stamp",
+    "deploy",
+    "static-entry",
+    "api",
+    "live-bytes",
+    "gibs",
+    "satellite",
+    "snapshots",
+    "population",
+    "planning"
+  ],
+  "stages": [
+    {
+      "id": "writer-check",
+      "kind": "coordination",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T08:57:22.024Z",
+      "finishedAt": "2026-12-01T08:57:30.882Z",
+      "exitCode": 0,
+      "log": "writer-check.log"
+    },
+    {
+      "id": "types",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T08:57:30.943Z",
+      "finishedAt": "2026-12-01T08:57:31.658Z",
+      "exitCode": 0,
+      "log": "types.log"
+    },
+    {
+      "id": "local-files",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T08:57:31.714Z",
+      "finishedAt": "2026-12-01T08:57:31.941Z",
+      "exitCode": 0,
+      "log": "local-files.log"
+    },
+    {
+      "id": "contracts",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T08:57:31.998Z",
+      "finishedAt": "2026-12-01T08:57:47.600Z",
+      "exitCode": 0,
+      "log": "contracts.log"
+    },
+    {
+      "id": "previous-deployment",
+      "kind": "metadata",
+      "required": false,
+      "status": "failed",
+      "startedAt": "2026-12-01T08:57:47.664Z",
+      "finishedAt": "2026-12-01T08:57:58.992Z",
+      "exitCode": 1,
+      "log": "previous-deployment.log"
+    },
+    {
+      "id": "migrations",
+      "kind": "schema",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T08:57:59.064Z",
+      "finishedAt": "2026-12-01T08:58:10.448Z",
+      "exitCode": 0,
+      "log": "migrations.log"
+    },
+    {
+      "id": "stamp",
+      "kind": "software",
+      "required": true,
+      "status": "passed",
+      "startedAt": "2026-12-01T08:58:10.500Z",
+      "finishedAt": "2026-12-01T08:58:10.574Z",
+      "exitCode": 0,
+      "log": "stamp.log"
+    },
+    {
+      "id": "deploy",
+      "kind": "deployment",
+      "required": true,
+      "status": "failed",
+      "startedAt": "2026-12-01T08:58:10.627Z",
+      "finishedAt": "2026-12-01T08:58:22.903Z",
+      "exitCode": 1,
+      "log": "deploy.log"
+    }
+  ],
+  "rollback": {
+    "eligibility": "unverified",
+    "reasonCode": "previous-deployment-unavailable",
+    "automatic": false,
+    "limitations": [
+      "Worker rollback does not restore D1 or R2 contents.",
+      "Previous code, bindings and asset URLs require compatibility review."
+    ]
+  },
+  "failedStages": [
+    "deploy"
+  ],
+  "missingStages": [
+    "static-entry",
+    "api",
+    "live-bytes",
+    "gibs",
+    "satellite",
+    "snapshots",
+    "population",
+    "planning"
+  ],
+  "duplicateStages": [],
+  "exitCode": 1
+}

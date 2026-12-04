@@ -28,12 +28,17 @@ const OUT = argOf('--out', '');
 // chrome, and it needs its own measurement rather than the city lens's.
 const LENS = argOf('--lens', 'city');
 const SHOTS = !args.includes('--no-screenshots');
+// Enlarged text mode: injects html { font-size: 200% } to simulate
+// browser text-scale at 200%. Only runs 390x844 en/bn per the evidence.
+const ENLARGED = args.includes('--enlarged');
 
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 1024, height: 768 },
   { width: 1440, height: 900 },
 ];
+// Enlarged mode only audits phone (390x844) in both languages
+const ENLARGED_VIEWPORTS = [{ width: 390, height: 844 }];
 const LANGUAGES = ['en', 'bn'];
 
 // The measurement runs inside the page. It reports what the reader sees:
@@ -215,7 +220,9 @@ async function main() {
   });
 
   try {
-    for (const viewport of VIEWPORTS) {
+    // In enlarged mode we only audit phone (390x844) with 200% text scale.
+    const viewports = ENLARGED ? ENLARGED_VIEWPORTS : VIEWPORTS;
+    for (const viewport of viewports) {
       for (const lang of LANGUAGES) {
         await session.send('Emulation.setDeviceMetricsOverride', {
           width: viewport.width,
@@ -242,6 +249,24 @@ async function main() {
             return true;
           })()`);
           await sleep(1500);
+        }
+
+        // Enlarged text: inject 200% font scale to simulate browser text zoom.
+        // Must happen after navigation/load but before fonts ready and measurement.
+        // The page uses CSS custom properties (--text-display, --text-body, --text-micro)
+        // in px, so we override those instead of html font-size.
+        if (ENLARGED) {
+          await session.evaluate(`(() => {
+            const style = document.createElement('style');
+            style.textContent = \`
+              :root {
+                --text-display: 48px !important;
+                --text-body: 26px !important;
+                --text-micro: 22px !important;
+              }
+            \`;
+            document.documentElement.appendChild(style);
+          })()`);
         }
 
         // The splash lifts on the first styled frame and the watch fills from

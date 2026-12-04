@@ -437,7 +437,10 @@ body {
 }
 .watch-symbol {
   font-size: var(--text-body);
-  line-height: 1;
+  /* normal, not 1: the glyphs (≋ ◍ ↑ ৳) exceed the font-size line box at
+     enlarged text scales. line-height: normal lets the browser use the
+     font's own metrics so the symbol fits its box at any scale. */
+  line-height: normal;
 }
 .watch-label {
   font-family: var(--font-mono);
@@ -445,7 +448,10 @@ body {
   text-transform: uppercase;
   color: var(--dim);
   letter-spacing: 0.05em;
-  line-height: 1;
+  /* normal, not 1: Hind Siliguri's ink at 11px is 14px tall, so a
+     line-height:1 box under-measures its own content (scrollHeight 14 >
+     clientHeight 11) and clips the moment any ancestor hides overflow. */
+  line-height: normal;
 }
 .atlas-watch-item strong {
   font-size: var(--text-body);

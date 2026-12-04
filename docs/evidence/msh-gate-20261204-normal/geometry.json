@@ -1,0 +1,740 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "en",
+    "lens": "city",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 41,
+      "bottom": 41
+    },
+    "map": {
+      "x": 0,
+      "y": 41,
+      "width": 390,
+      "height": 803,
+      "bottom": 844
+    },
+    "watch": {
+      "x": 8,
+      "y": 651,
+      "width": 374,
+      "height": 131,
+      "bottom": 782
+    },
+    "key": {
+      "x": 8,
+      "y": 49,
+      "width": 290,
+      "height": 119,
+      "bottom": 168
+    },
+    "credit": {
+      "x": 30,
+      "y": 790,
+      "width": 350,
+      "height": 44,
+      "bottom": 834
+    },
+    "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+    "splashVisible": false,
+    "chromeCostPct": 4.86,
+    "walk": {
+      "panelVisible": false,
+      "panelRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0
+      },
+      "counts": "—",
+      "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+    },
+    "taskVisible": {
+      "lens": true,
+      "watch": true,
+      "map": true,
+      "allInFirstScreen": true
+    },
+    "unobscuredRatio": 0.6842,
+    "readings": [
+      {
+        "text": "≋\nFLOOD\nn/a",
+        "label": "Flood: n/a · No calibrated flood assessment · BWDB / FFWC gauge feed not connected",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "◍\nAIR\nAQI 157 · model · Unhealthy",
+        "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+        "tier": "danger",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "↑\nWIND\n8.7 km/h · model",
+        "label": "Wind: 8.7 km/h · model · Modelled wind at 10 m · from 284° · 2026-12-04T17:30",
+        "tier": "neutral",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "৳\nECONOMY\nn/a",
+        "label": "Economy: n/a · Economic data unavailable · no dated bulletin",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      }
+    ],
+    "typeSizes": [
+      null,
+      null,
+      null
+    ],
+    "typeSizeCount": 3,
+    "preservation": {
+      "lenses": 16,
+      "watchItems": 4,
+      "parliamentLink": true,
+      "mapControls": 2,
+      "footerCredit": true
+    },
+    "consoleErrors": [],
+    "url": "http://localhost:8796/?lang=en",
+    "ready": true,
+    "tilesLoaded": true,
+    "settled": true,
+    "settle": {
+      "tilesLoaded": true,
+      "idle": true,
+      "zoom": 16.5,
+      "pitch": 50,
+      "walkCounts": "—",
+      "sun": {
+        "altitudeDeg": -6.911593818815979,
+        "azimuthDeg": 248.67326018544676
+      }
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "bn",
+    "lens": "city",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 41,
+      "bottom": 41
+    },
+    "map": {
+      "x": 0,
+      "y": 41,
+      "width": 390,
+      "height": 803,
+      "bottom": 844
+    },
+    "watch": {
+      "x": 8,
+      "y": 651,
+      "width": 374,
+      "height": 131,
+      "bottom": 782
+    },
+    "key": {
+      "x": 8,
+      "y": 49,
+      "width": 290,
+      "height": 119,
+      "bottom": 168
+    },
+    "credit": {
+      "x": 30,
+      "y": 790,
+      "width": 350,
+      "height": 44,
+      "bottom": 834
+    },
+    "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+    "splashVisible": false,
+    "chromeCostPct": 4.86,
+    "walk": {
+      "panelVisible": false,
+      "panelRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0
+      },
+      "counts": "—",
+      "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+    },
+    "taskVisible": {
+      "lens": true,
+      "watch": true,
+      "map": true,
+      "allInFirstScreen": true
+    },
+    "unobscuredRatio": 0.6842,
+    "readings": [
+      {
+        "text": "≋\nবন্যা\nঅনুপলব্ধ",
+        "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "◍\nবায়ু\nAQI ১৫৭ · মডেল · অস্বাস্থ্যকর",
+        "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+        "tier": "danger",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "↑\nবাতাস\n৮.৭ কিমি/ঘ · মডেল",
+        "label": "বাতাস: ৮.৭ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮৪° · 2026-12-04T17:30",
+        "tier": "neutral",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
+        "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      }
+    ],
+    "typeSizes": [
+      null,
+      null,
+      null
+    ],
+    "typeSizeCount": 3,
+    "preservation": {
+      "lenses": 16,
+      "watchItems": 4,
+      "parliamentLink": true,
+      "mapControls": 2,
+      "footerCredit": true
+    },
+    "consoleErrors": [],
+    "url": "http://localhost:8796/?lang=bn",
+    "ready": true,
+    "tilesLoaded": true,
+    "settled": true,
+    "settle": {
+      "tilesLoaded": true,
+      "idle": true,
+      "zoom": 16.5,
+      "pitch": 50,
+      "walkCounts": "—",
+      "sun": {
+        "altitudeDeg": -6.925096590497283,
+        "azimuthDeg": 248.67899070726062
+      }
+    }
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "lang": "en",
+    "lens": "city",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 41,
+      "bottom": 41
+    },
+    "map": {
+      "x": 0,
+      "y": 41,
+      "width": 1024,
+      "height": 727,
+      "bottom": 768
+    },
+    "watch": {
+      "x": 224,
+      "y": 698,
+      "width": 576,
+      "height": 28,
+      "bottom": 726
+    },
+    "key": {
+      "x": 8,
+      "y": 49,
+      "width": 290,
+      "height": 119,
+      "bottom": 168
+    },
+    "credit": {
+      "x": 493,
+      "y": 734,
+      "width": 521,
+      "height": 24,
+      "bottom": 758
+    },
+    "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+    "splashVisible": false,
+    "chromeCostPct": 5.34,
+    "walk": {
+      "panelVisible": false,
+      "panelRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0
+      },
+      "counts": "—",
+      "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+    },
+    "taskVisible": {
+      "lens": true,
+      "watch": true,
+      "map": true,
+      "allInFirstScreen": true
+    },
+    "unobscuredRatio": 0.9152,
+    "readings": [
+      {
+        "text": "≋\nFLOOD\nn/a",
+        "label": "Flood: n/a · No calibrated flood assessment · BWDB / FFWC gauge feed not connected",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "◍\nAIR\nAQI 157 · model · Unhealthy",
+        "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+        "tier": "danger",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "↑\nWIND\n8.7 km/h · model",
+        "label": "Wind: 8.7 km/h · model · Modelled wind at 10 m · from 284° · 2026-12-04T17:30",
+        "tier": "neutral",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "৳\nECONOMY\nn/a",
+        "label": "Economy: n/a · Economic data unavailable · no dated bulletin",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      }
+    ],
+    "typeSizes": [
+      null,
+      null,
+      null
+    ],
+    "typeSizeCount": 3,
+    "preservation": {
+      "lenses": 16,
+      "watchItems": 4,
+      "parliamentLink": true,
+      "mapControls": 2,
+      "footerCredit": true
+    },
+    "consoleErrors": [],
+    "url": "http://localhost:8796/?lang=en",
+    "ready": true,
+    "tilesLoaded": true,
+    "settled": true,
+    "settle": {
+      "tilesLoaded": true,
+      "idle": true,
+      "zoom": 16.5,
+      "pitch": 50,
+      "walkCounts": "—",
+      "sun": {
+        "altitudeDeg": -6.946565128890294,
+        "azimuthDeg": 248.68809915105984
+      }
+    }
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "lang": "bn",
+    "lens": "city",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 41,
+      "bottom": 41
+    },
+    "map": {
+      "x": 0,
+      "y": 41,
+      "width": 1024,
+      "height": 727,
+      "bottom": 768
+    },
+    "watch": {
+      "x": 209,
+      "y": 698,
+      "width": 606,
+      "height": 28,
+      "bottom": 726
+    },
+    "key": {
+      "x": 8,
+      "y": 49,
+      "width": 290,
+      "height": 119,
+      "bottom": 168
+    },
+    "credit": {
+      "x": 493,
+      "y": 734,
+      "width": 521,
+      "height": 24,
+      "bottom": 758
+    },
+    "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+    "splashVisible": false,
+    "chromeCostPct": 5.34,
+    "walk": {
+      "panelVisible": false,
+      "panelRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0
+      },
+      "counts": "—",
+      "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+    },
+    "taskVisible": {
+      "lens": true,
+      "watch": true,
+      "map": true,
+      "allInFirstScreen": true
+    },
+    "unobscuredRatio": 0.9141,
+    "readings": [
+      {
+        "text": "≋\nবন্যা\nঅনুপলব্ধ",
+        "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "◍\nবায়ু\nAQI ১৫৭ · মডেল · অস্বাস্থ্যকর",
+        "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+        "tier": "danger",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "↑\nবাতাস\n৮.৭ কিমি/ঘ · মডেল",
+        "label": "বাতাস: ৮.৭ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮৪° · 2026-12-04T17:30",
+        "tier": "neutral",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
+        "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      }
+    ],
+    "typeSizes": [
+      null,
+      null,
+      null
+    ],
+    "typeSizeCount": 3,
+    "preservation": {
+      "lenses": 16,
+      "watchItems": 4,
+      "parliamentLink": true,
+      "mapControls": 2,
+      "footerCredit": true
+    },
+    "consoleErrors": [],
+    "url": "http://localhost:8796/?lang=bn",
+    "ready": true,
+    "tilesLoaded": true,
+    "settled": true,
+    "settle": {
+      "tilesLoaded": true,
+      "idle": true,
+      "zoom": 16.5,
+      "pitch": 50,
+      "walkCounts": "—",
+      "sun": {
+        "altitudeDeg": -6.966969048218009,
+        "azimuthDeg": 248.69675281984414
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "lang": "en",
+    "lens": "city",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 41,
+      "bottom": 41
+    },
+    "map": {
+      "x": 0,
+      "y": 41,
+      "width": 1440,
+      "height": 859,
+      "bottom": 900
+    },
+    "watch": {
+      "x": 432,
+      "y": 830,
+      "width": 576,
+      "height": 28,
+      "bottom": 858
+    },
+    "key": {
+      "x": 8,
+      "y": 49,
+      "width": 290,
+      "height": 119,
+      "bottom": 168
+    },
+    "credit": {
+      "x": 909,
+      "y": 866,
+      "width": 521,
+      "height": 24,
+      "bottom": 890
+    },
+    "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+    "splashVisible": false,
+    "chromeCostPct": 4.56,
+    "walk": {
+      "panelVisible": false,
+      "panelRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0
+      },
+      "counts": "—",
+      "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+    },
+    "taskVisible": {
+      "lens": true,
+      "watch": true,
+      "map": true,
+      "allInFirstScreen": true
+    },
+    "unobscuredRatio": 0.949,
+    "readings": [
+      {
+        "text": "≋\nFLOOD\nn/a",
+        "label": "Flood: n/a · No calibrated flood assessment · BWDB / FFWC gauge feed not connected",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "◍\nAIR\nAQI 157 · model · Unhealthy",
+        "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+        "tier": "danger",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "↑\nWIND\n8.7 km/h · model",
+        "label": "Wind: 8.7 km/h · model · Modelled wind at 10 m · from 284° · 2026-12-04T17:30",
+        "tier": "neutral",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "৳\nECONOMY\nn/a",
+        "label": "Economy: n/a · Economic data unavailable · no dated bulletin",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      }
+    ],
+    "typeSizes": [
+      null,
+      null,
+      null
+    ],
+    "typeSizeCount": 3,
+    "preservation": {
+      "lenses": 16,
+      "watchItems": 4,
+      "parliamentLink": true,
+      "mapControls": 2,
+      "footerCredit": true
+    },
+    "consoleErrors": [],
+    "url": "http://localhost:8796/?lang=en",
+    "ready": true,
+    "tilesLoaded": true,
+    "settled": true,
+    "settle": {
+      "tilesLoaded": true,
+      "idle": true,
+      "zoom": 16.5,
+      "pitch": 50,
+      "walkCounts": "—",
+      "sun": {
+        "altitudeDeg": -6.986688416632288,
+        "azimuthDeg": 248.7051132994404
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "lang": "bn",
+    "lens": "city",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 41,
+      "bottom": 41
+    },
+    "map": {
+      "x": 0,
+      "y": 41,
+      "width": 1440,
+      "height": 859,
+      "bottom": 900
+    },
+    "watch": {
+      "x": 417,
+      "y": 830,
+      "width": 606,
+      "height": 28,
+      "bottom": 858
+    },
+    "key": {
+      "x": 8,
+      "y": 49,
+      "width": 290,
+      "height": 119,
+      "bottom": 168
+    },
+    "credit": {
+      "x": 909,
+      "y": 866,
+      "width": 521,
+      "height": 24,
+      "bottom": 890
+    },
+    "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+    "splashVisible": false,
+    "chromeCostPct": 4.56,
+    "walk": {
+      "panelVisible": false,
+      "panelRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0
+      },
+      "counts": "—",
+      "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+    },
+    "taskVisible": {
+      "lens": true,
+      "watch": true,
+      "map": true,
+      "allInFirstScreen": true
+    },
+    "unobscuredRatio": 0.9483,
+    "readings": [
+      {
+        "text": "≋\nবন্যা\nঅনুপলব্ধ",
+        "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "◍\nবায়ু\nAQI ১৫৭ · মডেল · অস্বাস্থ্যকর",
+        "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+        "tier": "danger",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "↑\nবাতাস\n৮.৭ কিমি/ঘ · মডেল",
+        "label": "বাতাস: ৮.৭ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮৪° · 2026-12-04T17:30",
+        "tier": "neutral",
+        "clipped": false,
+        "visible": true
+      },
+      {
+        "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
+        "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
+        "tier": "unavailable",
+        "clipped": false,
+        "visible": true
+      }
+    ],
+    "typeSizes": [
+      null,
+      null,
+      null
+    ],
+    "typeSizeCount": 3,
+    "preservation": {
+      "lenses": 16,
+      "watchItems": 4,
+      "parliamentLink": true,
+      "mapControls": 2,
+      "footerCredit": true
+    },
+    "consoleErrors": [],
+    "url": "http://localhost:8796/?lang=bn",
+    "ready": true,
+    "tilesLoaded": true,
+    "settled": true,
+    "settle": {
+      "tilesLoaded": true,
+      "idle": true,
+      "zoom": 16.5,
+      "pitch": 50,
+      "walkCounts": "—",
+      "sun": {
+        "altitudeDeg": -7.015135993052411,
+        "azimuthDeg": 248.71716935723754
+      }
+    }
+  }
+]

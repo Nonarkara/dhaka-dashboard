@@ -1,0 +1,6 @@
+==> Running verify-gibs-live.mjs...
+  ✓ VIIRS_NOAA20_CorrectedReflectance_TrueColor: independently decoded advertised 2026-11-30, 7195 bytes
+  ✓ MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth: independently decoded advertised 2026-11-30, 34476 bytes
+  ✓ VIIRS_NOAA20_DayNightBand: independently decoded advertised 2026-11-30, 61552 bytes
+FAIL: live GIBS verification failed:
+  - VIIRS_Combined_Flood_1-Day: advertised 2026-12-01 has no decoded data (HTTP 200)
