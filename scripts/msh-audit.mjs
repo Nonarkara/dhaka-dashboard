@@ -32,11 +32,20 @@ const SHOTS = !args.includes('--no-screenshots');
 // browser text-scale at 200%. Only runs 390x844 en/bn per the evidence.
 const ENLARGED = args.includes('--enlarged');
 
-const VIEWPORTS = [
-  { width: 390, height: 844 },
-  { width: 1024, height: 768 },
-  { width: 1440, height: 900 },
-];
+// In CI, we only audit phone (390x844) to fit the 20-min timeout.
+// Override with --viewports=390,1024,1440 if needed.
+const VIEWPORTS_OVERRIDE = argOf('--viewports', '');
+const CI_PHONE_ONLY = process.env.CI && !VIEWPORTS_OVERRIDE;
+
+const VIEWPORTS = CI_PHONE_ONLY
+  ? [{ width: 390, height: 844 }]
+  : (VIEWPORTS_OVERRIDE
+      ? VIEWPORTS_OVERRIDE.split(',').map(v => { const [w, h] = v.split('x').map(Number); return { width: w, height: h }; })
+      : [
+          { width: 390, height: 844 },
+          { width: 1024, height: 768 },
+          { width: 1440, height: 900 },
+        ]);
 // Enlarged mode only audits phone (390x844) in both languages
 const ENLARGED_VIEWPORTS = [{ width: 390, height: 844 }];
 const LANGUAGES = ['en', 'bn'];

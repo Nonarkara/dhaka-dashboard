@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-12-04T11:41:30.496Z",
+  "auditedAt": "2026-12-04T12:29:33.259Z",
   "url": "http://localhost:8796",
   "viewports": [
     "390x844",
@@ -85,14 +85,14 @@
         },
         {
           "text": "◍\nAIR\nAQI 157 · model · Unhealthy",
-          "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+          "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T18:00",
           "tier": "danger",
           "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nWIND\n8.7 km/h · model",
-          "label": "Wind: 8.7 km/h · model · Modelled wind at 10 m · from 284° · 2026-12-04T17:30",
+          "text": "↑\nWIND\n8.6 km/h · model",
+          "label": "Wind: 8.6 km/h · model · Modelled wind at 10 m · from 282° · 2026-12-04T18:15",
           "tier": "neutral",
           "clipped": false,
           "visible": true
@@ -130,8 +130,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -7.255932165926404,
-          "azimuthDeg": 248.8189854799787
+          "altitudeDeg": -17.65195056071203,
+          "azimuthDeg": 252.8703663543623
         }
       }
     },
@@ -208,14 +208,14 @@
         },
         {
           "text": "◍\nবায়ু\nAQI ১৫৭ · মডেল · অস্বাস্থ্যকর",
-          "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T17:00",
+          "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T18:00",
           "tier": "danger",
           "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nবাতাস\n৮.৭ কিমি/ঘ · মডেল",
-          "label": "বাতাস: ৮.৭ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮৪° · 2026-12-04T17:30",
+          "text": "↑\nবাতাস\n৮.৬ কিমি/ঘ · মডেল",
+          "label": "বাতাস: ৮.৬ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮২° · 2026-12-04T18:15",
           "tier": "neutral",
           "clipped": false,
           "visible": true
@@ -253,8 +253,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -7.270465225427617,
-          "azimuthDeg": 248.82511722291727
+          "altitudeDeg": -17.656214407866706,
+          "azimuthDeg": 252.8719088935346
         }
       }
     }
