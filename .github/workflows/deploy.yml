@@ -61,7 +61,7 @@ jobs:
 
       - name: Run test contract suite
         env:
-          MSH_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.msh_gate == 'true' && '1' || '' }}
+          MSH_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.msh_gate && '1' || '' }}
         run: npm test
 
       - name: Summarize validation
