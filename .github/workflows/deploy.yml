@@ -12,6 +12,11 @@ on:
         type: boolean
         required: true
         default: false
+      msh_gate:
+        description: Run the MSH geometry gate (slow; ~5 min)
+        type: boolean
+        required: true
+        default: false
 
 # A push never deploys. Manual CI releases serialize; local canonical releases
 # additionally check that no manual CI run is queued/running before upload.
@@ -55,6 +60,8 @@ jobs:
         run: npm run verify
 
       - name: Run test contract suite
+        env:
+          MSH_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.msh_gate == 'true' && '1' || '' }}
         run: npm test
 
       - name: Summarize validation
