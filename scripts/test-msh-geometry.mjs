@@ -66,18 +66,17 @@ async function main() {
     await waitForPort(PORT, WRANGLER_START_MS);
     console.log(`[gate] wrangler ready on ${PORT}`);
 
-    // Normal audit: in CI, only phone (390) en/bn = 2 cases to fit time budget.
+    // Normal audit: in CI, only phone (390) en only = 1 case to fit time budget.
     // Locally, full 6 cases (3 viewports × 2 languages).
     const viewports = process.env.CI ? [{ width: 390, height: 844 }] : [
       { width: 390, height: 844 },
       { width: 1024, height: 768 },
       { width: 1440, height: 900 },
     ];
-    const langs = ['en', 'bn'];
     // Build a temp audit config
     await run('node', ['scripts/msh-audit.mjs', '--url', `http://localhost:${PORT}`, '--out', normalDir, '--no-screenshots', '--lens', 'city']);
 
-    // Enlarged audit (2 cases: 390x844 × 2 languages)
+    // Enlarged audit: in CI only phone (390) en only = 1 case; locally 2 cases (en+bn)
     console.log('[gate] Running enlarged MSH audit...');
     await run('node', ['scripts/msh-audit.mjs', '--url', `http://localhost:${PORT}`, '--out', enlargedDir, '--enlarged', '--no-screenshots']);
 

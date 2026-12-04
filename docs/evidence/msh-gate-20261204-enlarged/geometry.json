@@ -72,14 +72,14 @@
       },
       {
         "text": "◍\nAIR\nAQI 157 · model · Unhealthy",
-        "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T18:00",
+        "label": "Air: AQI 157 · model · Unhealthy · Modelled, not a station reading · Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T19:00",
         "tier": "danger",
         "clipped": false,
         "visible": true
       },
       {
-        "text": "↑\nWIND\n8.6 km/h · model",
-        "label": "Wind: 8.6 km/h · model · Modelled wind at 10 m · from 282° · 2026-12-04T18:15",
+        "text": "↑\nWIND\n7.8 km/h · model",
+        "label": "Wind: 7.8 km/h · model · Modelled wind at 10 m · from 275° · 2026-12-04T19:00",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -117,8 +117,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -17.65195056071203,
-        "azimuthDeg": 252.8703663543623
+        "altitudeDeg": -27.40926175252693,
+        "azimuthDeg": 256.2086793333782
       }
     }
   },
@@ -195,14 +195,14 @@
       },
       {
         "text": "◍\nবায়ু\nAQI ১৫৭ · মডেল · অস্বাস্থ্যকর",
-        "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T18:00",
+        "label": "বায়ু: AQI ১৫৭ · মডেল · অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-04T19:00",
         "tier": "danger",
         "clipped": false,
         "visible": true
       },
       {
-        "text": "↑\nবাতাস\n৮.৬ কিমি/ঘ · মডেল",
-        "label": "বাতাস: ৮.৬ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮২° · 2026-12-04T18:15",
+        "text": "↑\nবাতাস\n৭.৮ কিমি/ঘ · মডেল",
+        "label": "বাতাস: ৭.৮ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৭৫° · 2026-12-04T19:00",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -240,8 +240,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -17.656214407866706,
-        "azimuthDeg": 252.8719088935346
+        "altitudeDeg": -27.41349853233824,
+        "azimuthDeg": 256.2100570797615
       }
     }
   }

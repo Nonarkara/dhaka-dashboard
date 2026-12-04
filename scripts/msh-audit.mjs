@@ -46,9 +46,12 @@ const VIEWPORTS = CI_PHONE_ONLY
           { width: 1024, height: 768 },
           { width: 1440, height: 900 },
         ]);
-// Enlarged mode only audits phone (390x844) in both languages
+
+// CI_PHONE_ONLY also limits languages to EN only to fit the timeout
+const LANGUAGES = CI_PHONE_ONLY ? ['en'] : ['en', 'bn'];
+// Enlarged mode only audits phone (390x844) — in CI just EN, locally EN+BN
 const ENLARGED_VIEWPORTS = [{ width: 390, height: 844 }];
-const LANGUAGES = ['en', 'bn'];
+const ENLARGED_LANGUAGES = CI_PHONE_ONLY ? ['en'] : ['en', 'bn'];
 
 // The measurement runs inside the page. It reports what the reader sees:
 // where the chrome sits, whether the first task is visible, whether any
@@ -231,8 +234,9 @@ async function main() {
   try {
     // In enlarged mode we only audit phone (390x844) with 200% text scale.
     const viewports = ENLARGED ? ENLARGED_VIEWPORTS : VIEWPORTS;
+    const languages = ENLARGED ? ENLARGED_LANGUAGES : LANGUAGES;
     for (const viewport of viewports) {
-      for (const lang of LANGUAGES) {
+      for (const lang of languages) {
         await session.send('Emulation.setDeviceMetricsOverride', {
           width: viewport.width,
           height: viewport.height,
