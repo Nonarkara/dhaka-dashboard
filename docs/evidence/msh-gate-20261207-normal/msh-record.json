@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-12-07T13:19:13.601Z",
+  "auditedAt": "2026-12-07T13:38:18.808Z",
   "url": "http://localhost:8796",
   "viewports": [
     "390x844",
@@ -130,8 +130,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -28.39756186594074,
-          "azimuthDeg": 256.0998192313468
+          "altitudeDeg": -32.670989638558225,
+          "azimuthDeg": 257.4372303875208
         }
       }
     },
@@ -253,8 +253,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -28.41660261708553,
-          "azimuthDeg": 256.1058921447633
+          "altitudeDeg": -32.67323021854054,
+          "azimuthDeg": 257.43791907089263
         }
       }
     },
@@ -293,9 +293,9 @@
         "bottom": 168
       },
       "credit": {
-        "x": 493,
+        "x": 571,
         "y": 734,
-        "width": 521,
+        "width": 443,
         "height": 24,
         "bottom": 758
       },
@@ -320,7 +320,7 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9174,
+      "unobscuredRatio": 0.9199,
       "readings": [
         {
           "text": "≋\nFLOOD\nn/a",
@@ -376,8 +376,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -28.426278734989864,
-          "azimuthDeg": 256.10897785587065
+          "altitudeDeg": -32.67771498981804,
+          "azimuthDeg": 257.4392975111474
         }
       }
     },
@@ -402,9 +402,9 @@
         "bottom": 768
       },
       "watch": {
-        "x": 226,
+        "x": 229,
         "y": 696,
-        "width": 572,
+        "width": 566,
         "height": 30,
         "bottom": 726
       },
@@ -416,9 +416,9 @@
         "bottom": 168
       },
       "credit": {
-        "x": 493,
+        "x": 522,
         "y": 734,
-        "width": 521,
+        "width": 492,
         "height": 24,
         "bottom": 758
       },
@@ -443,7 +443,7 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9138,
+      "unobscuredRatio": 0.915,
       "readings": [
         {
           "text": "≋\nবন্যা\nঅনুপলব্ধ",
@@ -499,8 +499,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -28.430380088801375,
-          "azimuthDeg": 256.110285691311
+          "altitudeDeg": -32.68167882871791,
+          "azimuthDeg": 257.44051579700636
         }
       }
     },
@@ -539,9 +539,9 @@
         "bottom": 168
       },
       "credit": {
-        "x": 909,
+        "x": 987,
         "y": 866,
-        "width": 521,
+        "width": 443,
         "height": 24,
         "bottom": 890
       },
@@ -566,7 +566,7 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9503,
+      "unobscuredRatio": 0.9518,
       "readings": [
         {
           "text": "≋\nFLOOD\nn/a",
@@ -622,8 +622,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -28.43437051246941,
-          "azimuthDeg": 256.1115581048672
+          "altitudeDeg": -32.685877035637574,
+          "azimuthDeg": 257.4418060744353
         }
       }
     },
@@ -648,9 +648,9 @@
         "bottom": 900
       },
       "watch": {
-        "x": 434,
+        "x": 437,
         "y": 828,
-        "width": 572,
+        "width": 566,
         "height": 30,
         "bottom": 858
       },
@@ -662,9 +662,9 @@
         "bottom": 168
       },
       "credit": {
-        "x": 909,
+        "x": 938,
         "y": 866,
-        "width": 521,
+        "width": 492,
         "height": 24,
         "bottom": 890
       },
@@ -689,7 +689,7 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9481,
+      "unobscuredRatio": 0.9488,
       "readings": [
         {
           "text": "≋\nবন্যা\nঅনুপলব্ধ",
@@ -745,8 +745,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -28.438794049287402,
-          "azimuthDeg": 256.1129685678169
+          "altitudeDeg": -32.68987819961121,
+          "azimuthDeg": 257.4430357529946
         }
       }
     }

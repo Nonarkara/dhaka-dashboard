@@ -21,10 +21,10 @@
     },
     "watch": {
       "x": 8,
-      "y": 518,
+      "y": 558,
       "width": 374,
       "height": 204,
-      "bottom": 722
+      "bottom": 762
     },
     "key": {
       "x": 8,
@@ -35,9 +35,9 @@
     },
     "credit": {
       "x": 30,
-      "y": 730,
+      "y": 770,
       "width": 350,
-      "height": 104,
+      "height": 64,
       "bottom": 834
     },
     "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
@@ -61,7 +61,7 @@
       "map": true,
       "allInFirstScreen": true
     },
-    "unobscuredRatio": 0.3119,
+    "unobscuredRatio": 0.3603,
     "readings": [
       {
         "text": "≋\nFLOOD\nn/a",
@@ -117,8 +117,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -28.670938695573145,
-        "azimuthDeg": 256.1869065272172
+        "altitudeDeg": -32.92176337771601,
+        "azimuthDeg": 257.5142352355091
       }
     }
   },
@@ -144,10 +144,10 @@
     },
     "watch": {
       "x": 8,
-      "y": 481,
+      "y": 501,
       "width": 374,
       "height": 241,
-      "bottom": 722
+      "bottom": 742
     },
     "key": {
       "x": 8,
@@ -158,9 +158,9 @@
     },
     "credit": {
       "x": 30,
-      "y": 730,
+      "y": 750,
       "width": 350,
-      "height": 104,
+      "height": 84,
       "bottom": 834
     },
     "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
@@ -184,7 +184,7 @@
       "map": true,
       "allInFirstScreen": true
     },
-    "unobscuredRatio": 0.3347,
+    "unobscuredRatio": 0.359,
     "readings": [
       {
         "text": "≋\nবন্যা\nঅনুপলব্ধ",
@@ -240,8 +240,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -28.67395655695159,
-        "azimuthDeg": 256.18786665492013
+        "altitudeDeg": -32.92675215836889,
+        "azimuthDeg": 257.51576560614467
       }
     }
   }
