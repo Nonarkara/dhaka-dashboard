@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-12-07T13:16:53.870Z",
+  "auditedAt": "2026-12-07T13:20:17.097Z",
   "url": "http://localhost:8796",
   "viewports": [
     "390x844",
@@ -130,8 +130,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -27.91895838409599,
-          "azimuthDeg": 255.94681039047023
+          "altitudeDeg": -28.670938695573145,
+          "azimuthDeg": 256.1869065272172
         }
       }
     },
@@ -253,8 +253,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -27.921821461983882,
-          "azimuthDeg": 255.94772779665414
+          "altitudeDeg": -28.67395655695159,
+          "azimuthDeg": 256.18786665492013
         }
       }
     }
