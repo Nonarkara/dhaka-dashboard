@@ -92,4 +92,10 @@ if (!/button,\s*input,\s*select,\s*textarea\s*\{\s*font-family:\s*inherit/.test(
   process.exit(1);
 }
 
+// 7. Bengali is never tracked, and the map credits use the house face.
+if (!/html\[lang="bn"\] \.watch-label \{ letter-spacing: 0; \}/.test(css) || !/\.maplibregl-ctrl-attrib \{ font-family: var\(--font-sans\); \}/.test(css)) {
+  console.error("FAIL: Bengali labels must not be tracked and the attribution must use --font-sans");
+  process.exit(1);
+}
+
 console.log("✓ test-anti-slop-design.mjs passed: No AI slop or generic placeholders; sharp modernist geometry enforced.");

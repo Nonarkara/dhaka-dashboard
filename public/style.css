@@ -126,6 +126,10 @@ button, input, select, textarea { font-family: inherit; }
 /* Bengali readings at the 1.5 floor: a <button> child gets line-height normal,
    which in Hind Siliguri is ~1.6 and stretches every doubled-text row. */
 html[lang="bn"] .atlas-watch-item strong { line-height: 1.5; }
+/* No tracking on Bengali: spacing breaks the headstroke that joins letters. */
+html[lang="bn"] .watch-label { letter-spacing: 0; }
+/* The map library's credits default to Helvetica/Arial; they speak in the house face. */
+.maplibregl-ctrl-attrib { font-family: var(--font-sans); }
 
 .atlas-page *,
 .atlas-page *::before,
