@@ -71,4 +71,25 @@ if (/\p{Extended_Pictographic}/u.test(indexHtml.replace(/[✕↑↗→←↓≋�
   process.exit(1);
 }
 
+// 5. SP-04: the forecast player stacks above the watch strip. The last `bottom`
+// declared for it must clear the measured strip top, or at 390 px its source
+// disclosure hides under four rows of readings (found 7 December 2026).
+const design = readFileSync(join(root, "public", "dhaka-design.css"), "utf8");
+const playerBottoms = [...design.matchAll(/\.forecast-player\s*\{[^}]*\bbottom:\s*([^;}]+)/g)].map((m) => m[1]);
+if (!playerBottoms.length || !playerBottoms.at(-1).includes("--map-watch-clear")) {
+  console.error("FAIL: .forecast-player bottom must clear var(--map-watch-clear); it would sit under the watch strip");
+  process.exit(1);
+}
+if (/forecast-player[\s\S]*?\.style\.bottom|panel\(\)\.style\.bottom/.test(readFileSync(join(root, "public", "forecast.js"), "utf8"))) {
+  console.error("FAIL: forecast.js must not write an inline bottom; CSS owns the player's clearance");
+  process.exit(1);
+}
+
+// 6. ST-05: buttons and fields inherit the house faces. Without it every watch
+// reading — a <button> — painted in the browser's default Arial.
+if (!/button,\s*input,\s*select,\s*textarea\s*\{\s*font-family:\s*inherit/.test(css)) {
+  console.error("FAIL: style.css must make form controls inherit the page font family");
+  process.exit(1);
+}
+
 console.log("✓ test-anti-slop-design.mjs passed: No AI slop or generic placeholders; sharp modernist geometry enforced.");

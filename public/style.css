@@ -120,6 +120,9 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
+/* Form controls do not inherit the page face by default; the watch readings
+   painted in Arial (ST-05, 7 December 2026). Class rules still win. */
+button, input, select, textarea { font-family: inherit; }
 
 .atlas-page *,
 .atlas-page *::before,

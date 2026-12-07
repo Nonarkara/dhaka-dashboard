@@ -33,14 +33,24 @@ const argOf = (name, fallback) => {
 const BASE = argOf('--url', 'https://dhaka.nonarkara.org').replace(/\/$/, '');
 const OUT = argOf('--out', '');
 const SHOTS = !args.includes('--no-screenshots');
+const GATE = args.includes('--gate');
+const ALL_LENSES = !args.includes('--default-lens-only');
 
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
+  { width: 320, height: 568 },
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1280, height: 800 },
   { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
 ];
+// Every lens is driven through the product's own select at one phone and one
+// desktop width. The other widths measure the default lens only.
+// ponytail: two widths × every lens; add widths when a lens-specific layout appears.
+const LENS_WIDTHS = new Set([390, 1440]);
+const ONLY = argOf('--widths', '').split(',').filter(Boolean).map(Number);
+const VIEWPORTS = ONLY.length ? ALL_VIEWPORTS.filter((v) => ONLY.includes(v.width)) : ALL_VIEWPORTS;
 const LANGUAGES = ['en', 'bn'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -63,7 +73,6 @@ const NOT_IMPLEMENTED = {
   refusalGeometry: 'needs the refusal states driven',
   bilingualGeometry: 'needs the en/bn diff, which this run records but does not judge',
   defaultTokenRatio: 'needs a token inventory',
-  fontCensus: 'needs a font inventory',
   primaryCtas: 'needs a CTA model',
 };
 
@@ -89,7 +98,7 @@ const MEASURE = `(() => {
   // The map library ships its own controls. They are part of the frame the
   // reader sees, so they are measured — but tagged, so a finding against
   // vendor chrome is never reported as a finding against this project.
-  const vendor = (el) => !!el.closest('.maplibregl-ctrl, .maplibregl-popup, .maplibregl-ctrl-attrib');
+  const vendor = (el) => !!el.closest('[class*="maplibregl-ctrl"], .maplibregl-popup');
 
   const describe = (el) => {
     const r = el.getBoundingClientRect();
@@ -107,12 +116,18 @@ const MEASURE = `(() => {
   const viewportHeights = Number((de.scrollHeight / vh).toFixed(2));
 
   // SP-04 — an interactive whose centre is covered by something else.
+  // The map canvas is judged by how much of it is visible (below), not by one point.
   const occluded = interactive.filter((el) => {
+    if (el.matches('canvas.maplibregl-canvas')) return false;
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left >= vw) return false;
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return top && !el.contains(top) && !top.contains(el);
-  }).map(describe);
+  }).map((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { ...describe(el), by: describe(top) };
+  });
 
   // SP-05 — the stacking values actually in force.
   const zValues = new Set();
@@ -150,8 +165,12 @@ const MEASURE = `(() => {
     }
     unreachable.push(describe(el));
   }
-  if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+  // Put focus back exactly: focusing <body> does not blur, so without this the
+  // probe itself leaves a skip link on screen and reports it as an occluder.
+  if (previouslyFocused && previouslyFocused !== document.body && typeof previouslyFocused.focus === 'function') {
     try { previouslyFocused.focus({ preventScroll: true }); } catch { /* ignore */ }
+  } else if (document.activeElement && document.activeElement !== document.body) {
+    document.activeElement.blur();
   }
 
   // SP-18 — how many distinct spacing values this project's own CSS uses.
@@ -204,8 +223,35 @@ const MEASURE = `(() => {
     scripts[script][ratio] = (scripts[script][ratio] || 0) + 1;
   }
 
+  // ST-05 / three-size law — the families and sizes actually painted by this
+  // project's own text, vendor chrome excluded.
+  const families = {}, sizes = {};
+  for (const el of all) {
+    if (!shown(el) || vendor(el)) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const cs = getComputedStyle(el);
+    const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    families[fam] = (families[fam] || 0) + 1;
+    sizes[cs.fontSize] = (sizes[cs.fontSize] || 0) + 1;
+  }
+
+  // Map law — share of the first screen where the map itself is what the reader sees.
+  // A 24×24 point grid over the viewport; a point counts when the map canvas is on top.
+  const canvas = document.querySelector('canvas.maplibregl-canvas');
+  let mapPoints = 0;
+  for (let i = 0; i < 24; i += 1) for (let j = 0; j < 24; j += 1) {
+    const hit = document.elementFromPoint((i + 0.5) * vw / 24, (j + 0.5) * vh / 24);
+    if (canvas && hit === canvas) mapPoints += 1;
+  }
+  const mapShare = Number((mapPoints / 576).toFixed(3));
+
   return {
     viewport: { width: vw, height: vh },
+    mapShare,
+    fontCensus: { families, sizes },
+    // Families painted that this page never loaded: a browser default leaking through.
+    foreignFamilies: Object.keys(families).filter((f) =>
+      ![...document.fonts].some((face) => face.family.replace(/["']/g, '') === f)),
     overflowX,
     viewportHeights,
     occludedInteractives: occluded,
@@ -234,6 +280,23 @@ const READY = `(() => {
 
 const { session, close } = await launch();
 const cases = [];
+async function measureCase(viewport, lang, lens, ready) {
+  const measured = await session.evaluate(MEASURE);
+  const record = { viewport, lang, lens: lens || 'default', ready: ready?.ready === true, measurements: {} };
+  for (const [key, value] of Object.entries(measured)) {
+    if (key === 'viewport' || key === 'interactiveCount') continue;
+    record.measurements[key] = { status: 'ok', value };
+  }
+  cases.push(record);
+  const own = (list) => list.filter((x) => !x.vendor);
+  const label = `${viewport.width}x${viewport.height} ${lang} ${record.lens}`;
+  console.log(`  ${label}: overflowX ${measured.overflowX} · screens ${measured.viewportHeights} · ` +
+    `small ${own(measured.smallTargets).length} · unnamed ${own(measured.unnamedControls).length} · ` +
+    `occluded ${own(measured.occludedInteractives).length} · blowouts ${own(measured.blowouts).length} · ` +
+    `unreachable ${own(measured.unreachableControls).length} · map ${Math.round(measured.mapShare * 100)}% · sizes ${Object.keys(measured.fontCensus.sizes).join(' ')}`);
+  if (!ready?.ready) console.log(`    ! ${label} never became ready — treat its numbers as unverified`);
+}
+
 try {
   await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
 
@@ -255,24 +318,16 @@ try {
       await session.evaluate('document.fonts ? document.fonts.ready.then(() => true) : true');
       await sleep(2500);
 
-      const measured = await session.evaluate(MEASURE);
-      const record = {
-        viewport, lang, ready: ready?.ready === true,
-        measurements: {},
-      };
-      for (const [key, value] of Object.entries(measured)) {
-        if (key === 'viewport' || key === 'interactiveCount') continue;
-        record.measurements[key] = { status: 'ok', value };
+      const lenses = ALL_LENSES && LENS_WIDTHS.has(viewport.width)
+        ? await session.evaluate(`[...document.querySelectorAll('#atlas-lens option')].map((o) => o.value)`)
+        : [null];
+      for (const lens of lenses) {
+        if (lens) {
+          await session.evaluate(`(() => { const s = document.querySelector('#atlas-lens'); s.value = ${JSON.stringify(lens)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+          await sleep(3000);
+        }
+        await measureCase(viewport, lang, lens, ready);
       }
-      cases.push(record);
-
-      const label = `${viewport.width}x${viewport.height} ${lang}`;
-      console.log(`  ${label}: overflowX ${measured.overflowX} · screens ${measured.viewportHeights} · ` +
-        `small targets ${measured.smallTargets.length} · unnamed ${measured.unnamedControls.length} · ` +
-        `occluded ${measured.occludedInteractives.length} · blowouts ${measured.blowouts.length} · ` +
-        `unreachable ${measured.unreachableControls.length} · focus-revealed ${measured.focusRevealedControls.length} · ` +
-        `z ${measured.zIndexes.length} · radii ${Object.keys(measured.radiiHistogram).length} · spacing ${measured.distinctSpacing}`);
-      if (!ready?.ready) console.log(`    ! ${label} never became ready — treat its numbers as unverified`);
     }
   }
 } finally {
@@ -297,7 +352,7 @@ const record = {
   languages: LANGUAGES,
   cases,
   unavailable,
-  coverage: { declared: declared.length, measured: measuredKeys.size, unavailable: Object.keys(unavailable).length },
+  coverage: { declared: declared.length, measured: declared.filter((k) => measuredKeys.has(k)).length, unavailable: Object.keys(unavailable).length },
 };
 
 if (OUT) {
@@ -307,5 +362,35 @@ if (OUT) {
 } else {
   console.log(`\n${JSON.stringify({ coverage: record.coverage, unavailable: Object.keys(unavailable) }, null, 2)}`);
 }
-console.log(`✓ Runtime lane: ${cases.length} cases · ${measuredKeys.size}/${declared.length} registry measurements implemented · ` +
+// Findings the owner has been shown and not yet ruled on. A recorded finding is
+// printed on every run and does not block; anything not listed here does.
+// Never add an entry to make a release pass — add it when the finding is
+// reported to the owner, with the date and the trade-off it is waiting on.
+const RECORDED = [
+  { match: /^320 (en|bn) (default|city): map \d+% of first screen/, since: '2026-12-07',
+    why: 'at 320×568 the expanded MapLibre credit (124 px, six lines) and the four-row watch strip (131 px) leave the map ~41%; meeting 60% needs the owner to choose between credits collapsed behind ⓘ on load and a two-column strip' },
+];
+
+// S0 auto-blockers the runtime lane can prove (field guide §12): sideways
+// scroll, a project control covered or unreachable, a frame that never loaded.
+const blockers = [];
+for (const c of cases) {
+  const m = c.measurements, at = `${c.viewport.width} ${c.lang} ${c.lens}`;
+  const own = (k) => m[k].value.filter((x) => !x.vendor);
+  if (!c.ready) blockers.push(`${at}: never ready`);
+  if ((c.lens === 'default' || c.lens === 'city') && m.mapShare.value < 0.6) blockers.push(`${at}: map ${Math.round(m.mapShare.value * 100)}% of first screen, law is 60%`);
+  if (m.overflowX.value > 2) blockers.push(`${at}: SP-01 overflowX ${m.overflowX.value}px`);
+  for (const x of own('occludedInteractives')) blockers.push(`${at}: SP-04 occluded ${x.node} ${x.box} by ${x.by.node} ${x.by.box}`);
+  for (const f of m.foreignFamilies.value) blockers.push(`${at}: ST-05 (S1, house law) text painted in ${f}, not a house face`);
+  for (const x of own('unreachableControls')) blockers.push(`${at}: SP-13 unreachable ${x.node}`);
+}
+const recorded = blockers.filter((b) => RECORDED.some((r) => r.match.test(b)));
+const unrecorded = blockers.filter((b) => !recorded.includes(b));
+record.blockers = unrecorded;
+record.recorded = recorded;
+if (OUT) writeFileSync(`${OUT}/slop-runtime.json`, `${JSON.stringify(record, null, 2)}\n`);
+for (const b of recorded) console.log(`  ~ recorded ${b}`);
+for (const b of unrecorded) console.log(`  ✗ ${b}`);
+console.log(`✓ Runtime lane: ${cases.length} cases · ${record.coverage.measured}/${declared.length} registry measurements implemented · ` +
   `${Object.keys(unavailable).length} reported unavailable with a reason code`);
+if (GATE && unrecorded.length) { console.error(`✗ ${unrecorded.length} unrecorded blocker(s)`); process.exit(1); }

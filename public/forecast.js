@@ -218,12 +218,7 @@
       map = m;
       for (const event of ['dragstart','zoomstart','rotatestart','pitchstart']) map.on?.(event, e => { if (e?.originalEvent) pause(); });
       map.on?.('click', 'outlook-cells', inspectReach);
-      const watch = document.getElementById("atlas-watch");
-      if (watch) {
-        new ResizeObserver(() => {
-          panel().style.bottom = `${watch.getBoundingClientRect().height + 34}px`;
-        }).observe(watch);
-      }
+      // Placement above the watch strip is owned by CSS (--map-watch-clear, measured in app.js).
       if (lens) activate(lens);
     },
     activate, pause

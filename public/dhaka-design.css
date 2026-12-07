@@ -618,6 +618,12 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 
 /* Source attribution owns a separate bottom row at every viewport size. */
 .atlas-watch { bottom:calc(var(--map-credit-height, 24px) + 18px); }
+/* The forecast player stacks above the watch strip, never under it: at 390 px the
+   four-row strip hid its source disclosure (SP-04, 7 December 2026). */
+.forecast-player { bottom:calc(var(--map-watch-clear, 110px) + 8px); }
+/* AX-02: the scrubber and its source disclosure were 16 and 18 px tall, under the 24 px floor. */
+.forecast-player input[type="range"] { min-height:24px; }
+.forecast-player summary { min-height:32px; padding-block:6px; box-sizing:border-box; cursor:pointer; }
 .maplibregl-ctrl-attrib { max-width:calc(100vw - 20px); overflow-wrap:anywhere; }
 .maplibregl-ctrl-attrib-inner { white-space:normal; }
 .maplibregl-ctrl-bottom-right { max-width:calc(100% - 20px); }

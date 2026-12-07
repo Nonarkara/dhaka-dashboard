@@ -95,7 +95,7 @@ case "$*" in
  'wrangler deploy') printf 'Current Version ID: 11111111-1111-1111-1111-111111111111\\n';;
 esac
 `,{mode:0o755});
-  for(const name of ['verify-live-bytes','verify-gibs-live','verify-snapshots-live','verify-people-live','verify-planning-live']) {
+  for(const name of ['verify-live-bytes','verify-gibs-live','verify-snapshots-live','verify-people-live','verify-planning-live','slop-audit']) {
     writeFileSync(join(root,'scripts',name+'.mjs'),`import{appendFileSync}from'node:fs';appendFileSync(process.env.COMMAND_LOG,'${name}\\n');if(process.env.FAIL_STAGE==='bytes'&&'${name}'==='verify-live-bytes')process.exit(3);`);
   }
   function release(fail) {

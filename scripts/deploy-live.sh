@@ -45,6 +45,9 @@ required writer-check coordination node "$RECEIPT_TOOL" writer-check
 required types software npm run typecheck
 required local-files software npm run verify
 required contracts software npm test
+# Rendered geometry runs as its own stage: the fast suite stays fast and the
+# browser gate stays mandatory for a release.
+required browser-geometry design npm run test:browser
 
 # Record the candidate previous version, but never infer storage compatibility
 # or automatically roll back correct code because a source is quiet.
@@ -70,6 +73,9 @@ check satellite data npm run verify:satellite
 check snapshots integrity node scripts/verify-snapshots-live.mjs
 check population integrity node scripts/verify-people-live.mjs
 check planning integrity node scripts/verify-planning-live.mjs
+# The runtime design lane: every lens, seven viewports, both languages, on the
+# bytes users now receive. Unrecorded S0 findings fail the release.
+check runtime-design design node scripts/slop-audit.mjs --gate --url "$ATLAS_URL" --out "$RELEASE_DIR/slop-runtime"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "Release verification failed in $FAILURES stages. Deployed code remains recorded in $RECEIPT." >&2

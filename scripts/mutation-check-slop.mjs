@@ -105,7 +105,7 @@ const CONTROLS = [
   {
     name: 'a sourced headcount is not a finding',
     file: 'public/research.html',
-    mutate: swapAll('Thirty-one test suites run on every release.', 'Thirty-one test suites run on every release. About 2.4 million people (WorldPop 2025) live in the grid.'),
+    mutate: swapAll('with two rendered gates that measure the page itself.', 'with two rendered gates that measure the page itself. About 2.4 million people (WorldPop 2025) live in the grid.'),
   },
 ];
 

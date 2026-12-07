@@ -447,6 +447,8 @@
           const reserve=()=>{
             wrap.style.setProperty('--map-credit-height',`${Math.ceil(credit.getBoundingClientRect().height)}px`);
             wrap.style.setProperty('--map-watch-height',`${Math.ceil(watch?.getBoundingClientRect().height || 0)}px`);
+            // Distance from the map's bottom edge to the strip's top edge: what a panel must clear.
+            if (watch) wrap.style.setProperty('--map-watch-clear',`${Math.ceil(wrap.getBoundingClientRect().bottom - watch.getBoundingClientRect().top)}px`);
           };
           const observer=new ResizeObserver(reserve); observer.observe(credit); if(watch)observer.observe(watch); reserve();
         }

@@ -16,7 +16,8 @@
     "catalogue:gibs": "node scripts/refresh-gibs-catalogue.mjs",
     "smoke": "node scripts/smoke-atlas.mjs",
     "smoke:api": "node scripts/smoke-atlas-api.mjs",
-    "test": "node scripts/test-release-contract.mjs && node scripts/test-client-contract.mjs && node scripts/test-theme-contract.mjs && node scripts/test-environment-contract.mjs && node scripts/test-i18n-contract.mjs && node scripts/test-i18n-coverage.mjs && node scripts/test-dhaka-contract.mjs && node scripts/test-anti-slop-design.mjs && node scripts/test-data-behavior.mjs && node scripts/test-building-behavior.mjs && node scripts/test-outlook-behavior.mjs && node scripts/test-instruments-behavior.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-satellite-contract.mjs && node scripts/test-walk-paper-contract.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-snapshots.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-people-behavior.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-planning-contract.mjs && node scripts/test-ui-access-behavior.mjs && node scripts/test-walkthrough-contract.mjs && node scripts/test-api-truthfulness.mjs && node scripts/test-prose-contract.mjs && node scripts/test-gibs-verifier.mjs && node scripts/test-asset-convergence.mjs && node scripts/test-walk-behavior.mjs && node scripts/test-release-behavior.mjs && node scripts/test-evidence-behavior.mjs && node scripts/test-skyline-coverage.mjs && node scripts/test-security-headers.mjs && node scripts/test-msh-geometry.mjs && node scripts/test-law-canon.mjs && node scripts/test-design-slop.mjs",
+    "test": "node scripts/test-release-contract.mjs && node scripts/test-client-contract.mjs && node scripts/test-theme-contract.mjs && node scripts/test-environment-contract.mjs && node scripts/test-i18n-contract.mjs && node scripts/test-i18n-coverage.mjs && node scripts/test-dhaka-contract.mjs && node scripts/test-anti-slop-design.mjs && node scripts/test-data-behavior.mjs && node scripts/test-building-behavior.mjs && node scripts/test-outlook-behavior.mjs && node scripts/test-instruments-behavior.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-satellite-contract.mjs && node scripts/test-walk-paper-contract.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-snapshots.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-people-behavior.mjs && node --import ./scripts/lib/ts-resolver.mjs scripts/test-planning-contract.mjs && node scripts/test-ui-access-behavior.mjs && node scripts/test-walkthrough-contract.mjs && node scripts/test-api-truthfulness.mjs && node scripts/test-prose-contract.mjs && node scripts/test-gibs-verifier.mjs && node scripts/test-asset-convergence.mjs && node scripts/test-walk-behavior.mjs && node scripts/test-release-behavior.mjs && node scripts/test-evidence-behavior.mjs && node scripts/test-skyline-coverage.mjs && node scripts/test-security-headers.mjs && node scripts/test-law-canon.mjs && node scripts/test-design-slop.mjs",
+    "test:browser": "node scripts/gate-msh-geometry.mjs",
     "test:mutation": "node --import ./scripts/lib/ts-resolver.mjs scripts/mutation-check-satellite.mjs",
     "test:mutation:slop": "node scripts/mutation-check-slop.mjs",
     "verify:satellite": "node --import ./scripts/lib/ts-resolver.mjs scripts/verify-satellite-live.mjs",
@@ -26,7 +27,8 @@
     "audit:prose": "node scripts/audit-prose-numbers.mjs",
     "test:people:gis": "python3 scripts/test-people.py",
     "law:sync": "node scripts/law-sync.mjs",
-    "audit:slop": "node scripts/slop-audit.mjs"
+    "audit:slop": "node scripts/slop-audit.mjs",
+    "audit:slop:gate": "node scripts/slop-audit.mjs --gate"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261016.1",
