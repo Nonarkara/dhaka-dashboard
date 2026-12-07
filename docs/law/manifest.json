@@ -1,0 +1,50 @@
+{
+  "what": "The owner canon, vendored so an agent working in this repository can read the law without leaving it.",
+  "vendoredAt": "2026-12-07",
+  "sourceRoot": "/Users/nonarkara/Projects/_reference",
+  "rule": "These files are copied verbatim. Edit the source, then run `npm run law:sync`; never edit a vendored copy in place.",
+  "files": [
+    {
+      "file": "docs/law/DESIGN-SLOP-FIELD-GUIDE.md",
+      "source": "/Users/nonarkara/Projects/_reference/DESIGN-SLOP-FIELD-GUIDE.md",
+      "sha256": "bf9cc73ef910cf34fc081a7dec94aa8907db9e4df0ef4c078cb9583fc320e1d3",
+      "bytes": 42098
+    },
+    {
+      "file": "docs/law/MSH.md",
+      "source": "/Users/nonarkara/Projects/_reference/MSH.md",
+      "sha256": "4aecaa8b73f53dc85aec43762d078caef7d6b77a1c7bddc6d0d8a8b3d6692587",
+      "bytes": 8179
+    },
+    {
+      "file": "docs/law/THE-BOOK-Design-Scripture.md",
+      "source": "/Users/nonarkara/Projects/_reference/THE-BOOK-Design-Scripture.md",
+      "sha256": "412ad1ad4c015304362cf950ad6f65c557bd095b40d805439d560787363f3b96",
+      "bytes": 36158
+    },
+    {
+      "file": "docs/law/DESIGN-CANON.md",
+      "source": "/Users/nonarkara/Projects/_reference/DESIGN-CANON.md",
+      "sha256": "a77a69ebc466c1733aa505d11ddfc7e6c9e9f5cc30f37e1eef7bc9073495a08a",
+      "bytes": 19687
+    },
+    {
+      "file": "docs/law/DESIGN-PRINCIPLES.md",
+      "source": "/Users/nonarkara/Projects/_reference/DESIGN-PRINCIPLES.md",
+      "sha256": "95984f71a6408d7964d38786790db000afcd7be97836ee688ef55be355294f8b",
+      "bytes": 18689
+    },
+    {
+      "file": "docs/law/GLANCE-PATH-FOR-AI.md",
+      "source": "/Users/nonarkara/Projects/_reference/GLANCE-PATH-FOR-AI.md",
+      "sha256": "423c04e4cb0b6404afea1d1b57b64319e79aa723e6979bbe4ff04c54c2100cd9",
+      "bytes": 14249
+    },
+    {
+      "file": "docs/law/KINETIC-GRIDS-FOR-AI.md",
+      "source": "/Users/nonarkara/Projects/_reference/KINETIC-GRIDS-FOR-AI.md",
+      "sha256": "1284ff6fda4d07037bc39affb29982ec31c006a2692bf1d765e28cba47167b19",
+      "bytes": 10687
+    }
+  ]
+}

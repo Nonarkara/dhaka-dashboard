@@ -134,7 +134,7 @@ Current weather/air/wind validate source time, UTC offset, units and finite admi
 
 The inherited geometric Parliament sketch is preserved at `/parliament-reference.html` as a bilingual, manually turnable nongeographic design study. The map retains all 4,076 dated OSM footprints and 14 courtyard rings; eight explicit source heights extrude, while 4,068 unknown heights remain flat. Provider-derived streamed `render_height` is not treated as an explicit source height.
 
-Repository recovery and release proof: `docs/evidence/reconciliation-2026-11-04/`. Push CI validates without deploying; explicit manual CI releases and local authenticated releases use the same canonical `scripts/deploy-live.sh` gates as local shipping. There are 29 configured npm test suites, counted from package.json; previous 20-, 22-, 27- and 28-suite summaries were inaccurate.
+Repository recovery and release proof: `docs/evidence/reconciliation-2026-11-04/`. Push CI validates without deploying; explicit manual CI releases and local authenticated releases use the same canonical `scripts/deploy-live.sh` gates as local shipping. There are 31 configured npm test suites, counted from package.json; previous 20-, 22-, 27-, 28-, 29- and 30-suite summaries were inaccurate.
 
 
 ## MiniMax follow-up audit · 6 November 2026
@@ -143,7 +143,7 @@ The low-angle exploration lens preserves keyboard controls, authored viewpoints 
 
 Transit now labels 17 mapped registry stations including the Kamalapur extension, without claiming 17 operating stations. Failures retain their reason/time and a working Retry; stale language responses cannot overwrite the current desk. Export validates each layer and reports malformed/missing collections as partial or unavailable.
 
-The report's axial-grid claim is stale: protected STYLE.md and current CSS already specify modular map-edge instruments. There are 23 configured npm suites after adding executable exploration behavior. Deployment and live-build status are recorded separately in docs/evidence/audit-2026-11-06/; a successful test run does not prove a release, and an account API 503 alone does not establish a global Cloudflare outage.
+The report's axial-grid claim is stale: protected STYLE.md and current CSS already specify modular map-edge instruments. The suite count is derived from package.json rather than restated here, because it moves whenever a contract is added. Deployment and live-build status are recorded separately in docs/evidence/audit-2026-11-06/; a successful test run does not prove a release, and an account API 503 alone does not establish a global Cloudflare outage.
 
 
 ## Skyline audit · 23 November 2026

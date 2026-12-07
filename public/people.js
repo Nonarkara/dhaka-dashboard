@@ -140,7 +140,7 @@
     const before = map.getStyle().layers.find(layer => layer.type === 'fill-extrusion')?.id;
     map.addLayer({id: ids[0], type: 'fill', source: 'people-grid', paint: {'fill-color': ['case', ['==', ['get', 'population'], null], 'rgba(0,0,0,0)', ['step', ['get', 'population'], '#b9c9bd', 5000, '#c5a56e', 20000, '#b77855', 50000, '#a34830']], 'fill-opacity': 0.55}}, before);
     map.addLayer({id: ids[1], type: 'line', source: 'people-grid', paint: {'line-color': '#c5a56e', 'line-width': 0.5, 'line-opacity': 0.5}}, before);
-    map.addLayer({id: ids[2], type: 'circle', source: 'people-objects', minzoom: 12.5, paint: {'circle-radius': 5, 'circle-color': ['case', ['==', ['get', 'kind'], 'school'], window.DhakaDesign?.colors.education || '#2563a8', window.DhakaDesign?.colors.healthcare || '#10b981'], 'circle-stroke-width': 2, 'circle-stroke-color': '#f3eedf'}});
+    map.addLayer({id: ids[2], type: 'circle', source: 'people-objects', minzoom: 12.5, paint: {'circle-radius': 5, 'circle-color': ['case', ['==', ['get', 'kind'], 'school'], window.DhakaDesign?.colors.education || '#2563a8', window.DhakaDesign?.colors.healthcare || '#72c696'], 'circle-stroke-width': 2, 'circle-stroke-color': '#f3eedf'}});
   }
   // One listener across retries; facility objects take priority over the grid.
   function inspectClick(e) {

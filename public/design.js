@@ -10,7 +10,10 @@
     industry: '#5a6772',
     mosque: '#2d8a88',
     education: '#2563a8',
-    healthcare: '#10b981',
+    // Healthcare celadon: the palette's own green (--ok #2bb071) lightened 35%
+    // toward the ink (#f5f0dc), so it stays in the brand family and reads apart
+    // from the teal religious and commerce tones.
+    healthcare: '#72c696',
     unknown: '#b4b0a3'
   };
 
@@ -85,10 +88,10 @@
     'kindergarten', '#2563a8',
     'education', '#2563a8',
     // Healthcare -> Medical Celadon
-    'hospital', '#10b981',
-    'clinic', '#10b981',
-    'pharmacy', '#10b981',
-    'healthcare', '#10b981',
+    'hospital', '#72c696',
+    'clinic', '#72c696',
+    'pharmacy', '#72c696',
+    'healthcare', '#72c696',
     // Default neutral ground
     '#b4b0a3'
   ];

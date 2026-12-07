@@ -1139,7 +1139,9 @@
             source: "economy",
             paint: {
               "circle-radius": 7,
-              "circle-color": "#10b981",
+              // The palette's own green (--ok); the export zones are industry,
+              // not a framework default.
+              "circle-color": "#2bb071",
               "circle-stroke-width": 2,
               "circle-stroke-color": "#ffffff"
             }

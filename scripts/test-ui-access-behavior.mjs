@@ -59,7 +59,15 @@ assert.equal(menuBody.style.maxHeight, '528px', 'viewport resize recomputes scro
 menu.open = false;
 const designCss = readFileSync('public/dhaka-design.css', 'utf8');
 assert.match(designCss, /\.atlas-menu-body\s*>\s*\*\s*\{\s*flex-shrink:\s*0/, 'scrolling menu items retain full text height');
-assert.match(designCss, /\.atlas-header:has\(\.atlas-menu\[open\]\)\s*\{\s*z-index:100/, 'an explicitly opened menu sits over the watch strip');
+assert.match(designCss, /\.atlas-header:has\(\.atlas-menu\[open\]\)\s*\{\s*z-index:\s*var\(--z-menu\)/, 'an explicitly opened menu sits over the watch strip');
+// The tiers are named, so the order is a property of the ladder rather than
+// of two literals that happen to differ.
+const styleCss = readFileSync('public/style.css', 'utf8');
+const tier = (name) => Number((styleCss.match(new RegExp(`--${name}:\\s*(\\d+)`)) || [])[1]);
+assert.ok(Number.isFinite(tier('z-menu')) && Number.isFinite(tier('z-instrument')),
+  'the stacking ladder does not define the menu and instrument tiers');
+assert.ok(tier('z-menu') > tier('z-instrument'),
+  `the menu tier (${tier('z-menu')}) must sit above the instrument tier (${tier('z-instrument')})`);
 let prevented = false;
 menu.open = true; menuButton.focus();
 listeners.get('keydown')({ key: 'Escape', preventDefault: () => { prevented = true; } });

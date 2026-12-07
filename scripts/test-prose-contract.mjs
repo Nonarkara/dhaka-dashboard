@@ -19,7 +19,11 @@ import { globSync } from "node:fs";
 const FILES = [
   "README.md",
   "context.md",
-  ...globSync("docs/**/*.md"),
+  // The vendored canon is quoted material, hash-guarded against in-place
+  // edits, and it names code tokens on purpose — `p-[2.3rem]` is an example of
+  // the spacing entropy it forbids. Scanning it here would demand that the law
+  // be rewritten to satisfy the law. Every other document is ours.
+  ...globSync("docs/**/*.md").filter((file) => !file.startsWith("docs/law/")),
 ];
 
 /** Identifiers that legitimately run a number against a word. */

@@ -18,3 +18,9 @@ Apply the `anti-slop-design` skill before any UI work. `npm test` is mandatory b
 - Never reduce a file by more than 30% without owner approval.
 - Keep secrets in environment variables.
 - Done means commit, push, canonical `bash scripts/deploy-live.sh`, exact deployed bytes and live verification at `dhaka.nonarkara.org`.
+
+### Design law
+- Read `docs/law/DESIGN-SLOP-FIELD-GUIDE.md` before any UI change. It is the detection instrument for design slop and spatial hallucination, vendored verbatim from the owner's reference folder.
+- Every finding about an interface cites a pattern id from that guide (`SP-01`, `ST-05`, `CP-03`, `AX-02`…). A finding without a selector plus a measurement, a `file:line`, or a screenshot region is a vibe and must not be filed.
+- Builder is not auditor: the agent that wrote an interface does not certify it. A second, independent pass does.
+- No slop ships. The release gate refuses an S0; an unresolved S1 needs a written waiver.

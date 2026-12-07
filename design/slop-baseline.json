@@ -1,0 +1,19 @@
+{
+  "note": "Findings the repository has decided to keep. The static lane fails on any S0/S1 finding that is not listed here, on any listed finding that has grown, on any entry without a reason, and on any entry that no longer matches anything. A reason must be checkable by a stranger: name the rule, the source or the measurement that justifies it. An entry is not a waiver for ever — when the reason stops being true, delete the entry and the finding blocks again.",
+  "findings": [
+    {
+      "pattern": "ST-01",
+      "file": "public/dhaka-design.css",
+      "evidence": "#8b5cf6",
+      "count": 1,
+      "reason": "The air-quality bar follows a published scale, not a brand palette: the rule colours moderate/sensitive/unhealthy/very-unhealthy/hazardous with that scale's own yellow, orange, red, purple and maroon. Purple is the 'very unhealthy' step. Recolouring it would make the bar disagree with the scale a reader checks the reading against, so the hex stays and the brand palette does not extend to a category the atlas does not own."
+    },
+    {
+      "pattern": "ST-01",
+      "file": "public/dashboard.js",
+      "evidence": "#8b5cf6",
+      "count": 1,
+      "reason": "Same step of the same scale as the bar: the advisory text for 'Very Unhealthy' is tinted with the colour the bar uses for that category, so the sentence and the bar cannot disagree. It is the scale's purple, not a chosen brand purple."
+    }
+  ]
+}

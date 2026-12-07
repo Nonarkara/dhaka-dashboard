@@ -51,7 +51,23 @@
   --metro: #008751;
   --expressway: #e65100;
   --heritage: #d9583b;
-  --economy: #10b981;
+  /* Stacking ladder. Every layer names its tier instead of inventing a
+     number, so the order of the whole interface can be read in one place and
+     a new layer has to choose a tier rather than outbid the last one. The
+     values preserve the order the interface already had. */
+  --z-map-overlay: 2;
+  --z-map-key: 3;
+  --z-map-player: 5;
+  --z-instrument: 20;
+  --z-instrument-status: 21;
+  --z-instrument-hud: 22;
+  --z-lenses: 25;
+  --z-header: 30;
+  --z-loading: 50;
+  --z-instrument-raised: 60;
+  --z-menu: 100;
+  --z-modal: 1000;
+  --z-skip: 1200;
   --font-mono: "Barlow Semi Condensed", "Hind Siliguri", sans-serif;
   --font-sans: "Barlow Semi Condensed", "Hind Siliguri", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", sans-serif;
   --font-display: "Barlow Semi Condensed", "Hind Siliguri", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -135,7 +151,7 @@ body {
   background: var(--accent);
   color: var(--accent-ink);
   padding: 6px 12px;
-  z-index: 9999;
+  z-index: var(--z-skip);
   font-weight: 700;
   text-decoration: none;
 }
@@ -146,7 +162,8 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
   background: var(--bg);
   overflow: hidden;
 }
@@ -162,7 +179,7 @@ body {
   gap: 10px;
   height: 40px;
   min-height: 40px;
-  z-index: 30;
+  z-index: var(--z-header);
 }
 
 .atlas-header-meta {
@@ -308,7 +325,7 @@ body {
   min-width: 0;
   max-width: 200px;
   font-size: var(--text-micro);
-  z-index: 100;
+  z-index: var(--z-menu);
 }
 .atlas-menu-body a {
   color: var(--ink);
@@ -335,7 +352,7 @@ body {
   overflow-x: auto;
   scrollbar-width: none;
   flex-shrink: 0;
-  z-index: 25;
+  z-index: var(--z-lenses);
 }
 .atlas-lenses::-webkit-scrollbar { display: none; }
 
@@ -411,13 +428,13 @@ body {
   right: 10px;
   max-width: 460px;
   margin: 0 auto;
-  z-index: 20;
+  z-index: var(--z-instrument);
   pointer-events: none;
 }
 /* Modular edge instruments keep the map dominant. The wind arrow encodes modeled wind direction; it is not rotated display typography. */
 .atlas-watch-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   background: var(--line);
 }
@@ -481,7 +498,7 @@ body {
   background: var(--bg-raised);
   border: 1px solid var(--line-bright);
   padding: 8px;
-  z-index: 22;
+  z-index: var(--z-instrument-hud);
   font-size: var(--text-micro);
 }
 .hud-header {
@@ -526,7 +543,7 @@ body {
   max-width: 760px;
   width: 90vw;
   max-height: 85vh;
-  z-index: 1000;
+  z-index: var(--z-modal);
 }
 .dashboard-modal::backdrop {
   background: rgba(5, 10, 13, 0.75);
@@ -597,7 +614,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: var(--z-loading);
   gap: 12px;
 }
 .atlas-loading-screen.loaded { display: none !important; }
@@ -623,7 +640,7 @@ body {
   .atlas-title-phone { display: inline; }
   .atlas-header { padding: 4px 8px; }
   .atlas-control-label span { display: none; }
-  .atlas-watch-grid { grid-template-columns: repeat(2, 1fr); }
+  .atlas-watch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .atlas-observation-hud {
     top: auto;
     bottom: 80px;
@@ -640,7 +657,7 @@ body {
 .atlas-header-meta, .atlas-header-nav, .atlas-watch-item { min-width: 0; }
 .atlas-watch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .atlas-watch-item strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.atlas-watch { bottom: 10px; z-index: 60; }
+.atlas-watch { bottom: 10px; z-index: var(--z-instrument-raised); }
 .atlas-btn:focus-visible, .atlas-select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .atlas-loading-screen { padding: 20px; text-align: center; }
 .atlas-loading-screen p { max-width: 45ch; }
@@ -664,7 +681,7 @@ body {
   .modal-body { padding: 12px; }
   .modal-close-btn { min-width: 36px; min-height: 36px; }
 }
-.atlas-layer-status { position: absolute; top: 8px; left: 8px; right: 52px; z-index: 21; margin: 0; padding: 6px 8px; max-width: 65ch; background: var(--bg); border: 1px solid var(--line); font-size: var(--text-body); }
+.atlas-layer-status { position: absolute; top: 8px; left: 8px; right: 52px; z-index: var(--z-instrument-status); margin: 0; padding: 6px 8px; max-width: 65ch; background: var(--bg); border: 1px solid var(--line); font-size: var(--text-body); }
 @media (max-width: 768px) {
   /* One row on a phone: wordmark, lens, clock, Map menu. The language
      control moves into the Map menu, because the header has no room for a
