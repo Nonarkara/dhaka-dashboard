@@ -82,11 +82,19 @@ if (!accepted && !REJECTED) {
     'rerun with --rejected to record it as what it is.');
 }
 
-const dirty = git('status', '--porcelain').split('\n').filter(Boolean);
-const unexpected = dirty.filter(line => {
-  const path = line.slice(3).trim().replace(/^"(.*)"$/, '$1');
-  return !STAMP_FILES.includes(path);
+// The porcelain status column is two characters and a space, and an unstaged
+// modification starts with a space. Trimming the whole output — as `git()`
+// does — eats that leading space on the first line and turns `public/app.js`
+// into `ublic/app.js`, so the file looks unrelated and the record is refused
+// for the wrong reason. Read this one raw.
+const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+  .split('\n')
+  .filter(Boolean);
+const dirtyPaths = dirty.map((line) => {
+  if (line.length < 4) refuse('status-unreadable', `unparsable porcelain line: ${JSON.stringify(line)}`);
+  return line.slice(3).trim().replace(/^"(.*)"$/, '$1');
 });
+const unexpected = dirtyPaths.filter((path) => !STAMP_FILES.includes(path));
 if (unexpected.length) {
   refuse('unexpected-uncommitted-work',
     `these paths are dirty and are not part of the build stamp:\n${unexpected.map(l => `  ${l}`).join('\n')}`);
