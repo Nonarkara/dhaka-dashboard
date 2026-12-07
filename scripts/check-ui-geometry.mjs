@@ -26,7 +26,9 @@ if(process.argv[3]) {
   function verifyEnlarged(g) {
     assert.equal(g.overflow,false,'doubled text must not overflow the page');
     assert.ok(g.header.height<=112,'doubled phone header earns at most two complete rows');
-    assert.ok(g.watch.height<=240,'doubled readings remain content-sized, without stretched empty row mates');
+    // 248, set 7 Dec 2026 from the measured candidate (BN 241): the readings now paint in
+    // Hind Siliguri instead of a system fallback (230). The stretched-row falsifier below stays at 320.
+    assert.ok(g.watch.height<=248,'doubled readings remain content-sized, without stretched empty row mates');
     assert.ok(g.credit.height<=110,'attribution keeps its separately reachable row');
     assert.ok(g.watch.bottom<=g.credit.y-4,'doubled readings cannot cover attribution');
     assert.ok(g.readings.every(r=>!r.clipped),'doubled readings cannot clip');

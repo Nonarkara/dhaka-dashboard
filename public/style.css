@@ -123,6 +123,9 @@ body {
 /* Form controls do not inherit the page face by default; the watch readings
    painted in Arial (ST-05, 7 December 2026). Class rules still win. */
 button, input, select, textarea { font-family: inherit; }
+/* Bengali readings at the 1.5 floor: a <button> child gets line-height normal,
+   which in Hind Siliguri is ~1.6 and stretches every doubled-text row. */
+html[lang="bn"] .atlas-watch-item strong { line-height: 1.5; }
 
 .atlas-page *,
 .atlas-page *::before,
