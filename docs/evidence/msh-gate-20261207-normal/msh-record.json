@@ -1,6 +1,6 @@
 {
-  "auditedAt": "2026-11-20T02:36:00.128Z",
-  "url": "https://dhaka.nonarkara.org",
+  "auditedAt": "2026-12-07T05:16:21.642Z",
+  "url": "http://localhost:8796",
   "viewports": [
     "390x844",
     "1024x768",
@@ -34,26 +34,26 @@
       },
       "watch": {
         "x": 8,
-        "y": 686,
-        "width": 282,
-        "height": 116,
-        "bottom": 802
+        "y": 651,
+        "width": 374,
+        "height": 131,
+        "bottom": 782
       },
       "key": {
         "x": 8,
         "y": 49,
-        "width": 159,
-        "height": 66,
-        "bottom": 115
+        "width": 290,
+        "height": 119,
+        "bottom": 168
       },
       "credit": {
-        "x": 118,
-        "y": 810,
-        "width": 262,
-        "height": 24,
+        "x": 30,
+        "y": 790,
+        "width": 350,
+        "height": 44,
         "bottom": 834
       },
-      "creditText": "Esri, Maxar, Earthstar Geographics | MapLibre",
+      "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
       "splashVisible": false,
       "chromeCostPct": 4.86,
       "walk": {
@@ -74,7 +74,7 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.842,
+      "unobscuredRatio": 0.6842,
       "readings": [
         {
           "text": "≋\nFLOOD\nn/a",
@@ -84,15 +84,15 @@
           "visible": true
         },
         {
-          "text": "◍\nAIR\nAQI 115 · model · Unhealthy for Sensitive Groups",
-          "label": "Air: AQI 115 · model · Unhealthy for Sensitive Groups · Modelled, not a station reading · Unhealthy for Sensitive Groups · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-11-20T08:00",
-          "tier": "warning",
+          "text": "◍\nAIR\nAQI 219 · model · Very Unhealthy",
+          "label": "Air: AQI 219 · model · Very Unhealthy · Modelled, not a station reading · Very Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-07T11:00",
+          "tier": "danger",
           "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nWIND\n7.6 km/h · model",
-          "label": "Wind: 7.6 km/h · model · Modelled wind at 10 m · from 63° · 2026-11-20T08:30",
+          "text": "↑\nWIND\n2.5 km/h · model",
+          "label": "Wind: 2.5 km/h · model · Modelled wind at 10 m · from 240° · 2026-12-07T11:15",
           "tier": "neutral",
           "clipped": false,
           "visible": true
@@ -112,29 +112,28 @@
       ],
       "typeSizeCount": 3,
       "preservation": {
-        "lenses": 15,
+        "lenses": 16,
         "watchItems": 4,
         "parliamentLink": true,
         "mapControls": 2,
         "footerCredit": true
       },
       "consoleErrors": [],
-      "url": "https://dhaka.nonarkara.org/?lang=en",
+      "url": "http://localhost:8796/?lang=en",
       "ready": true,
       "tilesLoaded": true,
       "settled": true,
       "settle": {
         "tilesLoaded": true,
         "idle": true,
-        "zoom": 12.5,
+        "zoom": 16.5,
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": 26.864965383101534,
-          "azimuthDeg": 129.41011692026885
+          "altitudeDeg": 42.943557054806746,
+          "azimuthDeg": 169.41852950711365
         }
-      },
-      "screenshot": "docs/evidence/msh-2026-11-20-city/city-390-en.png"
+      }
     },
     {
       "width": 390,
@@ -158,26 +157,26 @@
       },
       "watch": {
         "x": 8,
-        "y": 669,
-        "width": 282,
-        "height": 133,
-        "bottom": 802
+        "y": 651,
+        "width": 374,
+        "height": 131,
+        "bottom": 782
       },
       "key": {
         "x": 8,
         "y": 49,
-        "width": 150,
-        "height": 66,
-        "bottom": 115
+        "width": 290,
+        "height": 119,
+        "bottom": 168
       },
       "credit": {
-        "x": 118,
-        "y": 810,
-        "width": 262,
-        "height": 24,
+        "x": 30,
+        "y": 790,
+        "width": 350,
+        "height": 44,
         "bottom": 834
       },
-      "creditText": "Esri, Maxar, Earthstar Geographics | MapLibre",
+      "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
       "splashVisible": false,
       "chromeCostPct": 4.86,
       "walk": {
@@ -198,34 +197,34 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.8285,
+      "unobscuredRatio": 0.6842,
       "readings": [
         {
           "text": "≋\nবন্যা\nঅনুপলব্ধ",
           "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
           "tier": "unavailable",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "◍\nবায়ু\nAQI ১১৫ · মডেল · সংবেদনশীলদের জন্য অস্বাস্থ্যকর",
-          "label": "বায়ু: AQI ১১৫ · মডেল · সংবেদনশীলদের জন্য অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · সংবেদনশীলদের জন্য অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-11-20T08:00",
-          "tier": "warning",
-          "clipped": true,
+          "text": "◍\nবায়ু\nAQI ২১৯ · মডেল · অত্যন্ত অস্বাস্থ্যকর",
+          "label": "বায়ু: AQI ২১৯ · মডেল · অত্যন্ত অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অত্যন্ত অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-07T11:00",
+          "tier": "danger",
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nবাতাস\n৭.৬ কিমি/ঘ · মডেল",
-          "label": "বাতাস: ৭.৬ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ৬৩° · 2026-11-20T08:30",
+          "text": "↑\nবাতাস\n২.৫ কিমি/ঘ · মডেল",
+          "label": "বাতাস: ২.৫ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৪০° · 2026-12-07T11:15",
           "tier": "neutral",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         },
         {
           "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
           "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
           "tier": "unavailable",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         }
       ],
@@ -236,29 +235,28 @@
       ],
       "typeSizeCount": 3,
       "preservation": {
-        "lenses": 15,
+        "lenses": 16,
         "watchItems": 4,
         "parliamentLink": true,
         "mapControls": 2,
         "footerCredit": true
       },
       "consoleErrors": [],
-      "url": "https://dhaka.nonarkara.org/?lang=bn",
+      "url": "http://localhost:8796/?lang=bn",
       "ready": true,
       "tilesLoaded": true,
       "settled": true,
       "settle": {
         "tilesLoaded": true,
         "idle": true,
-        "zoom": 12.5,
+        "zoom": 16.5,
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": 26.878249886182047,
-          "azimuthDeg": 129.42323155902645
+          "altitudeDeg": 42.94439475984838,
+          "azimuthDeg": 169.42472326865803
         }
-      },
-      "screenshot": "docs/evidence/msh-2026-11-20-city/city-390-bn.png"
+      }
     },
     {
       "width": 1024,
@@ -281,151 +279,27 @@
         "bottom": 768
       },
       "watch": {
-        "x": 159,
-        "y": 703,
-        "width": 707,
-        "height": 23,
-        "bottom": 726
-      },
-      "key": {
-        "x": 8,
-        "y": 49,
-        "width": 159,
-        "height": 66,
-        "bottom": 115
-      },
-      "credit": {
-        "x": 752,
-        "y": 734,
-        "width": 262,
-        "height": 24,
-        "bottom": 758
-      },
-      "creditText": "Esri, Maxar, Earthstar Geographics | MapLibre",
-      "splashVisible": false,
-      "chromeCostPct": 5.34,
-      "walk": {
-        "panelVisible": false,
-        "panelRect": {
-          "x": 0,
-          "y": 0,
-          "width": 0,
-          "height": 0,
-          "bottom": 0
-        },
-        "counts": "—",
-        "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
-      },
-      "taskVisible": {
-        "lens": true,
-        "watch": true,
-        "map": true,
-        "allInFirstScreen": true
-      },
-      "unobscuredRatio": 0.9556,
-      "readings": [
-        {
-          "text": "≋\nFLOOD\nn/a",
-          "label": "Flood: n/a · No calibrated flood assessment · BWDB / FFWC gauge feed not connected",
-          "tier": "unavailable",
-          "clipped": false,
-          "visible": true
-        },
-        {
-          "text": "◍\nAIR\nAQI 115 · model · Unhealthy for Sensitive Groups",
-          "label": "Air: AQI 115 · model · Unhealthy for Sensitive Groups · Modelled, not a station reading · Unhealthy for Sensitive Groups · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-11-20T08:00",
-          "tier": "warning",
-          "clipped": false,
-          "visible": true
-        },
-        {
-          "text": "↑\nWIND\n7.6 km/h · model",
-          "label": "Wind: 7.6 km/h · model · Modelled wind at 10 m · from 63° · 2026-11-20T08:30",
-          "tier": "neutral",
-          "clipped": false,
-          "visible": true
-        },
-        {
-          "text": "৳\nECONOMY\nn/a",
-          "label": "Economy: n/a · Economic data unavailable · no dated bulletin",
-          "tier": "unavailable",
-          "clipped": false,
-          "visible": true
-        }
-      ],
-      "typeSizes": [
-        null,
-        null,
-        null
-      ],
-      "typeSizeCount": 3,
-      "preservation": {
-        "lenses": 15,
-        "watchItems": 4,
-        "parliamentLink": true,
-        "mapControls": 2,
-        "footerCredit": true
-      },
-      "consoleErrors": [],
-      "url": "https://dhaka.nonarkara.org/?lang=en",
-      "ready": true,
-      "tilesLoaded": true,
-      "settled": true,
-      "settle": {
-        "tilesLoaded": true,
-        "idle": true,
-        "zoom": 12.5,
-        "pitch": 50,
-        "walkCounts": "—",
-        "sun": {
-          "altitudeDeg": 26.88522381980496,
-          "azimuthDeg": 129.43011920042107
-        }
-      },
-      "screenshot": "docs/evidence/msh-2026-11-20-city/city-1024-en.png"
-    },
-    {
-      "width": 1024,
-      "height": 768,
-      "lang": "bn",
-      "lens": "city",
-      "overflow": false,
-      "header": {
-        "x": 0,
-        "y": 0,
-        "width": 1024,
-        "height": 41,
-        "bottom": 41
-      },
-      "map": {
-        "x": 0,
-        "y": 41,
-        "width": 1024,
-        "height": 727,
-        "bottom": 768
-      },
-      "watch": {
-        "x": 153,
+        "x": 208,
         "y": 698,
-        "width": 718,
+        "width": 607,
         "height": 28,
         "bottom": 726
       },
       "key": {
         "x": 8,
         "y": 49,
-        "width": 150,
-        "height": 66,
-        "bottom": 115
+        "width": 290,
+        "height": 119,
+        "bottom": 168
       },
       "credit": {
-        "x": 752,
+        "x": 493,
         "y": 734,
-        "width": 262,
+        "width": 521,
         "height": 24,
         "bottom": 758
       },
-      "creditText": "Esri, Maxar, Earthstar Geographics | MapLibre",
+      "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
       "splashVisible": false,
       "chromeCostPct": 5.34,
       "walk": {
@@ -446,34 +320,34 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9512,
+      "unobscuredRatio": 0.914,
       "readings": [
         {
-          "text": "≋\nবন্যা\nঅনুপলব্ধ",
-          "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
+          "text": "≋\nFLOOD\nn/a",
+          "label": "Flood: n/a · No calibrated flood assessment · BWDB / FFWC gauge feed not connected",
           "tier": "unavailable",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "◍\nবায়ু\nAQI ১১৫ · মডেল · সংবেদনশীলদের জন্য অস্বাস্থ্যকর",
-          "label": "বায়ু: AQI ১১৫ · মডেল · সংবেদনশীলদের জন্য অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · সংবেদনশীলদের জন্য অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-11-20T08:00",
-          "tier": "warning",
-          "clipped": true,
+          "text": "◍\nAIR\nAQI 219 · model · Very Unhealthy",
+          "label": "Air: AQI 219 · model · Very Unhealthy · Modelled, not a station reading · Very Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-07T11:00",
+          "tier": "danger",
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nবাতাস\n৭.৬ কিমি/ঘ · মডেল",
-          "label": "বাতাস: ৭.৬ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ৬৩° · 2026-11-20T08:30",
+          "text": "↑\nWIND\n2.5 km/h · model",
+          "label": "Wind: 2.5 km/h · model · Modelled wind at 10 m · from 240° · 2026-12-07T11:15",
           "tier": "neutral",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
-          "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
+          "text": "৳\nECONOMY\nn/a",
+          "label": "Economy: n/a · Economic data unavailable · no dated bulletin",
           "tier": "unavailable",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         }
       ],
@@ -484,29 +358,151 @@
       ],
       "typeSizeCount": 3,
       "preservation": {
-        "lenses": 15,
+        "lenses": 16,
         "watchItems": 4,
         "parliamentLink": true,
         "mapControls": 2,
         "footerCredit": true
       },
       "consoleErrors": [],
-      "url": "https://dhaka.nonarkara.org/?lang=bn",
+      "url": "http://localhost:8796/?lang=en",
       "ready": true,
       "tilesLoaded": true,
       "settled": true,
       "settle": {
         "tilesLoaded": true,
         "idle": true,
-        "zoom": 12.5,
+        "zoom": 16.5,
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": 26.895384544151447,
-          "azimuthDeg": 129.4401577539169
+          "altitudeDeg": 42.94644613756323,
+          "azimuthDeg": 169.4399066626806
         }
+      }
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "lang": "bn",
+      "lens": "city",
+      "overflow": false,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 41,
+        "bottom": 41
       },
-      "screenshot": "docs/evidence/msh-2026-11-20-city/city-1024-bn.png"
+      "map": {
+        "x": 0,
+        "y": 41,
+        "width": 1024,
+        "height": 727,
+        "bottom": 768
+      },
+      "watch": {
+        "x": 193,
+        "y": 698,
+        "width": 638,
+        "height": 28,
+        "bottom": 726
+      },
+      "key": {
+        "x": 8,
+        "y": 49,
+        "width": 290,
+        "height": 119,
+        "bottom": 168
+      },
+      "credit": {
+        "x": 493,
+        "y": 734,
+        "width": 521,
+        "height": 24,
+        "bottom": 758
+      },
+      "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
+      "splashVisible": false,
+      "chromeCostPct": 5.34,
+      "walk": {
+        "panelVisible": false,
+        "panelRect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "bottom": 0
+        },
+        "counts": "—",
+        "linkHref": "https://tools.oyasumi-gamedev.com/rokehan/"
+      },
+      "taskVisible": {
+        "lens": true,
+        "watch": true,
+        "map": true,
+        "allInFirstScreen": true
+      },
+      "unobscuredRatio": 0.9129,
+      "readings": [
+        {
+          "text": "≋\nবন্যা\nঅনুপলব্ধ",
+          "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
+          "tier": "unavailable",
+          "clipped": false,
+          "visible": true
+        },
+        {
+          "text": "◍\nবায়ু\nAQI ২১৯ · মডেল · অত্যন্ত অস্বাস্থ্যকর",
+          "label": "বায়ু: AQI ২১৯ · মডেল · অত্যন্ত অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অত্যন্ত অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-07T11:00",
+          "tier": "danger",
+          "clipped": false,
+          "visible": true
+        },
+        {
+          "text": "↑\nবাতাস\n২.৫ কিমি/ঘ · মডেল",
+          "label": "বাতাস: ২.৫ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৪০° · 2026-12-07T11:15",
+          "tier": "neutral",
+          "clipped": false,
+          "visible": true
+        },
+        {
+          "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
+          "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
+          "tier": "unavailable",
+          "clipped": false,
+          "visible": true
+        }
+      ],
+      "typeSizes": [
+        null,
+        null,
+        null
+      ],
+      "typeSizeCount": 3,
+      "preservation": {
+        "lenses": 16,
+        "watchItems": 4,
+        "parliamentLink": true,
+        "mapControls": 2,
+        "footerCredit": true
+      },
+      "consoleErrors": [],
+      "url": "http://localhost:8796/?lang=bn",
+      "ready": true,
+      "tilesLoaded": true,
+      "settled": true,
+      "settle": {
+        "tilesLoaded": true,
+        "idle": true,
+        "zoom": 16.5,
+        "pitch": 50,
+        "walkCounts": "—",
+        "sun": {
+          "altitudeDeg": 42.94728564330932,
+          "azimuthDeg": 169.44612691188325
+        }
+      }
     },
     {
       "width": 1440,
@@ -529,27 +525,27 @@
         "bottom": 900
       },
       "watch": {
-        "x": 367,
-        "y": 835,
-        "width": 707,
-        "height": 23,
+        "x": 416,
+        "y": 830,
+        "width": 607,
+        "height": 28,
         "bottom": 858
       },
       "key": {
         "x": 8,
         "y": 49,
-        "width": 159,
-        "height": 66,
-        "bottom": 115
+        "width": 290,
+        "height": 119,
+        "bottom": 168
       },
       "credit": {
-        "x": 1168,
+        "x": 909,
         "y": 866,
-        "width": 262,
+        "width": 521,
         "height": 24,
         "bottom": 890
       },
-      "creditText": "Esri, Maxar, Earthstar Geographics | MapLibre",
+      "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
       "splashVisible": false,
       "chromeCostPct": 4.56,
       "walk": {
@@ -570,7 +566,7 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9733,
+      "unobscuredRatio": 0.9483,
       "readings": [
         {
           "text": "≋\nFLOOD\nn/a",
@@ -580,15 +576,15 @@
           "visible": true
         },
         {
-          "text": "◍\nAIR\nAQI 115 · model · Unhealthy for Sensitive Groups",
-          "label": "Air: AQI 115 · model · Unhealthy for Sensitive Groups · Modelled, not a station reading · Unhealthy for Sensitive Groups · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-11-20T08:00",
-          "tier": "warning",
+          "text": "◍\nAIR\nAQI 219 · model · Very Unhealthy",
+          "label": "Air: AQI 219 · model · Very Unhealthy · Modelled, not a station reading · Very Unhealthy · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-07T11:00",
+          "tier": "danger",
           "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nWIND\n7.6 km/h · model",
-          "label": "Wind: 7.6 km/h · model · Modelled wind at 10 m · from 63° · 2026-11-20T08:30",
+          "text": "↑\nWIND\n2.5 km/h · model",
+          "label": "Wind: 2.5 km/h · model · Modelled wind at 10 m · from 240° · 2026-12-07T11:15",
           "tier": "neutral",
           "clipped": false,
           "visible": true
@@ -608,29 +604,28 @@
       ],
       "typeSizeCount": 3,
       "preservation": {
-        "lenses": 15,
+        "lenses": 16,
         "watchItems": 4,
         "parliamentLink": true,
         "mapControls": 2,
         "footerCredit": true
       },
       "consoleErrors": [],
-      "url": "https://dhaka.nonarkara.org/?lang=en",
+      "url": "http://localhost:8796/?lang=en",
       "ready": true,
       "tilesLoaded": true,
       "settled": true,
       "settle": {
         "tilesLoaded": true,
         "idle": true,
-        "zoom": 12.5,
+        "zoom": 16.5,
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": 26.90464929086321,
-          "azimuthDeg": 129.44931477859876
+          "altitudeDeg": 42.94901542780259,
+          "azimuthDeg": 169.4589557298947
         }
-      },
-      "screenshot": "docs/evidence/msh-2026-11-20-city/city-1440-en.png"
+      }
     },
     {
       "width": 1440,
@@ -653,27 +648,27 @@
         "bottom": 900
       },
       "watch": {
-        "x": 361,
+        "x": 401,
         "y": 830,
-        "width": 718,
+        "width": 638,
         "height": 28,
         "bottom": 858
       },
       "key": {
         "x": 8,
         "y": 49,
-        "width": 150,
-        "height": 66,
-        "bottom": 115
+        "width": 290,
+        "height": 119,
+        "bottom": 168
       },
       "credit": {
-        "x": 1168,
+        "x": 909,
         "y": 866,
-        "width": 262,
+        "width": 521,
         "height": 24,
         "bottom": 890
       },
-      "creditText": "Esri, Maxar, Earthstar Geographics | MapLibre",
+      "creditText": "Esri, Maxar, Earthstar Geographics | © OpenStreetMap · OpenFreeMap / OpenMapTiles | MapLibre",
       "splashVisible": false,
       "chromeCostPct": 4.56,
       "walk": {
@@ -694,34 +689,34 @@
         "map": true,
         "allInFirstScreen": true
       },
-      "unobscuredRatio": 0.9707,
+      "unobscuredRatio": 0.9476,
       "readings": [
         {
           "text": "≋\nবন্যা\nঅনুপলব্ধ",
           "label": "বন্যা: অনুপলব্ধ · ক্যালিব্রেট করা বন্যা মূল্যায়ন নেই · বিউডব্লিউডি / এফএফডাব্লুসি গেজ পাঠন সংযুক্ত নয়",
           "tier": "unavailable",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "◍\nবায়ু\nAQI ১১৫ · মডেল · সংবেদনশীলদের জন্য অস্বাস্থ্যকর",
-          "label": "বায়ু: AQI ১১৫ · মডেল · সংবেদনশীলদের জন্য অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · সংবেদনশীলদের জন্য অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-11-20T08:00",
-          "tier": "warning",
-          "clipped": true,
+          "text": "◍\nবায়ু\nAQI ২১৯ · মডেল · অত্যন্ত অস্বাস্থ্যকর",
+          "label": "বায়ু: AQI ২১৯ · মডেল · অত্যন্ত অস্বাস্থ্যকর · মডেল অনুমান, স্টেশনের পরিমাপ নয় · অত্যন্ত অস্বাস্থ্যকর · Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo · 2026-12-07T11:00",
+          "tier": "danger",
+          "clipped": false,
           "visible": true
         },
         {
-          "text": "↑\nবাতাস\n৭.৬ কিমি/ঘ · মডেল",
-          "label": "বাতাস: ৭.৬ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ৬৩° · 2026-11-20T08:30",
+          "text": "↑\nবাতাস\n২.৫ কিমি/ঘ · মডেল",
+          "label": "বাতাস: ২.৫ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৪০° · 2026-12-07T11:15",
           "tier": "neutral",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         },
         {
           "text": "৳\nঅর্থনীতি\nঅনুপলব্ধ",
           "label": "অর্থনীতি: অনুপলব্ধ · অর্থনৈতিক তথ্য অনুপলব্ধ · কোনো তারিখযুক্ত বুলেটিন নেই",
           "tier": "unavailable",
-          "clipped": true,
+          "clipped": false,
           "visible": true
         }
       ],
@@ -732,29 +727,28 @@
       ],
       "typeSizeCount": 3,
       "preservation": {
-        "lenses": 15,
+        "lenses": 16,
         "watchItems": 4,
         "parliamentLink": true,
         "mapControls": 2,
         "footerCredit": true
       },
       "consoleErrors": [],
-      "url": "https://dhaka.nonarkara.org/?lang=bn",
+      "url": "http://localhost:8796/?lang=bn",
       "ready": true,
       "tilesLoaded": true,
       "settled": true,
       "settle": {
         "tilesLoaded": true,
         "idle": true,
-        "zoom": 12.5,
+        "zoom": 16.5,
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": 26.915598836686804,
-          "azimuthDeg": 129.46014153741612
+          "altitudeDeg": 42.950202716221845,
+          "azimuthDeg": 169.46777063711315
         }
-      },
-      "screenshot": "docs/evidence/msh-2026-11-20-city/city-1440-bn.png"
+      }
     }
   ]
 }

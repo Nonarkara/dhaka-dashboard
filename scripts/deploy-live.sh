@@ -60,7 +60,11 @@ export DHAKA_GATE_RESULT_PATH="$RELEASE_DIR/satellite-result.json"
 FAILURES=0
 check static-entry software npm run smoke
 check api software npm run smoke:api
-check live-bytes integrity node scripts/verify-live-bytes.mjs
+# The stamp this release just wrote is not committed yet, so the in-release
+# check reads the tree. `npm run release:record` commits the stamp afterwards
+# and re-verifies against the commit, which is what makes the deployed bytes
+# the committed bytes.
+check live-bytes integrity node scripts/verify-live-bytes.mjs --tree
 check gibs data node scripts/verify-gibs-live.mjs --api "$ATLAS_URL"
 check satellite data npm run verify:satellite
 check snapshots integrity node scripts/verify-snapshots-live.mjs

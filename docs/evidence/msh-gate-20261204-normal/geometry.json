@@ -79,7 +79,7 @@
       },
       {
         "text": "↑\nWIND\n7.1 km/h · model",
-        "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 276° · 2026-12-04T20:30",
+        "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 280° · 2026-12-04T20:45",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -117,8 +117,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -47.60433974090817,
-        "azimuthDeg": 262.3801305323158
+        "altitudeDeg": -48.33535357049381,
+        "azimuthDeg": 262.5971093072753
       }
     }
   },
@@ -202,7 +202,7 @@
       },
       {
         "text": "↑\nবাতাস\n৭.১ কিমি/ঘ · মডেল",
-        "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৭৬° · 2026-12-04T20:30",
+        "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮০° · 2026-12-04T20:45",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -240,8 +240,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -47.60889398074456,
-        "azimuthDeg": 262.38148170033094
+        "altitudeDeg": -48.33973999047603,
+        "azimuthDeg": 262.5984119688636
       }
     }
   },
@@ -325,7 +325,7 @@
       },
       {
         "text": "↑\nWIND\n7.1 km/h · model",
-        "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 276° · 2026-12-04T20:30",
+        "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 280° · 2026-12-04T20:45",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -363,8 +363,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -47.613429379356724,
-        "azimuthDeg": 262.38282728505766
+        "altitudeDeg": -48.34397124251725,
+        "azimuthDeg": 262.5996685580932
       }
     }
   },
@@ -448,7 +448,7 @@
       },
       {
         "text": "↑\nবাতাস\n৭.১ কিমি/ঘ · মডেল",
-        "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৭৬° · 2026-12-04T20:30",
+        "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮০° · 2026-12-04T20:45",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -486,8 +486,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -47.61761717722342,
-        "azimuthDeg": 262.3840697477172
+        "altitudeDeg": -48.346432987277694,
+        "azimuthDeg": 262.60039964638
       }
     }
   },
@@ -571,7 +571,7 @@
       },
       {
         "text": "↑\nWIND\n7.1 km/h · model",
-        "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 276° · 2026-12-04T20:30",
+        "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 280° · 2026-12-04T20:45",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -609,8 +609,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -47.62195613745093,
-        "azimuthDeg": 262.38535706414456
+        "altitudeDeg": -48.35367447497275,
+        "azimuthDeg": 262.602550238444
       }
     }
   },
@@ -694,7 +694,7 @@
       },
       {
         "text": "↑\nবাতাস\n৭.১ কিমি/ঘ · মডেল",
-        "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৭৬° · 2026-12-04T20:30",
+        "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮০° · 2026-12-04T20:45",
         "tier": "neutral",
         "clipped": false,
         "visible": true
@@ -732,8 +732,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": -47.626185320872544,
-        "azimuthDeg": 262.38661181698234
+        "altitudeDeg": -48.35880962633437,
+        "azimuthDeg": 262.60407530180095
       }
     }
   }

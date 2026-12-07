@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-12-04T14:44:58.886Z",
+  "auditedAt": "2026-12-04T14:48:02.662Z",
   "url": "http://localhost:8796",
   "viewports": [
     "390x844",
@@ -92,7 +92,7 @@
         },
         {
           "text": "↑\nWIND\n7.1 km/h · model",
-          "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 276° · 2026-12-04T20:30",
+          "label": "Wind: 7.1 km/h · model · Modelled wind at 10 m · from 280° · 2026-12-04T20:45",
           "tier": "neutral",
           "clipped": false,
           "visible": true
@@ -130,8 +130,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -47.90208539951556,
-          "azimuthDeg": 262.4684816486062
+          "altitudeDeg": -48.59890531023297,
+          "azimuthDeg": 262.67539500491085
         }
       }
     },
@@ -215,7 +215,7 @@
         },
         {
           "text": "↑\nবাতাস\n৭.১ কিমি/ঘ · মডেল",
-          "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৭৬° · 2026-12-04T20:30",
+          "label": "বাতাস: ৭.১ কিমি/ঘ · মডেল · ১০ মিটারে মডেল বাতাস · দিক থেকে ২৮০° · 2026-12-04T20:45",
           "tier": "neutral",
           "clipped": false,
           "visible": true
@@ -253,8 +253,8 @@
         "pitch": 50,
         "walkCounts": "—",
         "sun": {
-          "altitudeDeg": -47.90742689112086,
-          "azimuthDeg": 262.47006694184165
+          "altitudeDeg": -48.60229400174614,
+          "azimuthDeg": 262.67640182175387
         }
       }
     }
