@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const { validateCollagePublication } = await import("../src/publication-contract.ts");
 const { MEASURED_LAYERS } = await import("../src/satellite.ts");
+const { quietInstruments, quietInstrumentFailure } = await import("./lib/quiet-instruments.mjs");
 
 function gateResult(result) {
   if (process.env.DHAKA_GATE_RESULT_PATH) writeFileSync(process.env.DHAKA_GATE_RESULT_PATH, JSON.stringify({...result,checkedAt:new Date().toISOString()},null,2));
@@ -120,9 +121,12 @@ for (const [layerId, list] of byLayer) {
 }
 
 // At most one instrument may be quiet at once. Two would suggest the
-// pipeline, not the weather.
+// pipeline, not the weather — and the instrument is the declared provider,
+// so two bands of one sensor count once.
 const healthFailures = [];
-if (quietLayers.length > 1) healthFailures.push(`too many instruments are quiet at once: ${quietLayers.map(q=>q.layerId).join(", ")}`);
+const grouped = quietInstruments(quietLayers, MEASURED_LAYERS);
+const quietFailure = quietInstrumentFailure(grouped);
+if (quietFailure) healthFailures.push(quietFailure);
 
 // The collage as a whole must be healthy.
 const coverage = collage.measured / collage.total;

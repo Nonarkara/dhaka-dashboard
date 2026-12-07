@@ -48,6 +48,7 @@ Sizes are as of 2026-12-07, after the prune.
 | `people-2026-10-30` | 1.8M | 26 | 0 | Population grid provenance |
 | `planning-audit-2026-10-30` | 1.2M | 21 | 0 | Planning provenance audit |
 | `reconciliation-2026-11-04` | 1.7M | 33 | 22 | Reconciliation + default gate geometry |
+| `slop-runtime-2026-12-07` | 24K | 1 | 0 | First runtime-lane record: 5 viewports × 2 languages |
 | `skyline-2026-11-23` | 1.1M | 14 | 0 | Skyline source-height audit |
 | `urban-grain-pilot-2026-11-25` | 2.3M | 30 | 0 | Urban-grain pilot evidence |
 

@@ -62,7 +62,7 @@ const catalogue = JSON.parse(readFileSync("scripts/fixtures/gibs-catalogue.json"
 const { MEASURED_LAYERS, DOMAINS, measureLayer, groundResolutionM, tileForPoint, globalPixelForPoint, tilesForWindow, resolveIndexValue, candidateDates, windowWidthM, TILE_SIZE } =
   await import("../src/satellite.ts");
 const { GIBS_COLORMAPS } = await import("../src/gibs-colormaps.ts");
-const { GIBS_CATALOGUE_LATEST } = await import("../src/gibs-catalogue.ts");
+const { GIBS_CATALOGUE_LATEST, GIBS_CATALOGUE_CAPTURED } = await import("../src/gibs-catalogue.ts");
 const { readingsFromMeasurements } = await import("../src/collage.ts");
 
 let checks = 0;
@@ -70,6 +70,23 @@ const cases = [];
 const ok = (label, fn) => { cases.push({ label, fn }); };
 
 // ── 1. Every measured layer exists in the capabilities catalogue ────────────
+ok("the vendored catalogue is fresh enough to be the authority it claims to be", () => {
+  // The catalogue's dates are the candidates the Worker probes, so a stale
+  // catalogue silently reports older observations than NASA has published.
+  // That happened: the vendored capture sat at 2026-12-01 for six days while
+  // GIBS had moved five of the eight layers on, and nothing said so until a
+  // release failed its data-health gate for an unrelated-looking reason.
+  const captured = catalogue.captured;
+  assert.match(captured, /^\d{4}-\d{2}-\d{2}$/, "the catalogue fixture records no capture date");
+  const ageDays = (Date.now() - Date.parse(`${captured}T00:00:00Z`)) / 86_400_000;
+  assert.ok(ageDays >= -1, `the catalogue claims a future capture date (${captured})`);
+  assert.ok(ageDays <= 7,
+    `the vendored GIBS catalogue was captured ${Math.floor(ageDays)} days ago (${captured}); ` +
+    'it is the authority for observation dates, so refresh it with `npm run catalogue:gibs`');
+  assert.equal(GIBS_CATALOGUE_CAPTURED, captured,
+    "src/gibs-catalogue.ts and the fixture disagree about when the catalogue was captured");
+});
+
 ok("every measured layer exists in the GIBS catalogue", () => {
   assert.ok(MEASURED_LAYERS.length > 0, "no measured layers declared");
   for (const layer of MEASURED_LAYERS) {
@@ -88,7 +105,15 @@ ok("every measured layer exists in the GIBS catalogue", () => {
 
 // Replay the published observation window as of the fixture capture date.
 // Current availability is checked with decoded data in the live release gates.
-ok("every measured layer was within its window when the catalogue was captured", () => {
+//
+// A layer whose newest date is older than its declared window is an upstream
+// condition, not a fault in this repository: the Worker already refuses to
+// print it and reports `stale-observation` with a reason code, and the live
+// gate counts quiet instruments. Failing the build for it would stop every
+// release during a cloudy spell and teach the operator to refresh nothing.
+// So it is named here, in the record, and never silently passed over.
+const staleAtCapture = [];
+ok("every measured layer's catalogue date is consistent, and any layer past its window is named", () => {
   const captured = Date.parse(`${catalogue.captured}T00:00:00Z`);
   assert.ok(Number.isFinite(captured), "catalogue capture date is invalid");
   const allowance = catalogue.observationWindowDays ?? 4;
@@ -98,8 +123,10 @@ ok("every measured layer was within its window when the catalogue was captured",
     assert.ok(entry?.latest, `layer ${layer.id} has no dated catalogue observations`);
     const ageDays = (captured - Date.parse(`${entry.latest}T00:00:00Z`)) / 86400000;
     const limit = layer.maxObservationAgeDays ?? allowance;
-    assert.ok(ageDays >= 0 && ageDays <= limit,
-      `layer ${layer.id}: ${entry.latest} is outside its ${limit}-day window at capture ${catalogue.captured}`);
+    assert.ok(ageDays >= 0, `layer ${layer.id}: ${entry.latest} is newer than the capture date ${catalogue.captured}`);
+    if (ageDays > limit) {
+      staleAtCapture.push({ layer: layer.id, provider: layer.provider, latest: entry.latest, ageDays, limit });
+    }
     assert.equal(GIBS_CATALOGUE_LATEST[layer.id], entry.latest,
       `the Worker catalogue date for ${layer.id} disagrees with the fixture`);
   }
@@ -658,6 +685,45 @@ ok("every reason code the system can emit is classified", async () => {
     "the live gate no longer fails when a configured instrument is absent from the collage");
 });
 
+// ── The quiet-instrument rule counts instruments, not layers ───────────────
+ok("two bands of one instrument count as one quiet instrument", async () => {
+  const { quietInstruments, quietInstrumentFailure } = await import("./lib/quiet-instruments.mjs");
+  const layers = [
+    { id: "MODIS_Terra_Land_Surface_Temp_Day_TES", provider: "NASA GIBS / MODIS Terra" },
+    { id: "MODIS_Terra_Land_Surface_Temp_Night_TES", provider: "NASA GIBS / MODIS Terra" },
+    { id: "VIIRS_NOAA20_DayNightBand", provider: "NASA GIBS / NOAA-20" },
+  ];
+
+  // One instrument, two bands: the rule is satisfied.
+  const one = quietInstruments(
+    [{ layerId: "MODIS_Terra_Land_Surface_Temp_Day_TES" }, { layerId: "MODIS_Terra_Land_Surface_Temp_Night_TES" }],
+    layers,
+  );
+  assert.equal(one.instruments.length, 1, "the two LST bands were not grouped into one instrument");
+  assert.equal(quietInstrumentFailure(one), null, "one quiet instrument must not fail the release");
+
+  // Two different instruments at once is the pipeline, not the weather.
+  const two = quietInstruments(
+    [{ layerId: "MODIS_Terra_Land_Surface_Temp_Day_TES" }, { layerId: "VIIRS_NOAA20_DayNightBand" }],
+    layers,
+  );
+  assert.equal(two.instruments.length, 2);
+  assert.match(quietInstrumentFailure(two), /too many instruments are quiet at once/);
+
+  // A layer nobody can attribute must not hide inside another count.
+  const unknown = quietInstruments(
+    [{ layerId: "MODIS_Terra_Land_Surface_Temp_Day_TES" }, { layerId: "not-in-the-table" }],
+    layers,
+  );
+  assert.equal(unknown.unknown.length, 1);
+  assert.match(quietInstrumentFailure(unknown), /unattributed layer not-in-the-table/);
+
+  // The gate must use it, or this is a library nobody calls.
+  const gate = readFileSync("scripts/verify-satellite-live.mjs", "utf8");
+  assert.match(gate, /quietInstruments\(quietLayers, MEASURED_LAYERS\)/,
+    "the live gate no longer groups quiet layers by instrument");
+});
+
 for (const { label, fn } of cases) {
   try {
     await fn();
@@ -669,3 +735,9 @@ for (const { label, fn } of cases) {
 }
 
 console.log(`✓ Satellite contract: ${checks} checks passed — catalogue, colour maps, tile geometry, units, coverage, ranking and no unsourced figures`);
+if (staleAtCapture.length) {
+  console.log(`  ${staleAtCapture.length} layer(s) were past their declared window at capture ${catalogue.captured} — an upstream condition, named rather than hidden:`);
+  for (const stale of staleAtCapture) {
+    console.log(`    · ${stale.layer} (${stale.provider}): newest ${stale.latest}, ${Math.floor(stale.ageDays)} days old, window ${stale.limit} days`);
+  }
+}

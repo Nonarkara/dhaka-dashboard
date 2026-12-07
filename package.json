@@ -25,7 +25,8 @@
     "catalogue:colormaps": "node scripts/refresh-gibs-colormaps.mjs",
     "audit:prose": "node scripts/audit-prose-numbers.mjs",
     "test:people:gis": "python3 scripts/test-people.py",
-    "law:sync": "node scripts/law-sync.mjs"
+    "law:sync": "node scripts/law-sync.mjs",
+    "audit:slop": "node scripts/slop-audit.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261016.1",

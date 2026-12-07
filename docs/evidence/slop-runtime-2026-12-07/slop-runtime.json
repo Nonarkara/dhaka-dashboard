@@ -1,0 +1,1117 @@
+{
+  "instrument": "scripts/slop-audit.mjs",
+  "base": "https://dhaka.nonarkara.org",
+  "capturedAt": "2026-12-07T06:39:32.364Z",
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844
+    },
+    {
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "languages": [
+    "en",
+    "bn"
+  ],
+  "cases": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lang": "en",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "130x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 18
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "latin": {
+              "1": 1,
+              "1.45": 10,
+              "1.3": 1,
+              "1.67": 2
+            },
+            "bengali": {
+              "1.45": 6
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lang": "bn",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "166x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 18
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "bengali": {
+              "1": 1,
+              "1.45": 17,
+              "1.3": 1
+            },
+            "latin": {
+              "1.67": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "lang": "en",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "130x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 17
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "latin": {
+              "1": 1,
+              "1.45": 15,
+              "1.3": 1,
+              "1.67": 2
+            },
+            "bengali": {
+              "1.45": 6
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "lang": "bn",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "166x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 17
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "bengali": {
+              "1": 1,
+              "1.45": 22,
+              "1.3": 1
+            },
+            "latin": {
+              "1.45": 1,
+              "1.67": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "lang": "en",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "130x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 18
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "latin": {
+              "1": 1,
+              "1.45": 18,
+              "1.3": 1,
+              "1.67": 2
+            },
+            "bengali": {
+              "1.45": 6,
+              "1.3": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "lang": "bn",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "166x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 16
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "bengali": {
+              "1": 1,
+              "1.45": 27,
+              "1.3": 1
+            },
+            "latin": {
+              "1.45": 1,
+              "1.3": 1,
+              "1.67": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "lang": "en",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "130x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 17
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "latin": {
+              "1": 1,
+              "1.45": 21,
+              "1.3": 1,
+              "1.67": 2
+            },
+            "bengali": {
+              "1.45": 6,
+              "1.3": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "lang": "bn",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "166x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 18
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "bengali": {
+              "1": 1,
+              "1.45": 29,
+              "1.3": 1
+            },
+            "latin": {
+              "1.45": 2,
+              "1.3": 1,
+              "1.67": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "lang": "en",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "130x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 17
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "latin": {
+              "1": 1,
+              "1.45": 23,
+              "1.3": 1,
+              "1.67": 2
+            },
+            "bengali": {
+              "1.45": 6,
+              "1.3": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "lang": "bn",
+      "ready": true,
+      "measurements": {
+        "overflowX": {
+          "status": "ok",
+          "value": 0
+        },
+        "viewportHeights": {
+          "status": "ok",
+          "value": 1
+        },
+        "occludedInteractives": {
+          "status": "ok",
+          "value": []
+        },
+        "zIndexes": {
+          "status": "ok",
+          "value": [
+            "2",
+            "3",
+            "60",
+            "1200"
+          ]
+        },
+        "blowouts": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "div.maplibregl-ctrl",
+              "box": "29x87",
+              "vendor": true
+            },
+            {
+              "node": "button.maplibregl-ctrl-compass",
+              "box": "29x29",
+              "vendor": true
+            }
+          ]
+        },
+        "unreachableControls": {
+          "status": "ok",
+          "value": []
+        },
+        "focusRevealedControls": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a.atlas-skip",
+              "box": "166x31",
+              "vendor": false
+            }
+          ]
+        },
+        "distinctSpacing": {
+          "status": "ok",
+          "value": 17
+        },
+        "glassShare": {
+          "status": "ok",
+          "value": 0
+        },
+        "radiiHistogram": {
+          "status": "ok",
+          "value": {}
+        },
+        "smallTargets": {
+          "status": "ok",
+          "value": [
+            {
+              "node": "a",
+              "box": "46x12",
+              "vendor": true
+            }
+          ]
+        },
+        "unnamedControls": {
+          "status": "ok",
+          "value": []
+        },
+        "scriptLineHeight": {
+          "status": "ok",
+          "value": {
+            "bengali": {
+              "1": 1,
+              "1.45": 32,
+              "1.3": 1
+            },
+            "latin": {
+              "1.45": 2,
+              "1.3": 1,
+              "1.67": 2
+            }
+          }
+        }
+      }
+    }
+  ],
+  "unavailable": {
+    "duplicateSections": {
+      "status": "unavailable",
+      "reasonCode": "needs a section-identity model"
+    },
+    "orphanRows": {
+      "status": "unavailable",
+      "reasonCode": "needs the container grid model"
+    },
+    "viewportUnits": {
+      "status": "unavailable",
+      "reasonCode": "computed styles resolve to pixels, so the unit is gone"
+    },
+    "sectionMaxWidths": {
+      "status": "unavailable",
+      "reasonCode": "needs a section model"
+    },
+    "viewportSweep": {
+      "status": "unavailable",
+      "reasonCode": "needs a continuous width sweep, not five frames"
+    },
+    "mediaRatios": {
+      "status": "unavailable",
+      "reasonCode": "needs image and embed inventory"
+    },
+    "stressOverflow": {
+      "status": "unavailable",
+      "reasonCode": "needs the stress battery"
+    },
+    "scrollMonotonic": {
+      "status": "unavailable",
+      "reasonCode": "needs a scripted scroll"
+    },
+    "shortRouteVoid": {
+      "status": "unavailable",
+      "reasonCode": "needs a route model"
+    },
+    "safeArea": {
+      "status": "unavailable",
+      "reasonCode": "needs device insets"
+    },
+    "httpErrors": {
+      "status": "unavailable",
+      "reasonCode": "belongs to the smoke gate"
+    },
+    "cardLeftDrift": {
+      "status": "unavailable",
+      "reasonCode": "needs a card model"
+    },
+    "stressBattery": {
+      "status": "unavailable",
+      "reasonCode": "needs the stress battery"
+    },
+    "refusalGeometry": {
+      "status": "unavailable",
+      "reasonCode": "needs the refusal states driven"
+    },
+    "bilingualGeometry": {
+      "status": "unavailable",
+      "reasonCode": "needs the en/bn diff, which this run records but does not judge"
+    },
+    "defaultTokenRatio": {
+      "status": "unavailable",
+      "reasonCode": "needs a token inventory"
+    },
+    "fontCensus": {
+      "status": "unavailable",
+      "reasonCode": "needs a font inventory"
+    },
+    "primaryCtas": {
+      "status": "unavailable",
+      "reasonCode": "needs a CTA model"
+    }
+  },
+  "coverage": {
+    "declared": 30,
+    "measured": 13,
+    "unavailable": 18
+  }
+}
