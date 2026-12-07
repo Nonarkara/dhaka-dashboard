@@ -13,14 +13,23 @@
  *     can never be swept into a release commit;
  *   - the stamp must be internally consistent (every stamped file names the
  *     same build);
- *   - the deployed bytes must match the commit it just created.
+ *   - the deployed bytes must match the commit it just created;
+ *   - a release the gate did not accept is never recorded as accepted. A
+ *     deploy can ship its code and still fail a later data-health stage, and
+ *     the commit message must not launder that. Such a build is recorded only
+ *     on an explicit `--rejected`, and the message names the outcome and the
+ *     stages that failed.
  *
- * Usage: node scripts/record-release.mjs [--push]
+ * Usage: node scripts/record-release.mjs [--push] [--rejected] [--receipt <path>]
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const PUSH = process.argv.includes('--push');
+const REJECTED = process.argv.includes('--rejected');
+const RECEIPT_ARG = process.argv.indexOf('--receipt');
+const RECEIPT_PATH = RECEIPT_ARG >= 0 ? process.argv[RECEIPT_ARG + 1] : null;
 
 /** The files the build stamp rewrites. Nothing else may be committed here. */
 const STAMP_FILES = [
@@ -48,6 +57,31 @@ for (const file of STAMP_FILES) {
   }
 }
 
+/**
+ * The receipt of the release being recorded — the newest one unless named.
+ * Without it this script could mint "accepted" for a build the gate rejected.
+ */
+const receiptPath = (() => {
+  if (RECEIPT_PATH) return RECEIPT_PATH;
+  const dir = '.wrangler/releases';
+  if (!existsSync(dir)) return null;
+  const newest = readdirSync(dir).sort().at(-1);
+  return newest ? join(dir, newest, 'receipt.json') : null;
+})();
+const receipt = receiptPath && existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : null;
+if (!receipt) refuse('receipt-unreadable', `no release receipt at ${receiptPath ?? '.wrangler/releases'}`);
+if (receipt.buildId !== buildId) {
+  refuse('receipt-build-mismatch', `the receipt records ${receipt.buildId} but the tree is stamped ${buildId}`);
+}
+const accepted = receipt.releaseAccepted === true;
+const failedStages = (receipt.failedStages || []).join(', ') || 'none named';
+if (!accepted && !REJECTED) {
+  refuse('release-not-accepted',
+    `this release was not accepted (${receipt.outcome}; failed: ${failedStages}).\n` +
+    'The code is deployed, so the deployed bytes still have to become the committed bytes — ' +
+    'rerun with --rejected to record it as what it is.');
+}
+
 const dirty = git('status', '--porcelain').split('\n').filter(Boolean);
 const unexpected = dirty.filter(line => {
   const path = line.slice(3).trim().replace(/^"(.*)"$/, '$1');
@@ -63,7 +97,13 @@ if (!dirty.length) {
 }
 
 git('add', '--', ...STAMP_FILES);
-git('commit', '-m', `Record accepted live release ${buildId}`);
+const message = accepted
+  ? `Record accepted live release ${buildId}`
+  : `Record deployed build ${buildId} — release not accepted\n\n` +
+    `Outcome: ${receipt.outcome}\nFailed stages: ${failedStages}\nData status: ${receipt.dataStatus ?? 'unknown'}\n\n` +
+    'The code passed every code gate and is live; a data-health stage rejected the release. ' +
+    'This commit makes the deployed bytes the committed bytes and records the rejection rather than hiding it.';
+git('commit', '-m', message);
 const commit = git('rev-parse', '--short', 'HEAD');
 console.log(`✓ Committed the stamp as ${commit} for ${buildId}`);
 
@@ -79,4 +119,6 @@ if (PUSH) {
   git('push', 'origin', 'main');
   console.log('✓ Pushed origin/main');
 }
-console.log(`✓ Release ${buildId} recorded: deployed bytes are the committed bytes.`);
+console.log(accepted
+  ? `✓ Release ${buildId} recorded: deployed bytes are the committed bytes.`
+  : `✓ Build ${buildId} recorded as deployed but NOT accepted (${receipt.outcome}; failed: ${failedStages}): deployed bytes are the committed bytes.`);
