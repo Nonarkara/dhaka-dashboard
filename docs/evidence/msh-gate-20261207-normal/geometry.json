@@ -117,8 +117,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.4104586813790267,
-        "azimuthDeg": 244.94306106938825
+        "altitudeDeg": -0.18507737710443795,
+        "azimuthDeg": 245.23221876477905
       }
     }
   },
@@ -240,8 +240,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.40658953856693625,
-        "azimuthDeg": 244.9449512338169
+        "altitudeDeg": -0.18718964346260158,
+        "azimuthDeg": 245.23323805460578
       }
     }
   },
@@ -363,8 +363,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.40269962670992304,
-        "azimuthDeg": 244.94685139099437
+        "altitudeDeg": -0.19157332760793191,
+        "azimuthDeg": 245.23535329303803
       }
     }
   },
@@ -486,8 +486,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.39899618342174553,
-        "azimuthDeg": 244.94866031847457
+        "altitudeDeg": -0.19362337276411068,
+        "azimuthDeg": 245.23634242639193
       }
     }
   },
@@ -609,8 +609,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.39504749784969184,
-        "azimuthDeg": 244.95058887974224
+        "altitudeDeg": -0.19867200039537575,
+        "azimuthDeg": 245.23877817883096
       }
     }
   },
@@ -732,8 +732,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.39131280616989234,
-        "azimuthDeg": 244.95241277936387
+        "altitudeDeg": -0.2026854222555682,
+        "azimuthDeg": 245.24071430771824
       }
     }
   }

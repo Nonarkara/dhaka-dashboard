@@ -117,8 +117,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.1744518092094943,
-        "azimuthDeg": 245.05807829917813
+        "altitudeDeg": -0.4232535572049999,
+        "azimuthDeg": 245.3468751550279
       }
     }
   },
@@ -240,8 +240,8 @@
       "pitch": 50,
       "walkCounts": "—",
       "sun": {
-        "altitudeDeg": 0.16992546496358688,
-        "azimuthDeg": 245.06027870404836
+        "altitudeDeg": -0.42604699091030923,
+        "azimuthDeg": 245.34821658691948
       }
     }
   }
