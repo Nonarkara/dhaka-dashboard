@@ -4,7 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const canonicalUrl = 'https://dhaka.nonarkara.org';
-export const REQUIRED_RELEASE_STAGES = ['writer-check','types','local-files','contracts','migrations','stamp','deploy','static-entry','api','live-bytes','gibs','satellite','snapshots','population','planning'];
+export const REQUIRED_RELEASE_STAGES = ['writer-check','types','local-files','contracts','browser-geometry','migrations','stamp','deploy','static-entry','api','live-bytes','gibs','satellite','snapshots','population','planning','runtime-design'];
 const safeRead = path => { try { return readFileSync(path, 'utf8'); } catch { return ''; } };
 const git = (...args) => { try { return execFileSync('git', args, {encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim(); } catch { return null; } };
 export function saveReceipt(path, receipt) {

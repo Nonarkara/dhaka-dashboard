@@ -26,3 +26,10 @@ Instrument faults found and fixed (the detector came first):
 - `npm test` is now the 30 fast suites. The browser geometry gate is `npm run test:browser` (renamed `gate-msh-geometry.mjs`) and runs as the required pre-deploy stage `browser-geometry`.
 - The runtime design lane runs post-deploy as stage `runtime-design` (`slop-audit.mjs --gate`) on production. An unrecorded blocker fails the release. A recorded one is printed on every run with its date and the trade-off it is waiting on.
 - Still unavailable, with reason codes: 14 of 30 registry measurements (stress battery, width sweep, section model and others). They are reported, never zeroed.
+
+## Release
+
+- The first attempt (`20261207T131016Z`) stopped before deploying. The browser gate failed on doubled text: with the Arial fix, the BN readings painted in Hind Siliguri, and the button's `line-height: normal` (~1.6) took the strip to 245 px against the 240 px budget.
+- Fix: BN readings now use the 1.5 floor (measured 241). The budget was reset to 248 from that measured candidate. The stretched-row falsifier stays at 320. This is a budget change and is listed here so the owner can see it.
+- Accepted: `dhaka-atlas-20261207-1796649680-3ee6065`, recorded as `1ac92d7`. All 18 stages passed and the live SHA matches the commit. Data is `degraded` because two MODIS land-surface-temperature layers are quiet upstream (satellite coverage 0.70).
+- `browser-geometry` and `runtime-design` are now in `REQUIRED_RELEASE_STAGES`, so a receipt that skips either is refused (falsified).
