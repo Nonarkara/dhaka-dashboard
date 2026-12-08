@@ -9,6 +9,7 @@ LOCK=.deploy-locked
 RELEASE_DIR="${DHAKA_RELEASE_DIR:-.wrangler/releases/$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 mkdir -p "$RELEASE_DIR"
 RELEASE_DIR="$(cd "$RELEASE_DIR" && pwd)"
+export DHAKA_RELEASE_DIR="$RELEASE_DIR"
 RECEIPT="$RELEASE_DIR/receipt.json"
 RECEIPT_TOOL=scripts/lib/release-receipt.mjs
 node "$RECEIPT_TOOL" init "$RECEIPT"

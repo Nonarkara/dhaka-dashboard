@@ -153,6 +153,22 @@ globalThis.fetch=async()=>{if(mode==='transport')throw Error('fixture transport 
     if(mode==='low-coverage')assert.equal(gate.coverage,0.5);
   }
   console.log('✓ Actual satellite gate: healthy, acceptable partial, two quiet instruments, low coverage, missing/unit/source faults and transport classification.');
+  const normalGeometry = JSON.parse(readFileSync('docs/evidence/msh-gate-20261207-normal/geometry.json', 'utf8'));
+  const geometryPath = join(dir, 'geometry.json');
+  const verifyGeometry = () => spawnSync(process.execPath, ['scripts/check-ui-geometry.mjs', geometryPath], {
+    encoding: 'utf8', env: {...process.env, CI: 'true'},
+  });
+  writeFileSync(geometryPath, JSON.stringify(normalGeometry));
+  assert.equal(verifyGeometry().status, 0, 'CI must accept the full bilingual matrix');
+  const duplicate = [...normalGeometry];
+  duplicate[0] = duplicate[1];
+  writeFileSync(geometryPath, JSON.stringify(duplicate));
+  const gaps = verifyGeometry();
+  assert.notEqual(gaps.status, 0);
+  assert.match(gaps.stderr, /matrix must be complete and unique/);
+  const narrowed = spawnSync(process.execPath, ['scripts/slop-audit.mjs', '--gate', '--widths', '390'], {encoding:'utf8'});
+  assert.notEqual(narrowed.status, 0);
+  assert.match(narrowed.stderr, /requires all lens and width cases/);
   const workflow=readFileSync('.github/workflows/deploy.yml','utf8');
   assert.match(workflow,/^  pull_request:\n    branches: \[main\]/m);
   assert.match(workflow,/concurrency:\n  group: .*'dhaka-pr-\{0\}'.*\|\| 'dhaka-production'.*\n  cancel-in-progress: false/);

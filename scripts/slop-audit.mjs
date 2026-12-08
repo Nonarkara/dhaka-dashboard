@@ -20,7 +20,8 @@
  *   node scripts/slop-audit.mjs --url http://127.0.0.1:8796
  *   node scripts/slop-audit.mjs --out docs/evidence/slop-runtime-2026-12-07
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { launch } from './lib/cdp.mjs';
 import { PATTERNS } from './lib/slop-patterns.mjs';
 
@@ -52,6 +53,14 @@ const LENS_WIDTHS = new Set([390, 1440]);
 const ONLY = argOf('--widths', '').split(',').filter(Boolean).map(Number);
 const VIEWPORTS = ONLY.length ? ALL_VIEWPORTS.filter((v) => ONLY.includes(v.width)) : ALL_VIEWPORTS;
 const LANGUAGES = ['en', 'bn'];
+if (GATE) {
+  assert.ok(ALL_LENSES && !ONLY.length, 'release runtime audit requires all lens and width cases');
+}
+const lensSelect = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
+  .match(/<select id="atlas-lens"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
+const expectedLenses = [...lensSelect.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+if (GATE) assert.ok(expectedLenses.length && new Set(expectedLenses).size === expectedLenses.length,
+  'release runtime audit requires a nonempty, unique source lens registry');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -321,6 +330,10 @@ try {
       const lenses = ALL_LENSES && LENS_WIDTHS.has(viewport.width)
         ? await session.evaluate(`[...document.querySelectorAll('#atlas-lens option')].map((o) => o.value)`)
         : [null];
+      if (GATE && LENS_WIDTHS.has(viewport.width)) {
+        assert.deepEqual(lenses, expectedLenses,
+          `rendered lens list differs from the release at ${viewport.width}px (${lang})`);
+      }
       for (const lens of lenses) {
         if (lens) {
           await session.evaluate(`(() => { const s = document.querySelector('#atlas-lens'); s.value = ${JSON.stringify(lens)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);

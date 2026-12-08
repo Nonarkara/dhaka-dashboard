@@ -47,7 +47,8 @@ class Session {
         return;
       }
       if (message.id && this.pending.has(message.id)) {
-        const { resolve, reject } = this.pending.get(message.id);
+        const { resolve, reject, timer } = this.pending.get(message.id);
+        clearTimeout(timer);
         this.pending.delete(message.id);
         if (message.error) reject(new Error(`${message.error.message} (${message.error.code})`));
         else resolve(message.result);
@@ -65,14 +66,18 @@ class Session {
     const payload = { id, method, params };
     if (this.sessionId) payload.sessionId = this.sessionId;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.socket.send(JSON.stringify(payload));
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         if (this.pending.has(id)) {
           this.pending.delete(id);
           reject(new Error(`CDP timeout: ${method}`));
         }
       }, 60000);
+      this.pending.set(id, { resolve, reject, timer });
+      this.socket.send(JSON.stringify(payload), error => {
+        if (!error || !this.pending.delete(id)) return;
+        clearTimeout(timer);
+        reject(error);
+      });
     });
   }
 

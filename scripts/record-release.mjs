@@ -73,6 +73,9 @@ if (!receipt) refuse('receipt-unreadable', `no release receipt at ${receiptPath 
 if (receipt.buildId !== buildId) {
   refuse('receipt-build-mismatch', `the receipt records ${receipt.buildId} but the tree is stamped ${buildId}`);
 }
+if (receipt.deployment !== 'deployed') {
+  refuse('deployment-not-confirmed', `receipt outcome: ${receipt.outcome}`);
+}
 const accepted = receipt.releaseAccepted === true;
 const failedStages = (receipt.failedStages || []).join(', ') || 'none named';
 if (!accepted && !REJECTED) {
@@ -104,12 +107,18 @@ if (!dirty.length) {
   process.exit(0);
 }
 
+try {
+  execFileSync('node', ['scripts/verify-live-bytes.mjs', '--tree'], { stdio: 'inherit' });
+} catch {
+  refuse('deployed-bytes-differ-from-tree', 'the stamp remains uncommitted');
+}
+
 git('add', '--', ...STAMP_FILES);
 const message = accepted
   ? `Record accepted live release ${buildId}`
   : `Record deployed build ${buildId} — release not accepted\n\n` +
     `Outcome: ${receipt.outcome}\nFailed stages: ${failedStages}\nData status: ${receipt.dataStatus ?? 'unknown'}\n\n` +
-    'The code passed every code gate and is live; a data-health stage rejected the release. ' +
+    'The deployed build failed release verification. ' +
     'This commit makes the deployed bytes the committed bytes and records the rejection rather than hiding it.';
 git('commit', '-m', message);
 const commit = git('rev-parse', '--short', 'HEAD');

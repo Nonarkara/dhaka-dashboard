@@ -1,25 +1,29 @@
-// MSH Geometry Gate — CI gate for rendered layout contracts.
-// Spawns wrangler dev, runs msh-audit (normal + enlarged), verifies via check-ui-geometry.
-// In CI: runs ONLY if MSH_GATE=1 is set (to avoid 20-min timeout on every push).
-// Locally: runs fully to produce evidence for the owner.
+// Required rendered layout gate for local and CI releases.
 
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
 import { createConnection } from 'node:net';
 
 const PORT = 8796;
 const INSPECTOR = 9246;
-// CI timeout is 20 min total; budget 6 min for this gate.
-// Locally we allow longer.
-const WRANGLER_START_MS = process.env.CI ? 30000 : 60000;
-const AUDIT_TIMEOUT_MS = process.env.CI ? 180000 : 300000;
+const WRANGLER_START_MS = 60000;
+const AUDIT_TIMEOUT_MS = 360000;
+const RELEASE_VIEWPORTS = '390x844,1024x768,1440x900';
 
-function run(cmd, args, opts = {}) {
+function run(script, args) {
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error(`${cmd} ${args.join(' ')} timed out`)), AUDIT_TIMEOUT_MS);
-    const child = spawn(cmd, args, { stdio: 'inherit', ...opts });
-    child.on('exit', code => { clearTimeout(timeout); code === 0 ? resolve() : reject(new Error(`${cmd} ${args.join(' ')} exited ${code}`)); });
-    child.on('error', err => { clearTimeout(timeout); reject(err); });
+    const child = spawn(process.execPath, [script, ...args], { stdio: 'inherit' });
+    const timeout = setTimeout(() => {
+      child.kill('SIGTERM');
+      reject(new Error(`${script} timed out`));
+    }, AUDIT_TIMEOUT_MS);
+    child.once('exit', (code, signal) => {
+      clearTimeout(timeout);
+      if (code === 0) resolve();
+      else reject(new Error(`${script} exited ${code ?? signal}`));
+    });
+    child.once('error', err => { clearTimeout(timeout); reject(err); });
   });
 }
 
@@ -39,18 +43,17 @@ function waitForPort(port, timeout = 30000) {
 }
 
 async function main() {
-  // In CI, skip unless explicitly opted in — the gate takes ~5 min and CI has a 20-min hard limit.
-  if (process.env.CI && !process.env.MSH_GATE) {
-    console.log('[gate] CI detected, MSH_GATE not set — skipping MSH geometry gate (set MSH_GATE=1 to run).');
-    return;
-  }
-
-  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const normalDir = `docs/evidence/msh-gate-${stamp}-normal`;
-  const enlargedDir = `docs/evidence/msh-gate-${stamp}-enlarged`;
-
-  mkdirSync(normalDir, { recursive: true });
-  mkdirSync(enlargedDir, { recursive: true });
+  const occupied = await new Promise(resolve => {
+    const socket = createConnection(PORT, 'localhost');
+    socket.once('connect', () => { socket.end(); resolve(true); });
+    socket.once('error', error => resolve(error.code !== 'ECONNREFUSED'));
+  });
+  if (occupied) throw new Error(`Port ${PORT} is already occupied`);
+  mkdirSync('.wrangler', { recursive: true });
+  const root = mkdtempSync(join(process.env.DHAKA_RELEASE_DIR ?? '.wrangler', 'msh-geometry-'));
+  const normalDir = join(root, 'normal');
+  const enlargedDir = join(root, 'enlarged');
+  console.log(`[gate] Rendered evidence: ${root}`);
 
   // Start wrangler dev
   console.log(`[gate] Starting wrangler dev on port ${PORT}...`);
@@ -63,26 +66,20 @@ async function main() {
   wrangler.stderr?.on('data', d => process.stderr.write(`[wrangler] ${d}`));
 
   try {
-    await waitForPort(PORT, WRANGLER_START_MS);
+    const stopped = new Promise((_, reject) => {
+      wrangler.once('error', reject);
+      wrangler.once('exit', (code, signal) => reject(new Error(`Wrangler exited ${code ?? signal}`)));
+    });
+    await Promise.race([waitForPort(PORT, WRANGLER_START_MS), stopped]);
     console.log(`[gate] wrangler ready on ${PORT}`);
 
-    // Normal audit: in CI, only phone (390) en only = 1 case to fit time budget.
-    // Locally, full 6 cases (3 viewports × 2 languages).
-    const viewports = process.env.CI ? [{ width: 390, height: 844 }] : [
-      { width: 390, height: 844 },
-      { width: 1024, height: 768 },
-      { width: 1440, height: 900 },
-    ];
-    // Build a temp audit config
-    await run('node', ['scripts/msh-audit.mjs', '--url', `http://localhost:${PORT}`, '--out', normalDir, '--no-screenshots', '--lens', 'city']);
-
-    // Enlarged audit: in CI only phone (390) en only = 1 case; locally 2 cases (en+bn)
-    console.log('[gate] Running enlarged MSH audit...');
-    await run('node', ['scripts/msh-audit.mjs', '--url', `http://localhost:${PORT}`, '--out', enlargedDir, '--enlarged', '--no-screenshots']);
-
-    // Verify both
-    console.log('[gate] Verifying normal geometry...');
-    await run('node', ['scripts/check-ui-geometry.mjs', `${normalDir}/geometry.json`, `${enlargedDir}/geometry.json`]);
+    const audit = ['--url', `http://localhost:${PORT}`, '--no-screenshots',
+      '--viewports', RELEASE_VIEWPORTS, '--lens', 'city'];
+    await run('scripts/msh-audit.mjs', [...audit, '--out', normalDir]);
+    await run('scripts/msh-audit.mjs', [...audit, '--out', enlargedDir, '--enlarged']);
+    await run('scripts/check-ui-geometry.mjs', [
+      join(normalDir, 'geometry.json'), join(enlargedDir, 'geometry.json'),
+    ]);
 
     console.log('[gate] ✓ All MSH geometry contracts passed');
   } finally {
