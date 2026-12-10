@@ -1,0 +1,163 @@
+[
+  {
+    "name": "parliament",
+    "msToMap": 3972,
+    "bytes": 4769257,
+    "archiveRequests": 9,
+    "landmarkRequests": 1,
+    "before": {
+      "button": [
+        18,
+        299.125,
+        138.25,
+        36,
+        335.125
+      ],
+      "key": [
+        8,
+        49,
+        290,
+        400.0625,
+        449.0625
+      ],
+      "watch": [
+        8,
+        651,
+        374,
+        131,
+        782
+      ],
+      "view": false
+    },
+    "after": {
+      "camera": {
+        "center": {
+          "lng": 90.3786,
+          "lat": 23.76245
+        },
+        "zoom": 17.25,
+        "pitch": 55.00000000000001,
+        "bearing": 14
+      },
+      "open": false,
+      "focus": "<summary>মানচিত্রের তথ্য</summary>",
+      "key": [
+        8,
+        49,
+        105.484375,
+        66,
+        115
+      ]
+    },
+    "inspected": [
+      "relation/18085267"
+    ],
+    "centreFace": [
+      {
+        "layer": "parliament-buildings",
+        "props": {
+          "osm_id": "relation/18085267",
+          "name": "National Parliament House",
+          "name_bn": "জাতীয় সংসদ ভবন",
+          "building": "yes",
+          "height_m": 28,
+          "min_height_m": 0,
+          "height_method": "estimated-from-levels",
+          "height_tier": "estimated",
+          "source_url": "https://www.openstreetmap.org/relation/18085267",
+          "osm_modified_at": "2025-11-05T13:25:36Z",
+          "provenance": "reference",
+          "office": "government",
+          "historic": "monument",
+          "levels": 8,
+          "use_class": "civic"
+        }
+      },
+      {
+        "layer": "parliament-buildings",
+        "props": {
+          "osm_id": "relation/18085267",
+          "name": "National Parliament House",
+          "name_bn": "জাতীয় সংসদ ভবন",
+          "building": "yes",
+          "height_m": 28,
+          "min_height_m": 0,
+          "height_method": "estimated-from-levels",
+          "height_tier": "estimated",
+          "source_url": "https://www.openstreetmap.org/relation/18085267",
+          "osm_modified_at": "2025-11-05T13:25:36Z",
+          "provenance": "reference",
+          "office": "government",
+          "historic": "monument",
+          "levels": 8,
+          "use_class": "civic"
+        }
+      }
+    ],
+    "hud": "জাতীয় সংসদ ভবন\nভবন\n✕\nনথিভুক্ত ব্যবহার\nনাগরিক / সামাজিক\nভবনের উচ্চতা\n28 m\nউচ্চতার পদ্ধতি\nঅনুমান · OSM-এর তলার সংখ্যা × ৩.৫ মি.\nউপাত্ত সংগ্রহ\n2026-10-27\nউৎসে নথিভুক্ত তলা\n৮\nসীমারেখার উৎস\nrelation/18085267 · ODbL\n\nমানচিত্রভিত্তিক ভবনের রূপ; জরিপকৃত স্থাপত্য মডেল নয়।",
+    "settled": true,
+    "tilesReady": true,
+    "customParliament": false,
+    "camera": {
+      "center": [
+        90.3786,
+        23.76245
+      ],
+      "zoom": 17.25,
+      "pitch": 55.00000000000001,
+      "bearing": 14
+    },
+    "light": {
+      "anchor": "map",
+      "color": "#f5f0dc",
+      "intensity": 0.55,
+      "position": [
+        1.4,
+        125,
+        50
+      ]
+    },
+    "layers": [
+      {
+        "id": "city-footprints",
+        "visibility": "none",
+        "count": 0,
+        "towers": []
+      },
+      {
+        "id": "dhaka-pmtiles-buildings",
+        "visibility": "none",
+        "count": 0,
+        "towers": []
+      },
+      {
+        "id": "city-height-buildings",
+        "visibility": "none",
+        "count": 0,
+        "towers": []
+      },
+      {
+        "id": "parliament-buildings",
+        "visibility": "visible",
+        "count": 12,
+        "towers": []
+      },
+      {
+        "id": "city-buildings",
+        "visibility": "none",
+        "count": 0,
+        "towers": []
+      },
+      {
+        "id": "walk-massing",
+        "visibility": "none",
+        "count": 0,
+        "towers": []
+      }
+    ],
+    "point": {
+      "x": 195.00000001266815,
+      "y": 442.4999999992082
+    }
+  }
+]

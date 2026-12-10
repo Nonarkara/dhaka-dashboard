@@ -1561,7 +1561,11 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     if ((place && !/^[a-z0-9-]{1,80}$/.test(place)) || (signal && !/^[A-Za-z0-9_-]{1,120}$/.test(signal)) || !!place !== !!signal) {
       return jsonResponse({status:"unavailable",reasonCode:"invalid-history-query",timestamp:new Date().toISOString()}, {status:400});
     }
-    return jsonResponse(await observationHistory(env,place,signal), {headers:{"cache-control":"no-store"}});
+    const distinctDates = url.searchParams.get("view") === "observation-dates";
+    if (distinctDates && (!place || !signal)) {
+      return jsonResponse({status:"unavailable",reasonCode:"invalid-history-query",timestamp:new Date().toISOString()}, {status:400});
+    }
+    return jsonResponse(await observationHistory(env,place,signal,distinctDates), {headers:{"cache-control":"no-store"}});
   }
   if (url.pathname === "/api/atlas/collage") {
     const data = await getCollage(env, request);

@@ -1,0 +1,691 @@
+[
+  {
+    "name": "pinnacle",
+    "msToMap": 2120,
+    "bytes": 17322289,
+    "archiveRequests": 119,
+    "landmarkRequests": 1,
+    "zooms": [
+      {
+        "zoom": 16.5,
+        "loaded": true,
+        "tilesReady": true,
+        "filter": [
+          "all",
+          [
+            ">",
+            [
+              "to-number",
+              [
+                "get",
+                "h"
+              ],
+              0
+            ],
+            0
+          ],
+          [
+            "!",
+            [
+              "any",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "get",
+                    "name"
+                  ],
+                  "Shanta Pinnacle"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "h"
+                  ],
+                  120
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "b"
+                  ],
+                  0
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "src"
+                  ],
+                  "osm"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "hs"
+                  ],
+                  "measured"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "cls"
+                  ],
+                  "commercial"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "sourceMatches": 4,
+        "result": {
+          "dhaka-pmtiles-buildings": [],
+          "city-height-buildings": [
+            152.3
+          ]
+        }
+      },
+      {
+        "zoom": 14,
+        "loaded": true,
+        "tilesReady": true,
+        "filter": [
+          "all",
+          [
+            ">",
+            [
+              "to-number",
+              [
+                "get",
+                "h"
+              ],
+              0
+            ],
+            0
+          ],
+          [
+            "!",
+            [
+              "any",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "get",
+                    "name"
+                  ],
+                  "Shanta Pinnacle"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "h"
+                  ],
+                  120
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "b"
+                  ],
+                  0
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "src"
+                  ],
+                  "osm"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "hs"
+                  ],
+                  "measured"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "cls"
+                  ],
+                  "commercial"
+                ]
+              ],
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "get",
+                    "name"
+                  ],
+                  "City center"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "h"
+                  ],
+                  118
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "b"
+                  ],
+                  0
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "src"
+                  ],
+                  "osm"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "hs"
+                  ],
+                  "measured"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "cls"
+                  ],
+                  "commercial"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "sourceMatches": 2,
+        "result": {
+          "dhaka-pmtiles-buildings": [],
+          "city-height-buildings": [
+            152.3
+          ]
+        }
+      },
+      {
+        "zoom": 13.99,
+        "loaded": true,
+        "tilesReady": false,
+        "filter": [
+          ">",
+          [
+            "to-number",
+            [
+              "get",
+              "h"
+            ],
+            0
+          ],
+          0
+        ],
+        "sourceMatches": 0,
+        "result": {
+          "dhaka-pmtiles-buildings": [
+            120
+          ],
+          "city-height-buildings": []
+        }
+      },
+      {
+        "zoom": 13.5,
+        "loaded": true,
+        "tilesReady": true,
+        "filter": [
+          ">",
+          [
+            "to-number",
+            [
+              "get",
+              "h"
+            ],
+            0
+          ],
+          0
+        ],
+        "sourceMatches": 0,
+        "result": {
+          "dhaka-pmtiles-buildings": [
+            120
+          ],
+          "city-height-buildings": []
+        }
+      },
+      {
+        "zoom": 14.01,
+        "loaded": true,
+        "tilesReady": true,
+        "filter": [
+          ">",
+          [
+            "to-number",
+            [
+              "get",
+              "h"
+            ],
+            0
+          ],
+          0
+        ],
+        "sourceMatches": 2,
+        "result": {
+          "dhaka-pmtiles-buildings": [
+            120
+          ],
+          "city-height-buildings": [
+            152.3
+          ]
+        }
+      },
+      {
+        "zoom": 17.1,
+        "loaded": true,
+        "tilesReady": true,
+        "filter": [
+          "all",
+          [
+            ">",
+            [
+              "to-number",
+              [
+                "get",
+                "h"
+              ],
+              0
+            ],
+            0
+          ],
+          [
+            "!",
+            [
+              "any",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "get",
+                    "name"
+                  ],
+                  "Shanta Pinnacle"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "h"
+                  ],
+                  120
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "b"
+                  ],
+                  0
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "src"
+                  ],
+                  "osm"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "hs"
+                  ],
+                  "measured"
+                ],
+                [
+                  "==",
+                  [
+                    "get",
+                    "cls"
+                  ],
+                  "commercial"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "sourceMatches": 2,
+        "result": {
+          "dhaka-pmtiles-buildings": [],
+          "city-height-buildings": [
+            152.3
+          ]
+        }
+      }
+    ],
+    "onError": {
+      "result": {
+        "dhaka-pmtiles-buildings": [
+          120
+        ],
+        "city-height-buildings": [
+          152.3
+        ]
+      },
+      "selected": "Shanta Pinnacle\nBUILDING\n✕\nHeight\n120 m\nHeight source\nOSM height tag · not surveyed\nFootprint source\nOpenStreetMap · ODbL\nBuilding class\ncommercial\n\nGreater Dhaka Overture Maps footprint; satellite heights are 2023/2018 estimates, not an architectural survey.",
+      "opacity": 0
+    },
+    "onRecovery": {
+      "result": {
+        "dhaka-pmtiles-buildings": [],
+        "city-height-buildings": [
+          152.3
+        ]
+      },
+      "selected": "Shanta Pinnacle\nBUILDING\n✕\nMapped use\nCommerce\nBlock height\n152.3 m\nHeight method\nPublished project height · OSM value differs\nSnapshot\n2026-11-23\nReported storeys\n40\nFootprint source\nrelation/12770867 · ODbL\n\nHeight source · OSM: 120 m\n\nMapped footprint massing; not a surveyed architectural model.",
+      "opacity": 1
+    },
+    "geometry": {
+      "#atlas-map": [
+        0,
+        41,
+        1440,
+        859,
+        900
+      ],
+      ".atlas-map-key": [
+        8,
+        49,
+        290,
+        435.8125,
+        484.8125
+      ],
+      "#building-key": [
+        10,
+        50,
+        287,
+        32,
+        82
+      ],
+      ".atlas-lens-story": [
+        10,
+        135.375,
+        287,
+        348.4375,
+        483.8125
+      ],
+      "#atlas-centre-inspection": [
+        18,
+        348.875,
+        170.59375,
+        32,
+        380.875
+      ],
+      "#atlas-watch": [
+        459.5625,
+        828,
+        520.875,
+        30,
+        858
+      ],
+      ".maplibregl-ctrl-attrib": [
+        301.171875,
+        866,
+        1128.828125,
+        24,
+        890
+      ]
+    },
+    "disclosures": [
+      "Map evidence"
+    ],
+    "settled": true,
+    "tilesReady": true,
+    "customParliament": false,
+    "camera": {
+      "center": [
+        90.4073961,
+        23.76998998
+      ],
+      "zoom": 17.1,
+      "pitch": 55.00000000000001,
+      "bearing": -20
+    },
+    "light": {
+      "anchor": "map",
+      "color": "#f5f0dc",
+      "intensity": 0.55,
+      "position": [
+        1.4,
+        125,
+        50
+      ]
+    },
+    "layers": [
+      {
+        "id": "city-footprints",
+        "visibility": "visible",
+        "count": 69,
+        "towers": []
+      },
+      {
+        "id": "dhaka-pmtiles-buildings",
+        "visibility": "visible",
+        "count": 2204,
+        "towers": []
+      },
+      {
+        "id": "city-height-buildings",
+        "visibility": "visible",
+        "count": 149,
+        "towers": [
+          {
+            "id": 0,
+            "properties": {
+              "osm_id": "relation/12770867",
+              "name": "Shanta Pinnacle",
+              "name_bn": "Shanta Pinnacle",
+              "building": "commercial",
+              "height_m": 152.3,
+              "min_height_m": 0,
+              "height_method": "published-project-height",
+              "height_tier": "reference",
+              "height_source_url": "https://ascentis.build/project/pinnacle-raising-the-standard-for-high-rise-construction-in-bangladesh/",
+              "source_url": "https://www.openstreetmap.org/relation/12770867",
+              "osm_modified_at": "2025-08-03T18:53:53Z",
+              "osm_height_tag": "120",
+              "provenance": "reference",
+              "osm_levels_tag": "40",
+              "height_source_name": "Ascentis, project manager",
+              "height_source_checked_at": "2026-11-23",
+              "height_conflict": "OSM height tag is 120 m; project manager publishes 152.3 m. Published project height is used; this is not an independent survey.",
+              "osm_height_m": 120,
+              "floors": 40,
+              "floors_source_url": "https://shantaholdings.com/projects/pinnacle",
+              "completion_status": "completed",
+              "completion_source_url": "https://shantaholdings.com/projects/pinnacle",
+              "source_address": "190, Bir Uttam Mir Shawkat Sarak, Tejgaon",
+              "retrieved_at": "2026-11-23T05:38:48.459454+00:00",
+              "use_class": "commerce"
+            },
+            "geometry": {
+              "type": "MultiPolygon",
+              "coordinates": [
+                [
+                  [
+                    [
+                      90.40733199566603,
+                      23.7702896274851
+                    ],
+                    [
+                      90.40752410888672,
+                      23.77025925089073
+                    ],
+                    [
+                      90.40743291378021,
+                      23.769760337325508
+                    ],
+                    [
+                      90.40724080055952,
+                      23.76978519099856
+                    ],
+                    [
+                      90.40733199566603,
+                      23.7702896274851
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      90.40743291378021,
+                      23.769760337325508
+                    ],
+                    [
+                      90.40745034813881,
+                      23.76985545629553
+                    ],
+                    [
+                      90.40765654295683,
+                      23.76982845478851
+                    ],
+                    [
+                      90.4076424613595,
+                      23.769731801620935
+                    ],
+                    [
+                      90.40743291378021,
+                      23.769760337325508
+                    ]
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": 0,
+            "properties": {
+              "osm_id": "relation/12770867",
+              "name": "Shanta Pinnacle",
+              "name_bn": "Shanta Pinnacle",
+              "building": "commercial",
+              "height_m": 152.3,
+              "min_height_m": 0,
+              "height_method": "published-project-height",
+              "height_tier": "reference",
+              "height_source_url": "https://ascentis.build/project/pinnacle-raising-the-standard-for-high-rise-construction-in-bangladesh/",
+              "source_url": "https://www.openstreetmap.org/relation/12770867",
+              "osm_modified_at": "2025-08-03T18:53:53Z",
+              "osm_height_tag": "120",
+              "provenance": "reference",
+              "osm_levels_tag": "40",
+              "height_source_name": "Ascentis, project manager",
+              "height_source_checked_at": "2026-11-23",
+              "height_conflict": "OSM height tag is 120 m; project manager publishes 152.3 m. Published project height is used; this is not an independent survey.",
+              "osm_height_m": 120,
+              "floors": 40,
+              "floors_source_url": "https://shantaholdings.com/projects/pinnacle",
+              "completion_status": "completed",
+              "completion_source_url": "https://shantaholdings.com/projects/pinnacle",
+              "source_address": "190, Bir Uttam Mir Shawkat Sarak, Tejgaon",
+              "retrieved_at": "2026-11-23T05:38:48.459454+00:00",
+              "use_class": "commerce"
+            },
+            "geometry": {
+              "type": "MultiPolygon",
+              "coordinates": [
+                [
+                  [
+                    [
+                      90.40733199566603,
+                      23.7702896274851
+                    ],
+                    [
+                      90.40752410888672,
+                      23.77025925089073
+                    ],
+                    [
+                      90.40743291378021,
+                      23.769760337325508
+                    ],
+                    [
+                      90.40724080055952,
+                      23.76978519099856
+                    ],
+                    [
+                      90.40733199566603,
+                      23.7702896274851
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      90.40743291378021,
+                      23.769760337325508
+                    ],
+                    [
+                      90.40745034813881,
+                      23.76985545629553
+                    ],
+                    [
+                      90.40765654295683,
+                      23.76982845478851
+                    ],
+                    [
+                      90.4076424613595,
+                      23.769731801620935
+                    ],
+                    [
+                      90.40743291378021,
+                      23.769760337325508
+                    ]
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "city-buildings",
+        "visibility": "visible",
+        "count": 69,
+        "towers": []
+      },
+      {
+        "id": "walk-massing",
+        "visibility": "none",
+        "count": 0,
+        "towers": []
+      }
+    ],
+    "point": {
+      "x": 720.0000000088817,
+      "y": 470.5000000029606
+    },
+    "tap": "Shanta Pinnacle\nBUILDING\n✕\nMapped use\nCommerce\nBlock height\n152.3 m\nHeight method\nPublished project height · OSM value differs\nSnapshot\n2026-11-23\nReported storeys\n40\nFootprint source\nrelation/12770867 · ODbL\n\nHeight source · OSM: 120 m\n\nMapped footprint massing; not a surveyed architectural model.",
+    "keyboard": null
+  }
+]

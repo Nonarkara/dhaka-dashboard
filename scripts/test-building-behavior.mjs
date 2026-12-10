@@ -159,6 +159,10 @@ function evaluate(e,props) {
   if(!Array.isArray(e))return e;
   const [op,...args]=e;
   if(op==='get')return props[args[0]];
+  if(op==='all')return args.every(x=>evaluate(x,props));
+  if(op==='any')return args.some(x=>evaluate(x,props));
+  if(op==='!')return !evaluate(args[0],props);
+  if(op==='==')return evaluate(args[0],props)===evaluate(args[1],props);
   if(op==='to-number'){for(const arg of args){const v=evaluate(arg,props);if(v!==null && v!==undefined && Number.isFinite(Number(v)))return Number(v);}return 0;}
   if(op==='max')return Math.max(...args.map(x=>evaluate(x,props)));
   if(op==='>')return evaluate(args[0],props)>evaluate(args[1],props);
@@ -280,6 +284,38 @@ assert.equal(map.getLayoutProperty('city-height-buildings','visibility'),'none')
 assert.equal(map.getLayoutProperty('walk-massing','visibility'),'none','2D must suppress every extrusion');
 ({api,map}=app({offline:true}));await api.loadCityHeights();assert.ok(!map.getLayer('city-height-buildings'),'failed height feed cannot invent a skyline');
 console.log('✓ Skyline: source-backed tower geometry, height conflicts, visible opening zoom, 2D and offline refusal.');
+
+// The archive stays visible until the verified replacement's source tiles
+// contain the actual footprint, and returns after a tile-source error.
+const archiveScene=app({inside:false});
+const archiveWorld=archiveScene.map;
+const archiveSolid=['>', ['to-number', ['get','h'],0],0];
+archiveWorld.addLayer({id:'dhaka-pmtiles-buildings',filter:archiveSolid});
+const legacy={name:'Shanta Pinnacle',h:120,b:0,hs:'measured',src:'osm',cls:'commercial',zoom:16};
+const archiveVisible=(properties=legacy)=>evaluate(archiveWorld.getLayer('dhaka-pmtiles-buildings').filter,properties);
+await archiveScene.api.loadCityHeights();
+assert.equal(archiveVisible(),true,'archive fills the initial tile gap');
+const loaded=archiveWorld.events.get('sourcedata');
+loaded({sourceId:'city-heights',isSourceLoaded:true});
+assert.equal(archiveVisible(),true,'metadata alone cannot suppress an archive feature');
+archiveWorld.ready=true;
+loaded({sourceId:'city-heights',isSourceLoaded:true});
+assert.equal(archiveVisible(),false,'only the verified match is retired');
+assert.equal(archiveVisible({...legacy,name:'Pinnacle Inn'}),true);
+assert.equal(archiveVisible({...legacy,src:'ms'}),true);
+archiveWorld.zoom=13;
+archiveWorld.events.get('zoom')();
+assert.equal(archiveVisible(),true,'archive sticks below local minzoom');
+archiveWorld.zoom=14.01;
+archiveWorld.events.get('zoom')();
+assert.equal(archiveVisible(),false,'crossing the zoom threshold retires the settled duplicate again');
+archiveWorld.events.get('error')({sourceId:'city-heights'});
+assert.equal(archiveVisible(),true,'source error restores archive immediately');
+assert.equal(archiveWorld.getPaintProperty('city-height-buildings','fill-extrusion-opacity'),0);
+loaded({sourceId:'city-heights',isSourceLoaded:true});
+assert.equal(archiveVisible(),false,'successful tile load reactivates the verified footprint');
+assert.equal(archiveWorld.getPaintProperty('city-height-buildings','fill-extrusion-opacity'),1);
+console.log('✓ Reviewed tower precedence: pending, unrelated tuple, lower zoom, source failure and recovery.');
 
 // Startup is independent of basemap load and unrelated registry latency.
 const pause=new Promise(()=>{});
@@ -420,7 +456,7 @@ inspect.click({currentTarget:inspect});
 assert.match(hud.innerHTML,/Reported storeys[\s\S]*?>8</);
 // Parliament now has estimated height from OSM levels (8 * 3.5m = 28m)
 assert.match(hud.innerHTML,/Block height[\s\S]*?>28 m</);
-assert.match(hud.innerHTML,/No source height; levels are not metres/);
+assert.match(hud.innerHTML,/Estimate · OSM levels × 3.5 m/);
 assert.match(hud.innerHTML,/https:\/\/www.openstreetmap.org\/relation\/18085267/);
 hud.onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}});
 assert.equal(hud.hidden,true);

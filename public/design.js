@@ -33,7 +33,7 @@
 
   const paint = [
     'match',
-    ['coalesce', ['get', 'use_class'], ['get', 'building'], ['get', 'amenity'], ['get', 'office'], ['get', 'class'], 'unknown'],
+    ['coalesce', ['get', 'use_class'], ['get', 'building'], ['get', 'amenity'], ['get', 'office'], ['get', 'class'], ['get', 'cls'], 'unknown'],
     // Palette 1 Anchor: Civic & Government -> English Red
     'civic', '#d96629',
     'government', '#d96629',
@@ -96,13 +96,42 @@
     '#b4b0a3'
   ];
 
-  window.DhakaDesign = { colors, classify, paint };
+  const heightColours = {
+    published: '#0093a5',
+    measured: '#d9583b',
+    floors: '#e68a2e',
+    google: '#257da4',
+    ghsl: '#6e8c82',
+    unknown: '#47555e'
+  };
+  const archiveConfidence = ['match', ['get', 'hs'],
+    'measured', heightColours.measured, 'floors', heightColours.floors,
+    'google', heightColours.google, 'ghsl', heightColours.ghsl, heightColours.unknown];
+  const referenceConfidence = ['match', ['get', 'height_method'],
+    'published-project-height', heightColours.published, 'osm-height-tag', heightColours.measured,
+    ['estimated-from-levels', 'estimated-from-building-levels'], heightColours.floors, heightColours.unknown];
+  let showHeight = false;
 
-  function render() {
+  window.DhakaDesign = { colors, classify, paint, heightColours, archiveConfidence, referenceConfidence, render };
+
+  function render(confidence = showHeight) {
+    showHeight = confidence;
     const bn = document.documentElement.lang === 'bn';
     const node = document.getElementById('building-key');
     if (!node) return;
-    const items = [
+    const key = `${bn ? 'bn' : 'en'}:${confidence ? 'height' : 'use'}`;
+    if (node.dataset.legend === key) return;
+    node.dataset.legend = key;
+    const wasOpen = node.querySelector('details')?.open;
+    const focusSummary = document.activeElement === node.querySelector('summary');
+    const items = confidence ? [
+      { color: heightColours.published, en: 'Published project height', bn: 'প্রকাশিত প্রকল্পের উচ্চতা' },
+      { color: heightColours.measured, en: 'OSM height tag', bn: 'OSM উচ্চতার ট্যাগ' },
+      { color: heightColours.floors, en: 'Estimate from floor count', bn: 'তলার সংখ্যা থেকে অনুমান' },
+      { color: heightColours.google, en: 'Google 2.5D · 2023', bn: 'গুগল ২.৫ডি · ২০২৩' },
+      { color: heightColours.ghsl, en: 'GHSL · 2018', bn: 'GHSL · ২০১৮' },
+      { color: heightColours.unknown, en: 'Unknown · flat', bn: 'অজানা · সমতল' }
+    ] : [
       { key: 'civic', color: colors.civic, en: 'Civic / Gov (Palette 1 Red)', bn: 'নাগরিক / সরকার (প্যালেট ১ লাল)' },
       { key: 'commerce', color: colors.commerce, en: 'Commerce / Office (Palette 1 Blue)', bn: 'বাণিজ্য / অফিস (প্যালেট ১ নীল)' },
       { key: 'retail', color: colors.retail, en: 'Retail / Markets', bn: 'খুচরা ও পাইকারি বাজার' },
@@ -114,9 +143,14 @@
       { key: 'industry', color: colors.industry, en: 'Industry / RMG / EPZ', bn: 'শিল্প ও তৈরি পোশাক' },
       { key: 'unknown', color: colors.unknown, en: 'Use unknown', bn: 'ব্যবহার অজানা' },
     ];
-    node.innerHTML = `<details><summary>${bn ? 'ভবনের ধরন (প্যালেট ১)' : 'Building types (Palette 1)'}</summary><div class="building-swatches">${items.map(it => `<span><i style="background:${it.color}"></i>${bn ? it.bn : it.en}</span>`).join('')}</div><p>${bn ? 'সানজো ওয়াদা প্যালেট ১-এর রং। OSM-এর নথিভুক্ত ব্যবহার অনুযায়ী রং; ট্যাগহীন স্ট্রিম করা ভবনের ব্যবহার অজানা। স্ট্রিম করা উচ্চতা মানচিত্র সরবরাহকারীর গণনাকৃত, জরিপকৃত নয়; সংসদের উচ্চতা OSM-এ নথিভুক্ত।' : 'Sanzo Wada Palette 1 tone (English Red & Cerulian Blue). Colors follow mapped OSM use tags. Untagged streamed buildings remain unknown. A streamed height is the map provider\'s computed height, not a survey; the parliament\'s are mapped OSM heights.'}</p></details>`;
+    const title = confidence ? (bn ? 'উচ্চতার উৎস' : 'Height sources') : (bn ? 'ভবনের ধরন' : 'Building types');
+    const note = confidence
+      ? (bn ? 'উচ্চতা ও তার উৎস দেখতে ভবন নির্বাচন করুন।' : 'Select a building to see its height and source.')
+      : (bn ? 'OSM ও Overture-এ নথিভুক্ত ধরন অনুযায়ী রং। ধরন অজানা হলে নিরপেক্ষ রং।' : 'Colours follow mapped OSM and Overture classes. Unknown uses are neutral.');
+    node.innerHTML = `<details name="map-key"${wasOpen ? ' open' : ''}><summary>${title}</summary><div class="building-swatches">${items.map(it => `<span><i style="background:${it.color}"></i>${bn ? it.bn : it.en}</span>`).join('')}</div><p>${note}</p></details>`;
+    if (focusSummary) node.querySelector('summary')?.focus();
   }
 
-  document.addEventListener('DOMContentLoaded', render);
-  window.addEventListener('atlas:language', render);
+  document.addEventListener('DOMContentLoaded', () => render());
+  window.addEventListener('atlas:language', () => render());
 })();

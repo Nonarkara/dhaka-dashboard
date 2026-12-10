@@ -642,6 +642,7 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .skyline-coverage p,.collage-evidence p,.collage-evidence ul { margin:4px 0; }
 .collage-evidence { max-width:100%; }
 .collage-evidence select { max-width:100%; color:var(--ink); background:var(--bg); border:1px solid var(--line); font:inherit; }
+.collage-evidence textarea { display:block; width:100%; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); }
 .collage-evidence button,.collage-evidence label { white-space:normal; overflow-wrap:break-word; }
 #atlas-reference-status > span { display:block; margin-top:4px; }
 
@@ -658,3 +659,5 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 }
 #atlas-centre-inspection-status:empty { display:none; }
 #atlas-fabric-note[hidden] { display:none; }
+#atlas-parliament-view { padding:4px 8px; }
+#atlas-parliament-view a { display:inline-block; padding:4px 0; }

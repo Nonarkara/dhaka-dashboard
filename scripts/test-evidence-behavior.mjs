@@ -27,11 +27,11 @@ const fixture={status:'partial',measured:1,total:7,domains:[{id:'environment',la
 function collageHarness(){
   const elements=new Map(['collage-districts','collage-domains','collage-dialog','opener'].map(id=>[id,new Element()])),listeners=new Map(),calls=[];
   const document={documentElement:{lang:'en'},querySelector:s=>s.startsWith('#')?elements.get(s.slice(1)):elements.get('opener'),getElementById:id=>elements.get(id),createElement:tag=>new Element(tag)};
-  const window={addEventListener:(name,fn)=>listeners.set(name,fn)},timeouts=[];
+  const window={addEventListener:(name,fn)=>listeners.set(name,fn)},timeouts=[],copied=[];
   let ignoreAbort=false,malformedHealth=false,malformedSnapshot=false,currentHistory=structuredClone(history);
   let failHealth=false,failHistory=false,holdHistory=false,releaseHistory;
   const gate=new Promise(resolve=>releaseHistory=resolve);
-  vm.runInNewContext(read('public/collage.js'),{window,document,Intl,Date:ClockDate,URLSearchParams,AbortController,AbortSignal:{any:AbortSignal.any,timeout(){const c=new AbortController();timeouts.push(c);return c.signal;}},fetch:async(url,options)=>{
+  vm.runInNewContext(read('public/collage.js'),{window,document,Intl,Date:ClockDate,URL,URLSearchParams,location:{origin:'https://dhaka.example'},navigator:{clipboard:{async writeText(text){copied.push(text);}}},AbortController,AbortSignal:{any:AbortSignal.any,timeout(){const c=new AbortController();timeouts.push(c);return c.signal;}},fetch:async(url,options)=>{
     calls.push({url,signal:options.signal});
     if(url==='/api/atlas/collage')return Response.json(malformedSnapshot?{districts:[]}:structuredClone(fixture));
     if(url==='/api/atlas/sources' && malformedHealth)return Response.json({status:'fresh',collector:{},sources:null});
@@ -39,7 +39,7 @@ function collageHarness(){
     if(holdHistory)await (ignoreAbort?gate:Promise.race([gate,new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true}))]));
     return failHistory?new Response('',{status:503}):Response.json({status:'ok',records:structuredClone(currentHistory)});
   }});
-  return {api:window.AtlasCollage,window,document,elements,listeners,calls,async open(){elements.get('collage-dialog').open=true;for(const fn of elements.get('opener').events.get('click')||[])await fn();},set failHealth(v){failHealth=v;},set failHistory(v){failHistory=v;},set holdHistory(v){holdHistory=v;},set ignoreAbort(v){ignoreAbort=v;},set malformedHealth(v){malformedHealth=v;},set malformedSnapshot(v){malformedSnapshot=v;},set history(v){currentHistory=v;},expire(){timeouts.at(-1).abort(new DOMException('timeout','TimeoutError'));},releaseHistory};
+  return {api:window.AtlasCollage,window,document,elements,listeners,calls,copied,async open(){elements.get('collage-dialog').open=true;for(const fn of elements.get('opener').events.get('click')||[])await fn();},set failHealth(v){failHealth=v;},set failHistory(v){failHistory=v;},set holdHistory(v){holdHistory=v;},set ignoreAbort(v){ignoreAbort=v;},set malformedHealth(v){malformedHealth=v;},set malformedSnapshot(v){malformedSnapshot=v;},set history(v){currentHistory=v;},expire(){timeouts.at(-1).abort(new DOMException('timeout','TimeoutError'));},releaseHistory};
 }
 let h=collageHarness();
 const compare=h.api.compareStored;
@@ -73,6 +73,21 @@ await button.onclick();assert.match(d.textContent,/change \+3 °C/);assert.match
 assert.ok(h.calls.at(-1).url.startsWith('/api/atlas/history?place=motijheel&signal='));
 const lowerBound=structuredClone(history);lowerBound[0].metadata.censored=true;h.history=lowerBound;await button.onclick();
 assert.match(d.textContent,/An exact pair of stored values is unavailable/);assert.match(d.textContent,/inexact-stored-estimate/,'human explanation retains the machine reason');
+const copyBrief=()=>descendants(d).find(el=>el.textContent==='Copy field brief');
+assert.equal(copyBrief().hidden,false,'a refusal can be shared without presenting a change');
+await copyBrief().onclick();
+assert.match(h.copied.at(-1),/Motijheel · Daytime surface heat/);
+assert.match(h.copied.at(-1),/inexact-stored-estimate/);
+assert.doesNotMatch(h.copied.at(-1),/snapshot=|change \+3/);
+h.history=history;
+await button.onclick();await copyBrief().onclick();
+assert.match(h.copied.at(-1),/change \+3 °C/);
+assert.match(h.copied.at(-1),/snapshot=11111111/);
+assert.match(h.copied.at(-1),/snapshot=22222222/);
+assert.match(h.copied.at(-1),/area=motijheel/);
+h.history=history.slice(0,1);await button.onclick();await copyBrief().onclick();
+assert.match(h.copied.at(-1),/two-distinct-observations-required/);
+assert.doesNotMatch(h.copied.at(-1),/snapshot=/,'a one-date sample does not inherit a previous pair');
 h.history=history;
 h.failHealth=true;await descendants(d).find(el=>el.textContent==='Refresh source health').onclick();assert.match(d.textContent,/source-health-request-failed/);
 h.failHealth=false;await descendants(d).find(el=>el.textContent==='Refresh source health').onclick();assert.match(d.textContent,/Collector last success/);

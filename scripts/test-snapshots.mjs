@@ -116,6 +116,28 @@ assert.throws(()=>validateCollagePublication({...half,measured:48}),/insufficien
 const currentObject=JSON.parse(bucket.objects.get('snapshots/v3/'+initialId+'.json').body);
 assert.equal(currentObject.publicationContractVersion,PUBLICATION_CONTRACT_VERSION);
 assert.ok(currentObject.data.districts.every(d=>d.measurements.every(m=>m.processingMethod===PUBLICATION_INSTRUMENTS.find(spec=>spec.id===m.layerId).processingMethod)));
+// Frequent collections can crowd an older observation date out of the raw
+// sixty-row ledger. The comparison read returns two dates using the same rows.
+const comparisonDb = new DB();
+const historyEnv = {OBSERVATION_DB: comparisonDb};
+const insertSnapshot = comparisonDb.sql.prepare("INSERT INTO snapshots VALUES(?, ?, ?, 3, 98, 98)");
+const insertSample = comparisonDb.sql.prepare(`INSERT INTO sample_history
+  (snapshot_id, place_id, layer_id, status, value, unit, observation_date)
+  VALUES(?, 'motijheel', 'day-heat', ?, ?, 'K', ?)`);
+for (let i=0; i<65; i++) {
+  const id = `comparison-${i}`;
+  insertSnapshot.run(id, new Date(Date.UTC(2026,11,9,0,i*15)).toISOString(), id);
+  insertSample.run(id, i===64 ? 'unavailable' : 'ok', i===64 ? null : 290+i/10,
+    i===0 ? '2026-12-07' : i===64 ? null : '2026-12-08');
+}
+const endpoint = 'https://test.invalid/api/atlas/history?place=motijheel&signal=day-heat';
+const rawDateHistory = await (await worker.fetch(new Request(endpoint), historyEnv)).json();
+assert.equal(rawDateHistory.records.length, 60);
+assert.ok(rawDateHistory.records.every(row => row.observation_date !== '2026-12-07'));
+const distinct = await (await worker.fetch(new Request(endpoint+'&view=observation-dates'), historyEnv)).json();
+assert.deepEqual(distinct.records.map(row=>[row.observation_date,row.snapshot_id]),[
+  ['2026-12-08','comparison-63'], ['2026-12-07','comparison-0']
+]);
 const firstHistory=await observationHistory(env,PUBLICATION_DISTRICT_IDS[0],PUBLICATION_INSTRUMENTS[0].id);
 assert.equal(firstHistory.records[0].metadata.processingMethod,'gibs-palette-window-mean-v1','new acquisition method is preserved in history metadata');
 // Original schema3 archives are validated against an explicit legacy contract,

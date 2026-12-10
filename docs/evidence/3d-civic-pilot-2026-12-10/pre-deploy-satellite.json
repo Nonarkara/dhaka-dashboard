@@ -1,0 +1,18 @@
+{
+  "status": "degraded",
+  "reasonCode": "some-signals-unavailable",
+  "coverage": 0.673469387755102,
+  "quietLayers": [
+    {
+      "layerId": "MODIS_Terra_Land_Surface_Temp_Day_TES",
+      "reason": "no-observation-in-window",
+      "date": null
+    },
+    {
+      "layerId": "MODIS_Terra_Land_Surface_Temp_Night_TES",
+      "reason": "stale-observation",
+      "date": "2026-12-01"
+    }
+  ],
+  "checkedAt": "2026-12-10T09:20:37.033Z"
+}

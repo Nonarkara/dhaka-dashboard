@@ -116,11 +116,25 @@ export async function sourceHealth(env: SnapshotEnv) {
 
 }
 
-export async function observationHistory(env: SnapshotEnv, place: string | null, signal: string | null) {
+export async function observationHistory(env: SnapshotEnv, place: string | null, signal: string | null, distinctDates = false) {
   try {
   if (!env.OBSERVATION_DB) return { status: "unavailable", reasonCode: "snapshot-storage-not-configured", timestamp: new Date().toISOString(), records: [] };
   const result = place && signal
-    ? await env.OBSERVATION_DB.prepare(`SELECT o.*,s.collected_at FROM sample_history o JOIN snapshots s ON s.id=o.snapshot_id WHERE o.place_id=? AND o.layer_id=? ORDER BY s.collected_at DESC LIMIT 60`).bind(place, signal).all()
+    ? await env.OBSERVATION_DB.prepare(distinctDates
+      ? `WITH ranked AS (
+          SELECT o.snapshot_id, o.observation_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY o.observation_date ORDER BY s.collected_at DESC, s.id DESC
+            ) AS position
+          FROM sample_history o JOIN snapshots s ON s.id=o.snapshot_id
+          WHERE o.place_id=?1 AND o.layer_id=?2 AND o.status='ok' AND o.observation_date IS NOT NULL
+        )
+        SELECT o.*, s.collected_at FROM ranked r
+        JOIN sample_history o ON o.snapshot_id=r.snapshot_id AND o.place_id=?1 AND o.layer_id=?2
+        JOIN snapshots s ON s.id=r.snapshot_id
+        WHERE r.position=1 ORDER BY r.observation_date DESC LIMIT 2`
+      : `SELECT o.*,s.collected_at FROM sample_history o JOIN snapshots s ON s.id=o.snapshot_id
+          WHERE o.place_id=? AND o.layer_id=? ORDER BY s.collected_at DESC LIMIT 60`).bind(place, signal).all()
     : await env.OBSERVATION_DB.prepare("SELECT * FROM snapshots ORDER BY collected_at DESC LIMIT 30").all();
   const records = result.results.map((row: Record<string,unknown>) => ({...row,metadata:typeof row.metadata_json === "string" ? JSON.parse(row.metadata_json) : null,snapshotUrl:`/api/atlas/history?snapshot=${row.snapshot_id ?? row.id}`}));
   return { status: result.results.length ? "ok" : "unavailable", reasonCode: result.results.length ? null : "no-stored-history", timestamp: new Date().toISOString(), records };

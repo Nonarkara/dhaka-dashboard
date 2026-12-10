@@ -34,6 +34,9 @@
   let parliamentSourceReady = false;
   let cityHeightReady = false;
   let cityHeightSummary = null;
+  let cityHeightFault = false;
+  let archiveReplacements = "";
+  let readyReviewedIds = new Set();
   let parliamentPending = null;
   let parliamentError = null;
   let lastRequestedArea = null;
@@ -103,8 +106,8 @@
     confidence: {
       title: "Building height provenance",
       title_bn: "ভবনের উচ্চতার উৎসের মানচিত্র",
-      desc: "Every Greater Dhaka footprint coloured by height source: Terracotta = OSM tag, Amber = floor count, Cobalt = Google Open Buildings 2.5D (2023), Sage = GHSL (2018), Neutral = unknown (flat).",
-      desc_bn: "উচ্চতার উৎস অনুযায়ী বৃহত্তর ঢাকার প্রতিটি ভবন: পোড়ামাটি = OSM ট্যাগ, অ্যাম্বার = তলার সংখ্যা, নীল = গুগল ২.৫ডি (২০২৩), সবুজ = GHSL (২০১৮), ধূসর = অজানা (সমতল)।"
+      desc: "Read where each rendered height comes from. Use the height source key to distinguish published values, map tags and estimates.",
+      desc_bn: "দৃশ্যমান উচ্চতার উৎস দেখুন। প্রকাশিত মান, মানচিত্রের ট্যাগ ও অনুমান আলাদা করতে উচ্চতার উৎসের সূচি দেখুন।"
     },
     rivers: {
       title: "Northeast River Outlook & Dhaka References",
@@ -191,21 +194,19 @@
     }
   };
 
-  const PMTILES_HEIGHT_COLOR = [
-    "interpolate", ["linear"], ["coalesce", ["to-number", ["get", "h"], 0], 0],
-    0, "#6d7470",
-    6, "#9c9686",
-    18, "#c7b897",
-    45, "#d9824b",
-    100, "#d9583b"
+  // Both matches were checked against the unique property tuples and exact
+  // footprints in the immutable v1 archive's inputs on 2026-12-10.
+  // v1 has no source feature IDs. A new archive must revalidate this crosswalk.
+  const ARCHIVE_V1_MATCHES = [
+    ["relation/12770867", "Shanta Pinnacle", 120],
+    ["way/686702285", "City center", 118]
   ];
-  const PMTILES_CONFIDENCE_COLOR = [
-    "match", ["get", "hs"],
-    "measured", "#d9583b",
-    "floors", "#e68a2e",
-    "google", "#257da4",
-    "ghsl", "#6e8c82",
-    "#47555e"
+  const ARCHIVE_SOLIDS = [">", ["to-number", ["get", "h"], 0], 0];
+  const REVIEWED_MIN_ZOOM = 14;
+  const BUILDING_INSPECTION_LAYERS = [
+    ["parliament-buildings", "building"], ["parliament-footprints", "building"],
+    ["city-height-buildings", "building"], ["dhaka-pmtiles-buildings", "pmtiles-building"],
+    ["city-footprints", "streamed-building"]
   ];
   let pmtilesProtocolRegistered = false;
   let manualSunHourBst = null;
@@ -328,9 +329,9 @@
         source: "dhaka-pmtiles",
         "source-layer": "buildings",
         minzoom: 12,
-        filter: [">", ["to-number", ["get", "h"], 0], 0],
+        filter: ARCHIVE_SOLIDS,
         paint: {
-          "fill-extrusion-color": PMTILES_HEIGHT_COLOR,
+          "fill-extrusion-color": window.DhakaDesign?.paint || "#b4b0a3",
           "fill-extrusion-height": ["min", MAX_HEIGHT_M, ["max", 0, ["to-number", ["get", "h"], 0]]],
           "fill-extrusion-base": ["min", MAX_HEIGHT_M, ["max", 0, ["to-number", ["get", "b"], 0]]],
           "fill-extrusion-opacity": 0.92
@@ -405,6 +406,12 @@
       });
       map.on("move", syncBuildingVisibility);
       map.on("moveend", syncBuildingVisibility);
+      map.on("zoom", syncArchiveReplacements);
+      map.on("moveend", refreshReviewedTiles);
+      map.on("idle", refreshReviewedTiles);
+      map.on("sourcedata", event => {
+        if (event.sourceId === "city-heights" && event.isSourceLoaded) refreshReviewedTiles();
+      });
       map.on("zoomend", syncBuildingVisibility);
       // The walkthrough counts what the screen actually holds, and offers
       // the street scene for exactly where the reader is standing. Both
@@ -475,6 +482,11 @@
       });
       map.on("error", (e) => {
         if (e.sourceId === "parliament-detail") { parliamentSourceReady = false; syncBuildingVisibility(); }
+        if (e.sourceId === "city-heights" && cityHeightReady) {
+          setCityHeightFault(true);
+          readyReviewedIds.clear();
+          syncArchiveReplacements();
+        }
         console.warn("[atlas] map notice:", e);
         const status = $("#atlas-layer-status");
         if (status) { status.hidden = false; status.textContent = tr("A map source is unavailable. Visible reference layers remain usable.", "মানচিত্রের একটি উৎস অনুপলব্ধ। দৃশ্যমান তথ্যসূত্র স্তর ব্যবহারযোগ্য।"); }
@@ -711,17 +723,14 @@
       const visibility = visible ? "visible" : "none";
       if (map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== visibility) map.setLayoutProperty(id, "visibility", visibility);
     }
-    if (map.getLayer("dhaka-pmtiles-buildings") && typeof map.setPaintProperty === "function") {
-      map.setPaintProperty(
-        "dhaka-pmtiles-buildings",
-        "fill-extrusion-color",
-        currentLens === "confidence" ? PMTILES_CONFIDENCE_COLOR : PMTILES_HEIGHT_COLOR
-      );
-    }
+    const closeView = $("#atlas-parliament-view");
+    if (closeView) closeView.hidden = !is3D || !nearParl || !["city", "heritage"].includes(currentLens);
     const desc = $("#atlas-lens-description");
     if (desc) {
       const story = LENS_STORIES[currentLens] || LENS_STORIES.city;
-      const base = tr(story.desc, story.desc_bn);
+      const base = currentLens === "confidence" && !is3D
+        ? tr("Switch to 3D to see height sources. The 2D key shows mapped building types.", "উচ্চতার উৎস দেখতে ৩ডি বেছে নিন। ২ডি সূচিতে মানচিত্রে নথিভুক্ত ভবনের ধরন দেখানো হয়েছে।")
+        : tr(story.desc, story.desc_bn);
       // The note states what the 3D view is actually standing on. The street
       // lens already says it in its own story, so it is not repeated there.
       const note = !is3D ? "" : useSnapshot
@@ -736,9 +745,57 @@
 
   function renderSkylineCoverage() {
     const node=$("#atlas-skyline-coverage-summary"); if(!node)return;
-    if(!cityHeightReady || !cityHeightSummary){node.textContent=tr("Source-height inventory unavailable · city-heights-unavailable. Unknown heights stay flat.","উচ্চতার তথ্য অনুপলব্ধ · city-heights-unavailable। অজানা উচ্চতা সমতল থাকে।");return;}
+    if(!cityHeightReady || cityHeightFault || !cityHeightSummary){node.textContent=tr("Source-height inventory unavailable · city-heights-unavailable. Unknown heights stay flat.","উচ্চতার তথ্য অনুপলব্ধ · city-heights-unavailable। অজানা উচ্চতা সমতল থাকে।");return;}
     const count=walkNumber(cityHeightSummary.count),areas=walkNumber(cityHeightSummary.areas);
     node.textContent=tr(`${count} source-height footprints in ${areas} capture areas. Partial coverage; not a survey. Captured ${cityHeightSummary.capturedAt.slice(0,10)}.`,`${areas}টি সংগৃহীত এলাকায় ${count}টি উৎসের উচ্চতাসহ সীমারেখা। আংশিক তথ্য; জরিপ নয়। সংগ্রহ ${cityHeightSummary.capturedAt.slice(0,10)}।`);
+  }
+
+  function setCityHeightFault(failed) {
+    cityHeightFault = failed;
+    // Keep requesting source tiles so a subsequent successful load can recover.
+    map.setPaintProperty("city-height-buildings", "fill-extrusion-opacity", failed ? 0 : 1);
+    renderSkylineCoverage();
+  }
+
+  function refreshReviewedTiles() {
+    if (!cityHeightReady || !map.getLayer("dhaka-pmtiles-buildings")) return;
+    const features = map.querySourceFeatures("city-heights");
+    if (cityHeightFault && features.length) setCityHeightFault(false);
+    readyReviewedIds = new Set(features.map(feature => feature.properties.osm_id));
+    syncArchiveReplacements();
+  }
+
+  function syncArchiveReplacements() {
+    if (!map.getLayer("dhaka-pmtiles-buildings")) return;
+    const matches = !cityHeightFault && map.getZoom() >= REVIEWED_MIN_ZOOM
+      ? ARCHIVE_V1_MATCHES.filter(([id]) => readyReviewedIds.has(id)) : [];
+    const next = matches.map(([id]) => id).join(",");
+    if (archiveReplacements === next) return;
+    archiveReplacements = next;
+    const tuples = matches.map(([, name, height]) => ["all",
+      ["==", ["get", "name"], name], ["==", ["get", "h"], height], ["==", ["get", "b"], 0],
+      ["==", ["get", "src"], "osm"], ["==", ["get", "hs"], "measured"], ["==", ["get", "cls"], "commercial"]]);
+    map.setFilter("dhaka-pmtiles-buildings", tuples.length
+      ? ["all", ARCHIVE_SOLIDS, ["!", ["any", ...tuples]]] : ARCHIVE_SOLIDS);
+  }
+
+  function syncBuildingColours() {
+    const design = window.DhakaDesign;
+    const confidence = currentLens === "confidence" && $("#atlas-view")?.value !== "2d";
+    design?.render(confidence);
+    if (!map || !design) return;
+    for (const [id, paint] of [
+      ["dhaka-pmtiles-buildings", design.archiveConfidence],
+      ["city-height-buildings", design.referenceConfidence],
+      ["parliament-buildings", design.referenceConfidence]
+    ]) {
+      if (map.getLayer(id)) map.setPaintProperty(id, "fill-extrusion-color", confidence ? paint : design.paint);
+    }
+    for (const id of ["city-footprints", "parliament-footprints"]) {
+      if (!map.getLayer(id)) continue;
+      const color = id === "parliament-footprints" ? design.referenceConfidence : design.heightColours.unknown;
+      map.setPaintProperty(id, "fill-color", confidence ? color : design.paint);
+    }
   }
 
   async function loadCityHeights() {
@@ -753,15 +810,20 @@
         feature.properties.use_class = window.DhakaDesign?.classify(feature.properties) || "unknown";
       }
       map.addSource("city-heights", {type: "geojson", data});
-      map.addLayer({id:"city-height-buildings",type:"fill-extrusion",source:"city-heights",minzoom:14,
-        paint:{...buildingPaint("height_m", "min_height_m"),"fill-extrusion-opacity":1}},"city-buildings");
+      map.addLayer({id:"city-height-buildings",type:"fill-extrusion",source:"city-heights",minzoom:REVIEWED_MIN_ZOOM,
+        paint:{...buildingPaint("height_m", "min_height_m"),"fill-extrusion-opacity":1,
+          "fill-extrusion-opacity-transition":{duration:0}}},"city-buildings");
       cityHeightReady = true;
       cityHeightSummary = {count:data.features.length,areas:data.metadata.inputs?.length || null,capturedAt:data.metadata.retrieved_at};
       renderSkylineCoverage();
-      map.on("click","city-height-buildings", event => {if(event.features?.[0]) showInspectionHUD("building",event.features[0].properties);});
+      wireBuildingHover("city-height-buildings");
       syncBuildingVisibility();
+      syncBuildingColours();
+      if (map.isSourceLoaded("city-heights")) refreshReviewedTiles();
     } catch (error) {
       cityHeightReady = false;
+      readyReviewedIds.clear();
+      syncArchiveReplacements();
       renderSkylineCoverage();
       syncBuildingVisibility();
       console.warn("Source-height skyline unavailable; unknown footprints remain flat",error);
@@ -833,9 +895,9 @@
       syncBasemap();
       // The source can finish before the layer is attached.
       onData({sourceId:"parliament-detail", isSourceLoaded:map.isSourceLoaded("parliament-detail")});
-      map.on("click", "parliament-footprints", event => {
-        if (event.features?.[0]) showInspectionHUD("building", event.features[0].properties);
-      });
+      syncBuildingColours();
+      wireBuildingHover("parliament-footprints");
+      wireBuildingHover("parliament-buildings");
     } catch (error) {
       if (onData) map.off("sourcedata", onData);
       for (const id of ["parliament-buildings","parliament-footprints","fabric-courtyards","parliament-detail-prime"]) if (map.getLayer(id)) map.removeLayer(id);
@@ -854,14 +916,17 @@
     return task;
   }
 
-  /**
-   * Make the streamed city inspectable.
-   *
-   * Every building in the atlas comes from the map provider, and most of
-   * them carry no height at all. A reader who clicks one has to be told
-   * what the provider did and did not give — otherwise the massing reads
-   * as surveyed architecture when it is not.
-   */
+  function inspectBuildingAt(point, lngLat, opener) {
+    const layers = BUILDING_INSPECTION_LAYERS.map(([id]) => id)
+      .filter(id => (id !== "city-height-buildings" || !cityHeightFault)
+        && map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    const [feature] = layers.length ? map.queryRenderedFeatures(point, {layers}) : [];
+    if (!feature) return false;
+    const [, type] = BUILDING_INSPECTION_LAYERS.find(([id]) => id === feature.layer.id);
+    showInspectionHUD(type, feature.properties, lngLat, opener);
+    return true;
+  }
+
   function inspectMapCentre(event) {
     const status = $("#atlas-centre-inspection-status");
     if (!map || !styleReady) {
@@ -869,48 +934,24 @@
       return;
     }
     const center = map.getCenter();
-    const point = map.project(center);
-    const layers = ["parliament-buildings", "parliament-footprints", "city-height-buildings", "dhaka-pmtiles-buildings", "city-footprints"]
-      .filter(id => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
-    const [feature] = layers.length ? map.queryRenderedFeatures(point, {layers}) : [];
-    if (!feature) {
-      if (status) status.textContent = tr("No building visible at the centre. Move or zoom the map and try again.", "কেন্দ্রে কোনো ভবন দেখা যাচ্ছে না। মানচিত্র সরিয়ে বা জুম করে আবার চেষ্টা করুন।");
-      return;
-    }
-    if (status) status.textContent = "";
-    const hudType = feature.layer.id === "city-footprints"
-      ? "streamed-building"
-      : feature.layer.id === "dhaka-pmtiles-buildings"
-        ? "pmtiles-building"
-        : "building";
-    showInspectionHUD(hudType, feature.properties, center, event.currentTarget);
+    const button = event.currentTarget;
+    const disclosure = button.closest?.("details");
+    const opener = disclosure?.querySelector("summary") || button;
+    const selected = inspectBuildingAt(map.project(center), center, opener);
+    if (selected && disclosure) disclosure.open = false;
+    if (status) status.textContent = selected ? ""
+      : tr("No building visible at the centre. Move or zoom the map and try again.", "কেন্দ্রে কোনো ভবন দেখা যাচ্ছে না। মানচিত্র সরিয়ে বা জুম করে আবার চেষ্টা করুন।");
+  }
+
+  function wireBuildingHover(id) {
+    if (!map.getLayer(id)) return;
+    map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
   }
 
   function wireBuildingInspection() {
-    if (map.getLayer("dhaka-pmtiles-buildings")) {
-      map.on("click", "dhaka-pmtiles-buildings", event => {
-        const feature = event.features?.[0];
-        if (!feature) return;
-        if (event.point && map.getLayer("city-height-buildings") && map.queryRenderedFeatures(event.point, { layers: ["city-height-buildings"] }).length) return;
-        if (event.point && map.getLayer("parliament-buildings") && map.getLayoutProperty("parliament-buildings", "visibility") !== "none" && map.queryRenderedFeatures(event.point, { layers: ["parliament-buildings"] }).length) return;
-        showInspectionHUD("pmtiles-building", { ...feature.properties }, event.lngLat);
-      });
-      map.on("mouseenter", "dhaka-pmtiles-buildings", () => { map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", "dhaka-pmtiles-buildings", () => { map.getCanvas().style.cursor = ""; });
-    }
-    for (const layerId of ["city-footprints", "city-buildings", "walk-massing"]) {
-      if (!map.getLayer(layerId)) continue;
-      map.on("click", layerId, event => {
-        const feature = event.features?.[0];
-        if (!feature) return;
-        // A source-backed tower owns its inspection over the flat tile beneath.
-        if (event.point && map.getLayer("city-height-buildings") && map.queryRenderedFeatures(event.point,{layers:["city-height-buildings"]}).length) return;
-        if (event.point && map.getLayer("dhaka-pmtiles-buildings") && map.getLayoutProperty("dhaka-pmtiles-buildings", "visibility") !== "none" && map.queryRenderedFeatures(event.point,{layers:["dhaka-pmtiles-buildings"]}).length) return;
-        showInspectionHUD("streamed-building", { ...feature.properties }, event.lngLat);
-      });
-      map.on("mouseenter", layerId, () => { map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", layerId, () => { map.getCanvas().style.cursor = ""; });
-    }
+    map.on("click", event => inspectBuildingAt(event.point, event.lngLat));
+    for (const [id] of BUILDING_INSPECTION_LAYERS) wireBuildingHover(id);
   }
 
   // The inherited procedural sketch lives at /parliament-reference.html.
@@ -1244,10 +1285,16 @@
       const levels = props.floors ?? props.levels;
       const sourceId = /^(way|relation)\/\d+$/.test(props.osm_id || "") ? props.osm_id : null;
       const use = ({apartments:tr("Apartments","অ্যাপার্টমেন্ট"), retail:tr("Retail / markets","খুচরা / বাজার"), mosque:tr("Religious use","ধর্মীয় ব্যবহার"), education:tr("Education","শিক্ষা"), healthcare:tr("Healthcare","স্বাস্থ্যসেবা"), civic:tr("Civic / community","নাগরিক / সামাজিক"), commerce:tr("Commerce","বাণিজ্য"), homes:tr("Homes","আবাসন"), industry:tr("Industry / utilities","শিল্প / পরিষেবা"), unknown:tr("Use unknown","ব্যবহার অজানা")})[props.use_class] || tr("Use unknown","ব্যবহার অজানা");
+      const heightMethod = ({
+        "published-project-height": tr("Published project height · OSM value differs", "প্রকল্পের প্রকাশিত উচ্চতা · OSM মান ভিন্ন"),
+        "osm-height-tag": tr("OSM height tag · community mapping", "OSM উচ্চতার ট্যাগ · কমিউনিটির মানচিত্র"),
+        "estimated-from-levels": tr("Estimate · OSM levels × 3.5 m", "অনুমান · OSM-এর তলার সংখ্যা × ৩.৫ মি."),
+        "estimated-from-building-levels": tr("Estimate · OSM levels × 3.5 m", "অনুমান · OSM-এর তলার সংখ্যা × ৩.৫ মি.")
+      })[props.height_method] || tr("Unknown height · flat", "অজানা উচ্চতা · সমতল");
       rowsHtml = `
         <div class="hud-row"><span class="hud-label">${tr("Mapped use", "নথিভুক্ত ব্যবহার")}</span><span class="hud-value">${use}</span></div>
         <div class="hud-row"><span class="hud-label">${tr("Block height", "ভবনের উচ্চতা")}</span><span class="hud-value">${Number.isFinite(props.height_m) ? props.height_m+" m" : tr("Unknown · flat footprint","অজানা · সমতল সীমারেখা")}</span></div>
-        <div class="hud-row"><span class="hud-label">${tr("Height method", "উচ্চতার পদ্ধতি")}</span><span class="hud-value">${props.height_method === "published-project-height" ? tr("Published project height; OSM value differs", "প্রকল্পের প্রকাশিত উচ্চতা; OSM মান ভিন্ন") : props.height_method === "osm-height-tag" ? tr("OSM height tag · not surveyed", "OSM উচ্চতার তথ্য · জরিপ নয়") : tr("No source height; levels are not metres", "উৎসে উচ্চতা নেই; তলার সংখ্যা মিটার নয়")}</span></div>
+        <div class="hud-row"><span class="hud-label">${tr("Height method", "উচ্চতার পদ্ধতি")}</span><span class="hud-value">${heightMethod}</span></div>
         <div class="hud-row"><span class="hud-label">${tr("Snapshot", "উপাত্ত সংগ্রহ")}</span><span class="hud-value">${(props.retrieved_at || parliamentSnapshot?.metadata.retrieved_at || "").slice(0, 10)}</span></div>
         ${Number.isFinite(levels) && levels > 0 ? `<div class="hud-row"><span class="hud-label">${tr("Reported storeys", "উৎসে নথিভুক্ত তলা")}</span><span class="hud-value">${new Intl.NumberFormat(isBn ? "bn-BD" : "en").format(levels)}</span></div>` : ""}
         <div class="hud-row"><span class="hud-label">${tr("Footprint source", "সীমারেখার উৎস")}</span><span class="hud-value">${sourceId ? `<a href="https://www.openstreetmap.org/${sourceId}" target="_blank" rel="noopener noreferrer">${sourceId}</a>` : "OpenStreetMap"} · ODbL</span></div>
@@ -1803,6 +1850,7 @@
     }
     syncBasemap();
     syncBuildingVisibility();
+    syncBuildingColours();
 
     if (GIBS_LAYERS[lensId]) {
       applyGibsOverlay(lensId, token);
@@ -2026,6 +2074,25 @@
     window.addEventListener('pageshow', () => { if (!document.hidden) { scheduleWatch(); scheduleSolar(); } });
     window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', stopMapMotion);
     $("#atlas-lens")?.addEventListener("change", e => applyLens(e.target.value));
+    const assemblyView = $("#atlas-parliament-close-view");
+    const refreshAssemblyLabels = () => {
+      if (assemblyView) assemblyView.textContent = tr("Assembly close view", "সংসদ ভবনের কাছের দৃশ্য");
+      const study = $("#atlas-parliament-view a");
+      if (study) {
+        study.textContent = tr("Architectural study ↗", "স্থাপত্যের নকশা অধ্যয়ন ↗");
+        study.href = "/parliament-reference.html?lang=" + (document.documentElement.lang === "bn" ? "bn" : "en");
+      }
+    };
+    refreshAssemblyLabels();
+    assemblyView?.addEventListener("click", () => {
+      const area = areasData.find(item => item.id === "parliament");
+      if (!area || !map || $("#atlas-view")?.value === "2d") return;
+      const evidence = assemblyView.closest("details");
+      if (evidence) { evidence.open = false; evidence.querySelector("summary")?.focus(); }
+      stopMapMotion();
+      const zoom = map.getContainer().clientWidth <= 768 ? 17.25 : 17.4;
+      flyToArea({...area, zoom, pitch:55, bearing:14}, 360);
+    });
     $("#atlas-centre-inspection")?.addEventListener("click", inspectMapCentre);
 
     $("#atlas-basemap")?.addEventListener("change", e => {
@@ -2038,6 +2105,7 @@
       const is3D = e.target.value === "3d";
       if (map) {
         syncBuildingVisibility();
+        syncBuildingColours();
         map.easeTo({
           pitch: is3D ? 50 : 0,
           bearing: is3D ? 15 : 0,
@@ -2076,6 +2144,7 @@
     });
 
     window.addEventListener("atlas:language", () => {
+      refreshAssemblyLabels();
       applyLens(currentLens);
       populateQuickJump(areasData);
       renderCityWatch();
