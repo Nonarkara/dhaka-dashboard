@@ -219,16 +219,21 @@ export async function launch() {
   return {
     session,
     async close() {
-      try {
-        socket.close();
-      } catch {
-        /* the socket is already gone */
+      // All commands have completed. A graceful WebSocket close can outlive
+      // Chrome, and inherited Chrome logs can keep the audit process open.
+      socket.terminate();
+      child.stdout.destroy();
+      child.stderr.destroy();
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise(resolve => child.once('exit', resolve));
+        child.kill('SIGTERM');
+        const forceExit = setTimeout(() => child.kill('SIGKILL'), 3000);
+        try {
+          await exited;
+        } finally {
+          clearTimeout(forceExit);
+        }
       }
-      child.kill('SIGTERM');
-      await new Promise(resolve => {
-        child.once('exit', resolve);
-        setTimeout(resolve, 3000);
-      });
       try {
         rmSync(profile, { recursive: true, force: true });
       } catch {
