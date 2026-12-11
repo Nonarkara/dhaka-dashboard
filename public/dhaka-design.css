@@ -628,6 +628,12 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .maplibregl-ctrl-attrib-inner { white-space:normal; }
 @media (max-width:580px) {
   .maplibregl-ctrl-attrib-inner { max-block-size:100px; overflow-y:auto; overscroll-behavior:contain; }
+  .atlas-watch-item { padding-block:3px; }
+  /* The Bengali AQI band can use the full width below its first line. */
+  html[lang="bn"] #atlas-watch-air { display:flow-root; }
+  html[lang="bn"] #atlas-watch-air .watch-symbol,
+  html[lang="bn"] #atlas-watch-air .watch-label { float:left; margin-inline-end:6px; }
+  html[lang="bn"] #atlas-watch-air strong { display:block; }
 }
 /* Keep every reading and the scrollable credits in reach on narrow phones. */
 @media (max-width:360px) {
@@ -639,7 +645,7 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
     inset-inline:clamp(8px,calc(56px - 2 * var(--text-body)),30px) 8px;
     bottom:calc(max(var(--map-credit-height, 36px), 36px) + 14px);
   }
-  .atlas-watch-item { min-height:26px; padding-block:3px; }
+  .atlas-watch-item { min-height:26px; }
   #atlas-watch-flood, #atlas-watch-air { grid-column:1 / -1; }
 }
 .maplibregl-ctrl-bottom-right { max-width:calc(100% - 20px); }

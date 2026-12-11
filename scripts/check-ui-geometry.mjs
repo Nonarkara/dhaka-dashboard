@@ -48,6 +48,9 @@ if(process.argv[3]) {
   for(const g of enlarged) verifyEnlarged(g);
   const stretched=structuredClone(enlarged[0]);stretched.watch.height=346;
   assert.throws(()=>verifyEnlarged(stretched),/content-sized/,'restoring stretched watch rows must fail');
+  const narrowColumn=structuredClone(enlarged.find(g=>g.width===390&&g.lang==="bn"));
+  narrowColumn.watch.height=280;
+  assert.throws(()=>verifyEnlarged(narrowColumn),/content-sized/,'restoring the narrow Bengali AQI continuation must fail');
   const threeRows=structuredClone(enlarged[0]);threeRows.header.height=154;
   assert.throws(()=>verifyEnlarged(threeRows),/two complete rows/,'restoring the three-row English header must fail');
   console.log(`✓ Doubled text: ${phones.length} enlarged case(s), two-row header, content-sized readings, separate attribution and original stretched-row/three-row falsifiers.`);

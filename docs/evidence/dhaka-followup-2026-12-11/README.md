@@ -8,6 +8,8 @@ At 320 × 568, the previous Watch occupied 131 px and the credits 104 px. The li
 
 The release gate adds 320 px English and Bengali at normal and doubled text, retires the 320 px map-area exception and checks that the former credit and Watch dimensions fail. The 390 px doubled-text Watch limit stays at 248 px. The 320 px limit is 280 px, based on the complete three-line Bengali AQI reading and modeled wind. A tested earlier two-column version reached 346 px. The narrow credit row reserves its full height before the first resize measurement. A brief generic map-layer failure uses a short visible status in the map key.
 
+The first full release gate caught a 280 px Bengali Watch at 390 px with doubled text. The category now uses the full inner width on its continuation line. Hind Siliguri retains its original line height. With the same long AQI reading, the final check measured 231 px at 390 px and 270 px at 320 px, with all readings unclipped.
+
 ## Work removed from the map
 
 The renderer and the reviewed building lookup share the same PMTiles range header and fingerprint. The reviewed layer previously added an independent HEAD request. The current path keeps the two archive ranges, preserves the mismatch check and skips unchanged campus calculations and layer updates during short pans. Ordinary elevation and street views retain their source data and layout. The building contracts cover the absence of the redundant HEAD, repeated camera frames, wrong fingerprints, failed tile recovery and 2D.
