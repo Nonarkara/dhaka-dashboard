@@ -4,8 +4,8 @@ cd "$(dirname "$0")/.."
 
 # One authorized writer per release: pushes validate only; manual CI runs have
 # workflow concurrency. Local writers also refuse an active manual CI run.
-# This repository lock protects local processes, not simultaneous other hosts.
-LOCK=.deploy-locked
+# Linked checkouts on this host share the repository lock.
+LOCK="$(git rev-parse --path-format=absolute --git-common-dir)/dhaka-deploy-locked"
 RELEASE_DIR="${DHAKA_RELEASE_DIR:-.wrangler/releases/$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 mkdir -p "$RELEASE_DIR"
 RELEASE_DIR="$(cd "$RELEASE_DIR" && pwd)"
@@ -49,6 +49,9 @@ required contracts software npm test
 # Rendered geometry runs as its own stage: the fast suite stays fast and the
 # browser gate stays mandatory for a release.
 required browser-geometry design npm run test:browser
+
+# Reject a moved main or another writer joining during browser validation.
+node "$RECEIPT_TOOL" writer-check
 
 # Record the candidate previous version, but never infer storage compatibility
 # or automatically roll back correct code because a source is quiet.

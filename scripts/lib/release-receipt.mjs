@@ -117,15 +117,31 @@ export function assertWriterIdle({env=process.env, readRuns=() => execFileSync('
     return;
   }
   let runs;
-  try { runs = JSON.parse(readRuns()); if (!Array.isArray(runs)) throw Error('invalid run response'); }
-  catch { throw Error('Cannot verify the manual CI release writer is idle. Inspect GitHub Actions/authentication before deploying.'); }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      runs = JSON.parse(readRuns());
+      if (Array.isArray(runs)) break;
+    } catch {}
+  }
+  if (!Array.isArray(runs)) throw Error('Cannot verify the manual CI release writer is idle. Inspect GitHub Actions/authentication before deploying.');
   const active = runs.find(r => r.event === 'workflow_dispatch' && ['queued','in_progress','requested','waiting','pending'].includes(r.status));
   if (active) throw Error(`Manual CI workflow ${active.databaseId} is active; wait before running a local production release.`);
 }
 
 async function cli() {
   const [operation, path, ...args] = process.argv.slice(2);
-  if (operation === 'writer-check') { assertWriterIdle(); return; }
+  if (operation === 'writer-check') {
+    const head = git('rev-parse', 'HEAD');
+    const remote = execFileSync('git', ['ls-remote', 'origin', 'refs/heads/main'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000,
+    }).trim().split(/\s+/)[0];
+    const branch = process.env.GITHUB_ACTIONS === 'true' ? process.env.GITHUB_REF_NAME : git('branch', '--show-current');
+    if (!head || branch !== 'main' || head !== remote || git('status', '--porcelain') !== '') {
+      throw Error('Production release requires a clean checkout matching origin/main.');
+    }
+    assertWriterIdle();
+    return;
+  }
   if (operation === 'init') { saveReceipt(resolve(path), createReceipt()); return; }
   if (operation === 'stage') {
     const [id, kind, required, command, ...commandArgs] = args;

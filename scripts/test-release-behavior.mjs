@@ -48,6 +48,12 @@ assertWriterIdle({env:{GITHUB_ACTIONS:'true',GITHUB_EVENT_NAME:'workflow_dispatc
 assertWriterIdle({env:{},readRuns:()=>JSON.stringify([{event:'push',status:'in_progress'}])});
 assert.throws(()=>assertWriterIdle({env:{},readRuns:()=>JSON.stringify([{event:'workflow_dispatch',status:'queued',databaseId:17}])}),/17 is active/);
 assert.throws(()=>assertWriterIdle({env:{},readRuns:()=>{throw Error('offline');}}),/Cannot verify/);
+let writerAttempts=0;
+assertWriterIdle({env:{},readRuns:()=>{
+  if (++writerAttempts === 1) throw Error('transient timeout');
+  return '[]';
+}});
+assert.equal(writerAttempts,2);
 assert.throws(()=>assertWriterIdle({env:{},readRuns:()=>JSON.stringify({runs:[]})}),/Cannot verify/);
 
 const dir=mkdtempSync(join(tmpdir(),'dhaka-release-'));
@@ -98,17 +104,40 @@ esac
   for(const name of ['verify-live-bytes','verify-gibs-live','verify-snapshots-live','verify-people-live','verify-planning-live','slop-audit']) {
     writeFileSync(join(root,'scripts',name+'.mjs'),`import{appendFileSync}from'node:fs';appendFileSync(process.env.COMMAND_LOG,'${name}\\n');if(process.env.FAIL_STAGE==='bytes'&&'${name}'==='verify-live-bytes')process.exit(3);`);
   }
+  const fixtureGit = (...args) => {
+    const run = spawnSync('git', args, {cwd:root, encoding:'utf8'});
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout.trim();
+  };
+  fixtureGit('init', '-b', 'main');
+  fixtureGit('config', 'user.email', 'fixture@example.invalid');
+  fixtureGit('config', 'user.name', 'Release fixture');
+  fixtureGit('add', '.');
+  fixtureGit('commit', '-m', 'Release fixture');
+  const origin = join(dir, 'origin.git');
+  fixtureGit('init', '--bare', origin);
+  fixtureGit('remote', 'add', 'origin', origin);
+  fixtureGit('push', 'origin', 'main');
   function release(fail) {
+    rmSync(join(root, 'src/build-id.ts'), {force:true});
     const output=join(dir,fail||'success'),commandLog=join(dir,(fail||'success')+'.commands');
     const result=spawnSync('bash',['scripts/deploy-live.sh'],{cwd:root,encoding:'utf8',timeout:60000,
       env:{...process.env,GITHUB_ACTIONS:'false',FAIL_STAGE:fail,COMMAND_LOG:commandLog,DHAKA_RELEASE_DIR:output,PATH:join(root,'bin')+':'+process.env.PATH}});
     assert.equal(result.error,undefined,`${result.error?.message}\n${result.stdout}\n${result.stderr}`);
     return {result,receipt:JSON.parse(readFileSync(join(output,'receipt.json'),'utf8')),commands:existsSync(commandLog)?readFileSync(commandLog,'utf8'):''};
   }
-  mkdirSync(join(root,'.deploy-locked'));
+  mkdirSync(join(root,'.git','dhaka-deploy-locked'));
   const locked=release('lock');assert.notEqual(locked.result.status,0);assert.equal(locked.receipt.outcome,'not-deployed');
-  assert.equal(locked.commands,'');assert.ok(existsSync(join(root,'.deploy-locked')),'a rejected writer cannot remove another writer lock');
-  rmSync(join(root,'.deploy-locked'),{recursive:true});
+  assert.equal(locked.commands,'');assert.ok(existsSync(join(root,'.git','dhaka-deploy-locked')),'a rejected writer cannot remove another writer lock');
+  rmSync(join(root,'.git','dhaka-deploy-locked'),{recursive:true});
+  fixtureGit('commit', '--allow-empty', '-m', 'Unpushed change');
+  const stale=release('stale');assert.notEqual(stale.result.status,0);
+  assert.equal(stale.commands,'', 'stale main cannot reach any deploy stage');
+  fixtureGit('push', 'origin', 'main');
+  fixtureGit('switch', '-c', 'other');
+  const wrongBranch=release('branch');assert.notEqual(wrongBranch.result.status,0);
+  assert.equal(wrongBranch.commands,'');
+  fixtureGit('switch', 'main');
   const refused=release('preflight');assert.notEqual(refused.result.status,0);
   assert.equal(refused.receipt.deployment,'not-attempted');assert.doesNotMatch(refused.commands,/npx wrangler/);
   const partial=release('satellite');assert.notEqual(partial.result.status,0);

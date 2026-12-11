@@ -47,6 +47,10 @@ const refuse = (reasonCode, detail) => {
   process.exit(1);
 };
 
+if (PUSH && git('branch', '--show-current') !== 'main') {
+  refuse('wrong-release-branch', 'switch to main before recording a release for origin/main');
+}
+
 const buildId = (readFileSync('src/build-id.ts', 'utf8').match(/BUILD_ID = "([^"]+)"/) || [])[1];
 if (!buildId) refuse('build-id-unreadable', 'src/build-id.ts does not name a build');
 
@@ -133,7 +137,10 @@ try {
 }
 
 if (PUSH) {
-  git('push', 'origin', 'main');
+  git('push', 'origin', 'HEAD:refs/heads/main');
+  if (git('ls-remote', 'origin', 'refs/heads/main').split(/\s+/)[0] !== git('rev-parse', 'HEAD')) {
+    refuse('remote-stamp-unverified', 'origin/main does not match the local release stamp');
+  }
   console.log('✓ Pushed origin/main');
 }
 console.log(accepted

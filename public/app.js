@@ -450,6 +450,12 @@
         const credit=document.querySelector('.maplibregl-ctrl-attrib');
         const wrap=document.querySelector('.atlas-map-wrap');
         if (credit && wrap) {
+          const creditText = credit.querySelector('.maplibregl-ctrl-attrib-inner');
+          if (creditText) {
+            creditText.tabIndex = 0;
+            creditText.setAttribute('role', 'region');
+            creditText.setAttribute('aria-label', tr('Map sources', 'মানচিত্রের উৎস'));
+          }
           const watch=document.querySelector('#atlas-watch');
           const reserve=()=>{
             wrap.style.setProperty('--map-credit-height',`${Math.ceil(credit.getBoundingClientRect().height)}px`);
@@ -723,6 +729,12 @@
       const visibility = visible ? "visible" : "none";
       if (map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== visibility) map.setLayoutProperty(id, "visibility", visibility);
     }
+    if (map.getLayer("parliament-buildings")) {
+      const filter = currentLens === "walk" ? ["==", ["get", "height_method"], "osm-height-tag"] : null;
+      if (Boolean(map.getFilter("parliament-buildings")) !== Boolean(filter)) {
+        map.setFilter("parliament-buildings", filter);
+      }
+    }
     const closeView = $("#atlas-parliament-view");
     if (closeView) closeView.hidden = !is3D || !nearParl || !["city", "heritage"].includes(currentLens);
     const desc = $("#atlas-lens-description");
@@ -733,11 +745,10 @@
         : tr(story.desc, story.desc_bn);
       // The note states what the 3D view is actually standing on. The street
       // lens already says it in its own story, so it is not repeated there.
-      const note = !is3D ? "" : useSnapshot
+      const note = !is3D || currentLens === "walk" ? "" : useSnapshot
         ? tr("3D: explicit OSM heights; some estimated from levels; unknown heights stay flat.", "৩ডি: স্পষ্ট OSM উচ্চতা; কিছু স্তর থেকে অনুমানিত; অজানা উচ্চতা সমতল।")
-        : currentLens === "walk" ? ""
-        : tr("3D: published/source-tag heights; some estimated from levels; unknown heights stay flat. Partial skyline coverage, not a survey.",
-             "৩ডি: প্রকাশিত/উৎসে নথিভুক্ত উচ্চতা; কিছু স্তর থেকে অনুমানিত; অজানা উচ্চতা সমতল। আংশিক ভবন-তথ্য, জরিপ নয়।");
+        : tr("3D: published and tagged heights with estimates from floors and satellite data. See Height sources for the method. Unknown heights stay flat.",
+             "৩ডি: প্রকাশিত ও নথিভুক্ত উচ্চতার সঙ্গে তলা ও উপগ্রহভিত্তিক অনুমান। পদ্ধতি জানতে উচ্চতার উৎস দেখুন। অজানা উচ্চতা সমতল থাকে।");
       const text = base + (note ? " " + note : "");
       if (desc.textContent !== text) desc.textContent = text;
     }
@@ -769,14 +780,17 @@
     if (!map.getLayer("dhaka-pmtiles-buildings")) return;
     const matches = !cityHeightFault && map.getZoom() >= REVIEWED_MIN_ZOOM
       ? ARCHIVE_V1_MATCHES.filter(([id]) => readyReviewedIds.has(id)) : [];
-    const next = matches.map(([id]) => id).join(",");
+    const strict = currentLens === "walk";
+    const next = JSON.stringify([strict, ...matches.map(([id]) => id)]);
     if (archiveReplacements === next) return;
     archiveReplacements = next;
     const tuples = matches.map(([, name, height]) => ["all",
       ["==", ["get", "name"], name], ["==", ["get", "h"], height], ["==", ["get", "b"], 0],
       ["==", ["get", "src"], "osm"], ["==", ["get", "hs"], "measured"], ["==", ["get", "cls"], "commercial"]]);
-    map.setFilter("dhaka-pmtiles-buildings", tuples.length
-      ? ["all", ARCHIVE_SOLIDS, ["!", ["any", ...tuples]]] : ARCHIVE_SOLIDS);
+    const filters = [ARCHIVE_SOLIDS];
+    if (strict) filters.push(["==", ["get", "hs"], "measured"]);
+    if (tuples.length) filters.push(["!", ["any", ...tuples]]);
+    map.setFilter("dhaka-pmtiles-buildings", filters.length === 1 ? ARCHIVE_SOLIDS : ["all", ...filters]);
   }
 
   function syncBuildingColours() {
@@ -1850,6 +1864,7 @@
     }
     syncBasemap();
     syncBuildingVisibility();
+    syncArchiveReplacements();
     syncBuildingColours();
 
     if (GIBS_LAYERS[lensId]) {

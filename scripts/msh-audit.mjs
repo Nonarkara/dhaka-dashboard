@@ -28,6 +28,7 @@ const OUT = argOf('--out', '');
 // chrome, and it needs its own measurement rather than the city lens's.
 const LENS = argOf('--lens', 'city');
 const SHOTS = !args.includes('--no-screenshots');
+const REQUIRE_PINNACLE = args.includes('--require-pinnacle');
 // Enlarged text mode: injects html { font-size: 200% } to simulate
 // browser text-scale at 200%. Only runs 390x844 en/bn per the evidence.
 const ENLARGED = args.includes('--enlarged');
@@ -184,6 +185,10 @@ const TILES = `(() => {
       // shows have arrived". Tiles alone are not enough: MapLibre reports
       // them loaded before it has asked for the next zoom's tiles.
       idle: !!window.AtlasMap?.idle,
+      pinnacle: m.queryRenderedFeatures({layers: [
+        'city-height-buildings', 'dhaka-pmtiles-buildings',
+      ].filter(id => m.getLayer(id))}).filter(f => f.properties.name === 'Shanta Pinnacle')
+        .map(f => ({layer: f.layer.id, height: f.properties.height_m ?? f.properties.h})),
       zoom: +m.getZoom().toFixed(2),
       pitch: +m.getPitch().toFixed(1),
       walkCounts: counts ? counts.textContent.trim() : null,
@@ -232,6 +237,26 @@ async function main() {
   });
 
   try {
+    const requests = new Map();
+    const resourceIssues = [];
+    const safeUrl = value => {
+      const url = new URL(value);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin + url.pathname : url.protocol;
+    };
+    await session.send('Network.enable');
+    session.on('Network.requestWillBeSent', e => requests.set(e.requestId, safeUrl(e.request.url)));
+    session.on('Network.responseReceived', e => {
+      requests.delete(e.requestId);
+      if (e.response.status >= 400 && resourceIssues.length < 40) {
+        resourceIssues.push({url: safeUrl(e.response.url), status: e.response.status});
+      }
+    });
+    session.on('Network.loadingFailed', e => {
+      const url = requests.get(e.requestId);
+      requests.delete(e.requestId);
+      if (url && !e.canceled && resourceIssues.length < 40) resourceIssues.push({url, error: e.errorText});
+    });
+
     // In enlarged mode we only audit phone (390x844) with 200% text scale.
     const viewports = ENLARGED ? ENLARGED_VIEWPORTS : VIEWPORTS;
     const languages = ENLARGED ? ENLARGED_LANGUAGES : LANGUAGES;
@@ -247,6 +272,8 @@ async function main() {
         const url = `${BASE}/?lang=${lang}`;
         // The load listener is registered before the navigation, or the event
         // can arrive before anyone is listening and the audit waits forever.
+        requests.clear();
+        resourceIssues.length = 0;
         const loaded = session.once('Page.loadEventFired', 45000);
         await session.send('Page.navigate', { url });
         await loaded.catch(() => {});
@@ -316,7 +343,10 @@ async function main() {
             // of the product, but not the surface a reader waits to see.
             const countReady = LENS !== 'walk'
               || !/Reading the street|পড়া হচ্ছে/.test(settle?.walkCounts || '');
-            if (settle?.tilesLoaded && settle?.idle && cameraReady && countReady) {
+            const towerReady = !REQUIRE_PINNACLE || (
+              settle?.pinnacle?.length > 0 && settle.pinnacle.every(f => f.height === 152.3)
+            );
+            if (settle?.tilesLoaded && settle?.idle && cameraReady && countReady && towerReady) {
               settled = true;
               break;
             }
@@ -333,6 +363,8 @@ async function main() {
         row.tilesLoaded = !!settle?.tilesLoaded;
         row.settled = settled;
         row.settle = settle;
+        row.resourceIssues = [...resourceIssues];
+        row.pendingResources = [...new Set(requests.values())].slice(0, 30);
         row.consoleErrors = await session.evaluate(CONSOLE_ERRORS);
         rows.push(row);
 

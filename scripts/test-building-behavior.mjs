@@ -38,6 +38,7 @@ function app({offline=false,search='',rainfall=null,inside=true,fetchOverride=nu
     getLayer(id){return this.layers.get(id);}
     getLayoutProperty(id,key){return this.getLayer(id)?.layout?.[key];}
     setLayoutProperty(id,key,value){const l=this.getLayer(id);l.layout??={};l.layout[key]=value;}
+    getFilter(id){return this.getLayer(id)?.filter;}
     setFilter(id,value){this.getLayer(id).filter=value;}
     setPaintProperty(id,key,value){const l=this.getLayer(id);l.paint??={};l.paint[key]=value;}
     getPaintProperty(id,key){return this.getLayer(id)?.paint?.[key];}
@@ -303,6 +304,14 @@ loaded({sourceId:'city-heights',isSourceLoaded:true});
 assert.equal(archiveVisible(),false,'only the verified match is retired');
 assert.equal(archiveVisible({...legacy,name:'Pinnacle Inn'}),true);
 assert.equal(archiveVisible({...legacy,src:'ms'}),true);
+const modeled = {...legacy, name:'Other footprint', hs:'google'};
+assert.equal(archiveVisible(modeled),true,'city overview keeps attributed modeled massing');
+archiveScene.api.applyLens('walk');
+assert.equal(archiveVisible(modeled),false,'low-angle view excludes modeled archive heights');
+assert.equal(archiveVisible({...modeled,hs:'floors'}),false,'low-angle view excludes floor conversions');
+assert.equal(archiveVisible({...modeled,hs:'measured'}),true,'low-angle view preserves explicit archive heights');
+archiveScene.api.applyLens('city');
+assert.equal(archiveVisible(modeled),true,'returning to city restores modeled context');
 archiveWorld.zoom=13;
 archiveWorld.events.get('zoom')();
 assert.equal(archiveVisible(),true,'archive sticks below local minzoom');

@@ -626,6 +626,9 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .forecast-player summary { min-height:32px; padding-block:6px; box-sizing:border-box; cursor:pointer; }
 .maplibregl-ctrl-attrib { max-width:calc(100vw - 20px); overflow-wrap:anywhere; }
 .maplibregl-ctrl-attrib-inner { white-space:normal; }
+@media (max-width:580px) {
+  .maplibregl-ctrl-attrib-inner { max-block-size:100px; overflow-y:auto; overscroll-behavior:contain; }
+}
 .maplibregl-ctrl-bottom-right { max-width:calc(100% - 20px); }
 
 /* Exploration is an edge instrument; detailed tools open only on request. */
