@@ -26,7 +26,7 @@ const FILES = [
   'data/people-grid.json', 'data/facilities.geojson', 'dashboard.js', 'style.css',
   'dhaka-design.css', 'translations.js', 'dhaka-rivers.geojson', 'dhaka-economy.geojson',
   'dhaka-areas.json', 'data/parliament-buildings.geojson', 'data/city-height-buildings.geojson',
-  'data/skyline-coverage.json',
+  'data/skyline-coverage.json', 'data/building-matches-v1.json',
   ...['BarlowSemiCondensed', 'HindSiliguri'].flatMap(f =>
     ['Regular', 'Medium', 'SemiBold'].map(w => `fonts/${f}-${w}.woff2`)),
 ];

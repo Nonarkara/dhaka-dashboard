@@ -13,6 +13,9 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from shapely.geometry import mapping, shape
+from shapely.ops import unary_union
+
 ROOT = Path(__file__).resolve().parent.parent
 paths = [Path(p) for p in sys.argv[1:]] or sorted((ROOT / 'scripts/fixtures/city-heights').glob('*.osm'))
 if not paths:
@@ -152,6 +155,11 @@ def build_feature(kind, element, t, geometry):
             'completion_source_url': 'https://shantaholdings.com/projects/pinnacle',
             'source_address': '190, Bir Uttam Mir Shawkat Sarak, Tejgaon',
         })
+    if ident == 'way/686702285':
+        props.update({
+            'floors': 37,
+            'floors_source_url': 'https://www.primefincap.com/website/pdf/ApprovedProspectus/Prospectus_of_Islami_Commercial_Insurance_Co_Ltd_22_10_2022.pdf#page=111',
+        })
     features.append({'type': 'Feature', 'id': ident, 'properties': props, 'geometry': geometry})
 
 for (kind, ident), e in sorted(objects.items(), key=lambda item: (item[0][0], int(item[0][1]))):
@@ -176,7 +184,17 @@ for (kind, ident), e in sorted(objects.items(), key=lambda item: (item[0][0], in
             if len(parents) != 1:
                 raise ValueError('unassigned-or-ambiguous-courtyard')
             parents[0].append(ring)
-        build_feature(kind, e, t, {'type': 'MultiPolygon', 'coordinates': polygons})
+        geometry = shape({'type': 'MultiPolygon', 'coordinates': polygons})
+        if not geometry.is_valid:
+            if any(not part.is_valid for part in geometry.geoms):
+                raise ValueError('invalid-relation-member')
+            # Adjacent members can share a seam. A union removes that seam
+            # without changing the footprint area or repairing guessed vertices.
+            joined = unary_union(geometry.geoms)
+            if not joined.is_valid or not math.isclose(joined.area, geometry.area, rel_tol=1e-9):
+                raise ValueError('overlapping-or-invalid-relation-members')
+            geometry = joined
+        build_feature(kind, e, t, mapping(geometry))
         consumed.update(m['ref'] for m in members)
     except ValueError as error:
         omissions.append({'osm_id': kind + '/' + ident, 'reason': str(error)})

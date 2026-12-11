@@ -78,6 +78,8 @@ function app({offline=false,search='',rainfall=null,inside=true,fetchOverride=nu
       requests.push(url);
       if(fetchOverride){const overridden=fetchOverride(url,options);if(overridden!==undefined)return await overridden;}
       if(offline)throw new Error('offline');
+      if (url === '/dhaka-buildings.pmtiles') return {ok:true,headers:{get:()=>'"1f843ad7746473665e9c290e746137ac"'}};
+      if (url === '/data/building-matches-v1.json') return {ok:true,json:async()=>JSON.parse(read('public/data/building-matches-v1.json'))};
       const blank=isBlank(url);
       return {ok:true,status:200,headers:{get:()=>blank?'1611':'59778'},
         blob:async()=>({size:blank?1611:59778,blank}),
@@ -85,7 +87,7 @@ function app({offline=false,search='',rainfall=null,inside=true,fetchOverride=nu
     },
   };
   let source=read('public/app.js');
-  source=source.slice(0,source.indexOf('  // Safe boot:'))+'window.test={initMap,applyLens,syncBuildingVisibility,loadDataLayers,loadParliamentBuildings,loadCityHeights,flyToArea,buildingPaint,showInspectionHUD,loadLensEvidence,pauseRadar,wireUIEvents,performSearch,scheduleWatch,pauseBackground,scheduleSolar};})();';
+  source=source.slice(0,source.indexOf('  // Safe boot:'))+'window.test={initMap,applyLens,syncBuildingVisibility,loadDataLayers,loadParliamentBuildings,loadCityHeights,flyToArea,buildingPaint,showInspectionHUD,inspectBuildingAt,loadLensEvidence,pauseRadar,wireUIEvents,performSearch,scheduleWatch,pauseBackground,scheduleSolar};})();';
   vm.runInNewContext(source,context);
   window.test.initMap();
   return {api:window.test,map,elements,maplibre:window.maplibregl,ticks,timeouts,events,window,requests,document:context.document};
@@ -160,6 +162,9 @@ function evaluate(e,props) {
   if(!Array.isArray(e))return e;
   const [op,...args]=e;
   if(op==='get')return props[args[0]];
+  if(op==='id')return props.id;
+  if(op==='literal')return args[0];
+  if(op==='in')return evaluate(args[1],props).includes(evaluate(args[0],props));
   if(op==='all')return args.every(x=>evaluate(x,props));
   if(op==='any')return args.some(x=>evaluate(x,props));
   if(op==='!')return !evaluate(args[0],props);
@@ -292,7 +297,7 @@ const archiveScene=app({inside:false});
 const archiveWorld=archiveScene.map;
 const archiveSolid=['>', ['to-number', ['get','h'],0],0];
 archiveWorld.addLayer({id:'dhaka-pmtiles-buildings',filter:archiveSolid});
-const legacy={name:'Shanta Pinnacle',h:120,b:0,hs:'measured',src:'osm',cls:'commercial',zoom:16};
+const legacy={id:109644553,name:'Shanta Pinnacle',h:120,b:0,hs:'measured',src:'osm',cls:'commercial',zoom:16};
 const archiveVisible=(properties=legacy)=>evaluate(archiveWorld.getLayer('dhaka-pmtiles-buildings').filter,properties);
 await archiveScene.api.loadCityHeights();
 assert.equal(archiveVisible(),true,'archive fills the initial tile gap');
@@ -302,9 +307,21 @@ assert.equal(archiveVisible(),true,'metadata alone cannot suppress an archive fe
 archiveWorld.ready=true;
 loaded({sourceId:'city-heights',isSourceLoaded:true});
 assert.equal(archiveVisible(),false,'only the verified match is retired');
-assert.equal(archiveVisible({...legacy,name:'Pinnacle Inn'}),true);
-assert.equal(archiveVisible({...legacy,src:'ms'}),true);
-const modeled = {...legacy, name:'Other footprint', hs:'google'};
+assert.equal(archiveVisible({...legacy,id:111,name:'Pinnacle Inn'}),true);
+assert.equal(archiveVisible({...legacy,id:222,src:'ms'}),true);
+const reviewedTower=archiveWorld.getSource('city-heights').data.features.find(f=>f.properties.name==='Shanta Pinnacle');
+const archiveHit={layer:{id:'dhaka-pmtiles-buildings'},id:legacy.id,properties:legacy};
+const reviewedHit={layer:{id:'city-height-buildings'},properties:reviewedTower.properties};
+archiveWorld.queryRenderedFeatures=()=>[archiveHit,reviewedHit];
+assert.equal(archiveScene.api.inspectBuildingAt({},{}),true);
+assert.match(archiveScene.elements.get('atlas-observation-hud').innerHTML,/152.3 m/,
+  'inspection prefers a verified replacement during the one-frame tile handoff');
+archiveWorld.queryRenderedFeatures=()=>[{...archiveHit,id:111,properties:{...legacy,h:42}},reviewedHit];
+archiveScene.api.inspectBuildingAt({},{});
+assert.match(archiveScene.elements.get('atlas-observation-hud').innerHTML,/42 m/,
+  'an unrelated closer block keeps its normal hit order');
+
+const modeled = {...legacy, id:333, name:'Other footprint', hs:'google'};
 assert.equal(archiveVisible(modeled),true,'city overview keeps attributed modeled massing');
 archiveScene.api.applyLens('walk');
 assert.equal(archiveVisible(modeled),false,'low-angle view excludes modeled archive heights');
@@ -324,6 +341,12 @@ assert.equal(archiveWorld.getPaintProperty('city-height-buildings','fill-extrusi
 loaded({sourceId:'city-heights',isSourceLoaded:true});
 assert.equal(archiveVisible(),false,'successful tile load reactivates the verified footprint');
 assert.equal(archiveWorld.getPaintProperty('city-height-buildings','fill-extrusion-opacity'),1);
+const changedArchive = app({inside:false, fetchOverride:url=>url === '/dhaka-buildings.pmtiles' ?
+  {ok:true,headers:{get:()=>'"different-etag"'}} : undefined});
+changedArchive.map.addLayer({id:'dhaka-pmtiles-buildings',filter:archiveSolid});
+await changedArchive.api.loadCityHeights();
+assert.equal(changedArchive.map.getLayer('city-height-buildings'),undefined,'a new archive fingerprint cannot reuse V1 generated feature IDs');
+assert.equal(evaluate(changedArchive.map.getLayer('dhaka-pmtiles-buildings').filter,legacy),true,'the unrecognized archive stays visible');
 console.log('✓ Reviewed tower precedence: pending, unrelated tuple, lower zoom, source failure and recovery.');
 
 // Startup is independent of basemap load and unrelated registry latency.
