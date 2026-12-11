@@ -379,10 +379,7 @@ if (OUT) {
 // printed on every run and does not block; anything not listed here does.
 // Never add an entry to make a release pass — add it when the finding is
 // reported to the owner, with the date and the trade-off it is waiting on.
-const RECORDED = [
-  { match: /^320 (en|bn) (default|city): map \d+% of first screen/, since: '2026-12-07',
-    why: 'at 320×568 the expanded MapLibre credit (124 px, six lines) and the four-row watch strip (131 px) leave the map ~41%; meeting 60% needs the owner to choose between credits collapsed behind ⓘ on load and a two-column strip' },
-];
+const RECORDED = [];
 
 // S0 auto-blockers the runtime lane can prove (field guide §12): sideways
 // scroll, a project control covered or unreachable, a frame that never loaded.

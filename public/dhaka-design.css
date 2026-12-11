@@ -629,6 +629,19 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 @media (max-width:580px) {
   .maplibregl-ctrl-attrib-inner { max-block-size:100px; overflow-y:auto; overscroll-behavior:contain; }
 }
+/* Keep every reading and the scrollable credits in reach on narrow phones. */
+@media (max-width:360px) {
+  .atlas-lens-choice { flex-basis:8ch; min-width:0; }
+  .maplibregl-ctrl-attrib-inner { max-block-size:32px; }
+  .atlas-watch-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(10.5 * var(--text-body))),1fr)); }
+  .atlas-watch {
+    /* Align with the credits at normal text size and use the full row as text grows. */
+    inset-inline:clamp(8px,calc(56px - 2 * var(--text-body)),30px) 8px;
+    bottom:calc(max(var(--map-credit-height, 36px), 36px) + 14px);
+  }
+  .atlas-watch-item { min-height:26px; padding-block:3px; }
+  #atlas-watch-flood, #atlas-watch-air { grid-column:1 / -1; }
+}
 .maplibregl-ctrl-bottom-right { max-width:calc(100% - 20px); }
 
 /* Exploration is an edge instrument; detailed tools open only on request. */
@@ -651,6 +664,9 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 
 /* Source failures share the scrollable map instrument; they cannot cover its controls. */
 .atlas-map-key .atlas-layer-status { position:static; margin:4px 8px; padding:4px 0; max-width:100%; border:0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+@media (max-width:360px) {
+  .atlas-map-key .atlas-layer-status { margin:0 6px; padding:2px 0; font-size:var(--text-micro); }
+}
 
 #atlas-centre-inspection {
   min-height:32px;

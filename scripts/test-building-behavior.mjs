@@ -24,7 +24,7 @@ for(const f of detail.features) {
     assert.ok(ring.every(p=>p.length===2 && p.every(Number.isFinite)));
   }
 }
-function app({offline=false,search='',rainfall=null,inside=true,fetchOverride=null}={}) {
+function app({archiveEtag,offline=false,search='',rainfall=null,inside=true,fetchOverride=null}={}) {
   const elements=new Map(['atlas-view','atlas-basemap','atlas-centre-inspection','atlas-centre-inspection-status','atlas-lens-title','atlas-lens-description','atlas-layer-status','atlas-observation-hud','radar-play','radar-output'].map(id=>[id,{value:'3d',textContent:'',hidden:true,classList:{remove(){}},addEventListener(type,handler){this[type]=handler;}}]));
   elements.get('atlas-layer-status').querySelector=s=>elements.get(s==='#radar-play'?'radar-play':'radar-output');
   const ticks=new Map(), timeouts=new Map(), events={},requests=[];let tickId=0;
@@ -55,6 +55,15 @@ function app({offline=false,search='',rainfall=null,inside=true,fetchOverride=nu
     flyTo(options){this.camera=options;}
   }
   const window={maplibregl:{Map:MapStub,NavigationControl:class{}},location:{search},addEventListener:(event,fn)=>events[event]=fn};
+  if (archiveEtag !== undefined) {
+    window.location.origin = 'https://atlas.example';
+    window.maplibregl.addProtocol = () => {};
+    window.pmtiles = {
+      PMTiles:class { async getHeader(){return {etag:archiveEtag};} },
+      Protocol:class { get(){} add(){} },
+    };
+  }
+
   // GIBS serves a blank placeholder tile for a date whose observation has not
   // been ingested: HTTP 200, non-empty, opaque, one uniform colour. The stub
   // below reproduces that so the client is forced to decode the tile rather
@@ -78,7 +87,6 @@ function app({offline=false,search='',rainfall=null,inside=true,fetchOverride=nu
       requests.push(url);
       if(fetchOverride){const overridden=fetchOverride(url,options);if(overridden!==undefined)return await overridden;}
       if(offline)throw new Error('offline');
-      if (url === '/dhaka-buildings.pmtiles') return {ok:true,headers:{get:()=>'"1f843ad7746473665e9c290e746137ac"'}};
       if (url === '/data/building-matches-v1.json') return {ok:true,json:async()=>JSON.parse(read('public/data/building-matches-v1.json'))};
       const blank=isBlank(url);
       return {ok:true,status:200,headers:{get:()=>blank?'1611':'59778'},
@@ -293,13 +301,14 @@ console.log('✓ Skyline: source-backed tower geometry, height conflicts, visibl
 
 // The archive stays visible until the verified replacement's source tiles
 // contain the actual footprint, and returns after a tile-source error.
-const archiveScene=app({inside:false});
+const archiveScene=app({inside:false,archiveEtag:'"1f843ad7746473665e9c290e746137ac"'});
 const archiveWorld=archiveScene.map;
 const archiveSolid=['>', ['to-number', ['get','h'],0],0];
 archiveWorld.addLayer({id:'dhaka-pmtiles-buildings',filter:archiveSolid});
 const legacy={id:109644553,name:'Shanta Pinnacle',h:120,b:0,hs:'measured',src:'osm',cls:'commercial',zoom:16};
 const archiveVisible=(properties=legacy)=>evaluate(archiveWorld.getLayer('dhaka-pmtiles-buildings').filter,properties);
 await archiveScene.api.loadCityHeights();
+assert.ok(!archiveScene.requests.includes('/dhaka-buildings.pmtiles'),'the lookup must reuse the renderer’s verified range header');
 assert.equal(archiveVisible(),true,'archive fills the initial tile gap');
 const loaded=archiveWorld.events.get('sourcedata');
 loaded({sourceId:'city-heights',isSourceLoaded:true});
@@ -320,6 +329,13 @@ archiveWorld.queryRenderedFeatures=()=>[{...archiveHit,id:111,properties:{...leg
 archiveScene.api.inspectBuildingAt({},{});
 assert.match(archiveScene.elements.get('atlas-observation-hud').innerHTML,/42 m/,
   'an unrelated closer block keeps its normal hit order');
+archiveScene.api.syncBuildingVisibility();
+const originalLayer = archiveWorld.getLayer;
+let layerReads = 0;
+archiveWorld.getLayer = function(id) { layerReads++; return originalLayer.call(this,id); };
+for (let frame = 0; frame < 12; frame++) archiveWorld.events.get('move')();
+assert.equal(layerReads, 0, 'camera frames away from the campus boundary skip repeated style and DOM work');
+archiveWorld.getLayer = originalLayer;
 
 const modeled = {...legacy, id:333, name:'Other footprint', hs:'google'};
 assert.equal(archiveVisible(modeled),true,'city overview keeps attributed modeled massing');
@@ -341,8 +357,7 @@ assert.equal(archiveWorld.getPaintProperty('city-height-buildings','fill-extrusi
 loaded({sourceId:'city-heights',isSourceLoaded:true});
 assert.equal(archiveVisible(),false,'successful tile load reactivates the verified footprint');
 assert.equal(archiveWorld.getPaintProperty('city-height-buildings','fill-extrusion-opacity'),1);
-const changedArchive = app({inside:false, fetchOverride:url=>url === '/dhaka-buildings.pmtiles' ?
-  {ok:true,headers:{get:()=>'"different-etag"'}} : undefined});
+const changedArchive = app({inside:false,archiveEtag:'"different-etag"'});
 changedArchive.map.addLayer({id:'dhaka-pmtiles-buildings',filter:archiveSolid});
 await changedArchive.api.loadCityHeights();
 assert.equal(changedArchive.map.getLayer('city-height-buildings'),undefined,'a new archive fingerprint cannot reuse V1 generated feature IDs');

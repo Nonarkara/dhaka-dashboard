@@ -160,6 +160,7 @@ const mode=process.env.VERIFIER_FIXTURE;
 const quiet=(layer,reason='no-observation-in-window')=>{for(const place of body.districts){const m=place.measurements.find(m=>m.layerId===layer);Object.assign(m,{status:'unavailable',value:null,min:null,max:null,mean:null,samples:0,coverage:0,reasonCode:reason});}};
 if(['partial','two-quiet','source-fault'].includes(mode))quiet('MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth',mode==='source-fault'?'colormap-unit-mismatch':'no-observation-in-window');
 if(mode==='two-quiet')quiet('MODIS_Terra_Land_Surface_Temp_Day_TES');
+if(mode==='false-retirement')quiet('MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth','mission-observations-ended');
 if(mode==='low-coverage'){let count=0;for(const p of body.districts)for(const m of p.measurements)if(count++<49)Object.assign(m,{status:'unavailable',value:null,min:null,max:null,mean:null,samples:0,coverage:0,reasonCode:'cloud-or-no-observation'});}
 if(mode==='missing')for(const p of body.districts)p.measurements.pop();
 if(mode==='unit')body.districts[0].measurements[0].unit='invented-unit';
@@ -168,7 +169,7 @@ globalThis.fetch=async()=>{if(mode==='transport')throw Error('fixture transport 
 `);
   for(const [mode,status,exit] of [
     ['healthy','ok',0],['partial','degraded',0],['two-quiet','degraded',1],['low-coverage','degraded',1],
-    ['missing','failed',1],['unit','failed',1],['source-fault','failed',1],['transport','failed',1],
+    ['missing','failed',1],['unit','failed',1],['source-fault','failed',1],['false-retirement','failed',1],['transport','failed',1],
   ]) {
     const gatePath=join(dir,mode+'-gate.json');
     const result=spawnSync(process.execPath,['--import','./scripts/lib/ts-resolver.mjs','--import',preload,'scripts/verify-satellite-live.mjs'],{

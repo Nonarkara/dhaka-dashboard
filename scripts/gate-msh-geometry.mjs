@@ -18,7 +18,7 @@ function freePort() {
 }
 const WRANGLER_START_MS = 60000;
 const AUDIT_TIMEOUT_MS = 360000;
-const RELEASE_VIEWPORTS = '390x844,1024x768,1440x900';
+const RELEASE_VIEWPORTS = '320x568,390x844,1024x768,1440x900';
 const archives = [
   ['dhaka-buildings', '1f843ad7746473665e9c290e746137ac'],
   ['dhaka-waterways', '74219cbf4b6d8ea7770bb3bb0da94dfe'],
@@ -125,7 +125,7 @@ async function main() {
     await run('scripts/msh-audit.mjs', [...audit, '--out', normalDir]);
     await run('scripts/msh-audit.mjs', [...audit, '--out', enlargedDir, '--enlarged']);
     await run('scripts/check-ui-geometry.mjs', [
-      join(normalDir, 'geometry.json'), join(enlargedDir, 'geometry.json'),
+      join(normalDir, 'geometry.json'), join(enlargedDir, 'geometry.json'), '--include-narrow',
     ]);
 
     console.log('[gate] ✓ All MSH geometry contracts passed');

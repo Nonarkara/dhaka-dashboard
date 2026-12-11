@@ -55,7 +55,8 @@ const VIEWPORTS = CI_PHONE_ONLY
 // CI_PHONE_ONLY also limits languages to EN only to fit the timeout
 const LANGUAGES = CI_PHONE_ONLY ? ['en'] : ['en', 'bn'];
 // Enlarged mode only audits phone (390x844) — in CI just EN, locally EN+BN
-const ENLARGED_VIEWPORTS = [{ width: 390, height: 844 }];
+const ENLARGED_VIEWPORTS = VIEWPORTS.filter(v => v.width === 320 || v.width === 390);
+if (ENLARGED && !ENLARGED_VIEWPORTS.length) throw Error("Enlarged-text evidence needs a phone viewport.");
 const ENLARGED_LANGUAGES = CI_PHONE_ONLY ? ['en'] : ['en', 'bn'];
 
 // The measurement runs inside the page. It reports what the reader sees:
@@ -273,7 +274,7 @@ async function main() {
       const observedAt = '2026-12-07T07:00:00Z';
       const witness = Buffer.from(JSON.stringify({
         status:'partial', timestamp:observedAt, indicators:{
-          airQuality:{status:'danger', provenance:'modeled', us_aqi:175, category:'Unhealthy', source:'Audit fixture', observedAt},
+          airQuality:{status:'warning', provenance:'modeled', us_aqi:138, category:'Unhealthy for Sensitive Groups', source:'Audit fixture', observedAt},
           weather:{status:'ok', provenance:'modeled', wind_speed_10m:12.4, wind_direction_10m:195, source:'Audit fixture', observedAt},
         },
       })).toString('base64');
@@ -283,29 +284,33 @@ async function main() {
       });
     }
 
-    // In enlarged mode we only audit phone (390x844) with 200% text scale.
     const viewports = ENLARGED ? ENLARGED_VIEWPORTS : VIEWPORTS;
     const languages = ENLARGED ? ENLARGED_LANGUAGES : LANGUAGES;
-    for (const viewport of viewports) {
-      for (const lang of languages) {
-        await session.send('Emulation.setDeviceMetricsOverride', {
-          width: viewport.width,
-          height: viewport.height,
-          deviceScaleFactor: 1,
-          mobile: false,
-        });
+    // Local geometry checks can reuse each language's real canvas as it
+    // crosses breakpoints. Startup and live-provider evidence use fresh loads.
+    const cases = LOCAL_ARCHIVES
+      ? languages.flatMap(lang => viewports.map(viewport => ({ lang, viewport })))
+      : viewports.flatMap(viewport => languages.map(lang => ({ lang, viewport })));
+    let lastLang = null;
+    for (const { viewport, lang } of cases) {
+      const fresh = !LOCAL_ARCHIVES || lang !== lastLang;
+      lastLang = lang;
+      await session.send('Emulation.setDeviceMetricsOverride', {
+        width: viewport.width,
+        height: viewport.height,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
 
-        const url = `${BASE}/?lang=${lang}${LOCAL_ARCHIVES ? "&basemap=fabric" : ""}`;
-        // The load listener is registered before the navigation, or the event
-        // can arrive before anyone is listening and the audit waits forever.
-        requests.clear();
-        resourceIssues.length = 0;
+      const url = `${BASE}/?lang=${lang}${LOCAL_ARCHIVES ? "&basemap=fabric" : ""}`;
+      requests.clear();
+      resourceIssues.length = 0;
+      if (fresh) {
+        // Register before navigation so we cannot miss a fast cached load.
         const loaded = session.once('Page.loadEventFired', 45000);
         await session.send('Page.navigate', { url });
         await loaded.catch(() => {});
 
-        // Select the lens under audit. The picker is the atlas's own control
-        // for it, so driving the picker drives the product.
         if (LENS && LENS !== 'city') {
           await session.evaluate(`(() => {
             const select = document.getElementById('atlas-lens');
@@ -316,99 +321,90 @@ async function main() {
           })()`);
           await sleep(1500);
         }
-
-        // Enlarged text: inject 200% font scale to simulate browser text zoom.
-        // Must happen after navigation/load but before fonts ready and measurement.
-        // The page uses CSS custom properties (--text-display, --text-body, --text-micro)
-        // in px, so we override those instead of html font-size.
         if (ENLARGED) {
           await session.evaluate(`(() => {
             const style = document.createElement('style');
-            style.textContent = \`
-              :root {
-                --text-display: 48px !important;
-                --text-body: 26px !important;
-                --text-micro: 22px !important;
-              }
-            \`;
+            style.textContent = ':root {--text-display:48px !important;--text-body:26px !important;--text-micro:22px !important;}';
             document.documentElement.appendChild(style);
           })()`);
         }
+      } else {
+        await session.evaluate('void window.AtlasMap?.instance.resize()');
+      }
 
-        // The splash lifts on the first styled frame and the watch fills from
-        // the API. Wait for both, so the measurement is of a live surface and
-        // not of a skeleton.
-        let ready = { ready: false };
-        const maxReadyAttempts = CI_PHONE_ONLY ? 30 : 60;
-        for (let attempt = 0; attempt < maxReadyAttempts; attempt += 1) {
-          ready = await session.evaluate(READY);
-          if (ready?.ready) break;
+      // The splash lifts on the first styled frame and the watch fills from
+      // the API. Wait for both, so the measurement is of a live surface and
+      // not of a skeleton.
+      let ready = { ready: false };
+      const maxReadyAttempts = CI_PHONE_ONLY ? 30 : 60;
+      for (let attempt = 0; attempt < maxReadyAttempts; attempt += 1) {
+        ready = await session.evaluate(READY);
+        if (ready?.ready) break;
+        await sleep(500);
+      }
+
+      await session.evaluate('document.fonts ? document.fonts.ready.then(() => true) : true');
+
+      // In CI fast mode, skip the full map settle wait (saves ~60s per viewport).
+      // Just wait a bit for any pending tiles, then measure.
+      let settled = true;
+      let settle = { tilesLoaded: true, idle: true };
+      if (!CI_PHONE_ONLY) {
+        // Wait for the map to finish drawing what it is showing. A
+        // street-level lens pulls z19 tiles the city lens never asks for,
+        // and a frame taken before they arrive is a black rectangle, not
+        // evidence of anything.
+        const settleDeadline = Date.now() + 60000;
+        settle = { tilesLoaded: false };
+        settled = false;
+        while (Date.now() < settleDeadline) {
+          settle = await session.evaluate(TILES);
+          const cameraReady = LENS === 'city' || (settle?.zoom ?? 0) >= 17;
+          // The walkthrough publishes its count only once the map has
+          // settled and two readings agree. A frame taken before that
+          // shows a panel saying it is still reading — the honest state
+          // of the product, but not the surface a reader waits to see.
+          const countReady = LENS !== 'walk'
+            || !/Reading the street|পড়া হচ্ছে/.test(settle?.walkCounts || '');
+          const towerReady = !REQUIRE_PINNACLE || (
+            settle?.pinnacle?.length > 0 && settle.pinnacle.every(f => f.height === 152.3)
+          );
+          if (settle?.tilesLoaded && settle?.idle && cameraReady && countReady && towerReady) {
+            settled = true;
+            break;
+          }
           await sleep(500);
         }
-
-        await session.evaluate('document.fonts ? document.fonts.ready.then(() => true) : true');
-
-        // In CI fast mode, skip the full map settle wait (saves ~60s per viewport).
-        // Just wait a bit for any pending tiles, then measure.
-        let settled = true;
-        let settle = { tilesLoaded: true, idle: true };
-        if (!CI_PHONE_ONLY) {
-          // Wait for the map to finish drawing what it is showing. A
-          // street-level lens pulls z19 tiles the city lens never asks for,
-          // and a frame taken before they arrive is a black rectangle, not
-          // evidence of anything.
-          const settleDeadline = Date.now() + 60000;
-          settle = { tilesLoaded: false };
-          settled = false;
-          while (Date.now() < settleDeadline) {
-            settle = await session.evaluate(TILES);
-            const cameraReady = LENS === 'city' || (settle?.zoom ?? 0) >= 17;
-            // The walkthrough publishes its count only once the map has
-            // settled and two readings agree. A frame taken before that
-            // shows a panel saying it is still reading — the honest state
-            // of the product, but not the surface a reader waits to see.
-            const countReady = LENS !== 'walk'
-              || !/Reading the street|পড়া হচ্ছে/.test(settle?.walkCounts || '');
-            const towerReady = !REQUIRE_PINNACLE || (
-              settle?.pinnacle?.length > 0 && settle.pinnacle.every(f => f.height === 152.3)
-            );
-            if (settle?.tilesLoaded && settle?.idle && cameraReady && countReady && towerReady) {
-              settled = true;
-              break;
-            }
-            await sleep(500);
-          }
-        } else {
-          // CI fast path: brief wait for any pending tiles
-          await sleep(2000);
-          settle = await session.evaluate(TILES);
-        }
-        const row = await session.evaluate(MEASURE);
-        row.url = url;
-        row.ready = !!ready?.ready;
-        row.tilesLoaded = !!settle?.tilesLoaded;
-        row.settled = settled;
-        row.settle = settle;
-        row.resourceIssues = [...resourceIssues];
-        row.pendingResources = [...new Set(requests.values())].slice(0, 30);
-        row.consoleErrors = await session.evaluate(CONSOLE_ERRORS);
-        rows.push(row);
-
-        if (SHOTS) {
-          const shot = await session.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-          const file = `${outDir}/${LENS}-${viewport.width}-${lang}.png`;
-          writeFileSync(file, Buffer.from(shot.data, 'base64'));
-          row.screenshot = file;
-        }
-
-        const flag = row.ready ? 'ready' : 'NOT-READY';
-        console.log(
-          `  ${LENS} ${viewport.width}x${viewport.height} ${lang}: chrome ${row.chromeCostPct}% · ` +
-          `watch ${row.watch?.height}px · map ${row.unobscuredRatio} · ${row.typeSizeCount} sizes · ${flag} · ` +
-          `tiles ${row.tilesLoaded ? 'loaded' : 'UNLOADED'} · settled ${row.settled ? 'yes' : 'NO'}` +
-          (row.walk?.panelVisible ? ` · walk panel ${row.walk.panelRect.height}px · "${row.walk.counts}"` : ''),
-        );
+      } else {
+        // CI fast path: brief wait for any pending tiles
+        await sleep(2000);
+        settle = await session.evaluate(TILES);
       }
+      const row = await session.evaluate(MEASURE);
+      row.url = url;
+      row.ready = !!ready?.ready;
+      row.tilesLoaded = !!settle?.tilesLoaded;
+      row.settled = settled;
+      row.settle = settle;
+      row.resourceIssues = [...resourceIssues];
+      row.pendingResources = [...new Set(requests.values())].slice(0, 30);
+      row.consoleErrors = await session.evaluate(CONSOLE_ERRORS);
+      rows.push(row);
+
+      if (SHOTS) {
+        const shot = await session.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        const file = `${outDir}/${LENS}-${viewport.width}-${lang}.png`;
+        writeFileSync(file, Buffer.from(shot.data, 'base64'));
+        row.screenshot = file;
+      }
+
+      const flag = row.ready ? 'ready' : 'NOT-READY';
+      console.log(
+        `  ${LENS} ${viewport.width}x${viewport.height} ${lang}: chrome ${row.chromeCostPct}% · ` +
+        `watch ${row.watch?.height}px · map ${row.unobscuredRatio} · ${row.typeSizeCount} sizes · ${flag} · ` +
+        `tiles ${row.tilesLoaded ? 'loaded' : 'UNLOADED'} · settled ${row.settled ? 'yes' : 'NO'}` +
+        (row.walk?.panelVisible ? ` · walk panel ${row.walk.panelRect.height}px · "${row.walk.counts}"` : ''),
+      );
     }
   } finally {
     await close();

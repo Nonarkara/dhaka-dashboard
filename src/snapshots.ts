@@ -1,4 +1,5 @@
 import type { CollageResult } from "./collage.js";
+import { MEASURED_LAYERS } from "./satellite.js";
 import { withSourceArchive } from "./source-fetch.js";
 import { PUBLICATION_CONTRACT_VERSION, PUBLICATION_CLOCK_SKEW_MS, validateCollagePublication, recordPublicationMethods } from "./publication-contract.js";
 
@@ -111,7 +112,8 @@ export async function sourceHealth(env: SnapshotEnv) {
   return { status: snapshot?.delivery.status ?? "unavailable", reasonCode: snapshot ? snapshot.delivery.reasonCode : "published-snapshot-unavailable",
     timestamp: new Date().toISOString(), collector: state, runs: runs.results, delivery: snapshot?.delivery ?? null,
     sources: snapshot?.districts[0]?.measurements.map(m => ({ layerId: m.layerId, source: m.source, period: m.period,
-      observationDate: m.observationDate, vintage: m.vintage, availablePlaces: snapshot.districts.filter(d=>d.measurements.some(x=>x.layerId===m.layerId&&x.status==='ok')).length, totalPlaces: snapshot.districts.length })) ?? [] };
+      observationDate: m.observationDate, vintage: m.vintage, lastAcquisitionDate: MEASURED_LAYERS.find(layer => layer.id === m.layerId)?.lastAcquisitionDate ?? null,
+      availablePlaces: snapshot.districts.filter(d=>d.measurements.some(x=>x.layerId===m.layerId&&x.status==='ok')).length, totalPlaces: snapshot.districts.length })) ?? [] };
   } catch { return {status:"unavailable",reasonCode:"snapshot-database-unreachable",timestamp:new Date().toISOString()}; }
 
 }

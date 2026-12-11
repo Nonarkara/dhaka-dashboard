@@ -36,7 +36,9 @@
   let cityHeightSummary = null;
   let cityHeightFault = false;
   let archiveReplacements = "";
-  let readyReviewedIds = new Set();
+  let readyArchiveIds = [];
+  let archiveAboveReviewFloor = false;
+  let lastCampusFrame = null;
   let parliamentPending = null;
   let parliamentError = null;
   let lastRequestedArea = null;
@@ -202,7 +204,8 @@
     ["city-height-buildings", "building"], ["dhaka-pmtiles-buildings", "pmtiles-building"],
     ["city-footprints", "streamed-building"]
   ];
-  let pmtilesProtocolRegistered = false;
+  let pmtilesProtocol = null;
+  let buildingArchive = null;
   let manualSunHourBst = null;
 
   function initMap() {
@@ -214,10 +217,9 @@
     }
 
     const hasPmtiles = Boolean(window.pmtiles && typeof maplibregl.addProtocol === "function");
-    if (hasPmtiles && !pmtilesProtocolRegistered) {
-      const protocol = new window.pmtiles.Protocol();
-      maplibregl.addProtocol("pmtiles", protocol.tile);
-      pmtilesProtocolRegistered = true;
+    if (hasPmtiles && !pmtilesProtocol) {
+      pmtilesProtocol = new window.pmtiles.Protocol();
+      maplibregl.addProtocol("pmtiles", pmtilesProtocol.tile);
     }
     const origin = (typeof window !== "undefined" && window.location?.origin && window.location.origin !== "null")
       ? window.location.origin
@@ -266,7 +268,7 @@
           source: "esri-satellite",
           minzoom: 0,
           maxzoom: 19,
-          layout: { visibility: "visible" }
+          layout: { visibility: currentBasemap === "esri" ? "visible" : "none" }
         },
         {
           id: "basemap-osm",
@@ -274,7 +276,7 @@
           source: "osm-streets",
           minzoom: 0,
           maxzoom: 19,
-          layout: { visibility: "none" }
+          layout: { visibility: currentBasemap === "osm" ? "visible" : "none" }
         }
       ]
     };
@@ -295,9 +297,12 @@
     styleSpec.layers.push({id:"city-footprints",type:"fill",source:"buildings","source-layer":"building",minzoom:14,
       paint:{"fill-color":window.DhakaDesign?.paint || "#b4b0a3","fill-opacity":0.65}});
     if (hasPmtiles && origin) {
+      const url = origin + "/dhaka-buildings.pmtiles";
+      buildingArchive = pmtilesProtocol.get(url) || new window.pmtiles.PMTiles(url);
+      pmtilesProtocol.add(buildingArchive);
       styleSpec.sources["dhaka-pmtiles"] = {
         type: "vector",
-        url: `pmtiles://${origin}/dhaka-buildings.pmtiles`,
+        url: `pmtiles://${url}`,
         attribution: "© OpenStreetMap, Microsoft, Google via Overture Maps; heights Google Open Buildings 2.5D (2023), GHSL (EC JRC 2018)"
       };
       styleSpec.sources["dhaka-waterways"] = {
@@ -399,9 +404,11 @@
         if (currentLens === 'walk' && /^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(event.key || '')) return;
         stopMapMotion();
       });
-      map.on("move", syncBuildingVisibility);
+      map.on("move", () => syncBuildingVisibility({ cameraOnly: true }));
       map.on("moveend", syncBuildingVisibility);
-      map.on("zoom", syncArchiveReplacements);
+      map.on("zoom", () => {
+        if (archiveAboveReviewFloor !== (map.getZoom() >= REVIEWED_MIN_ZOOM)) syncArchiveReplacements();
+      });
       map.on("moveend", refreshReviewedTiles);
       map.on("idle", refreshReviewedTiles);
       map.on("sourcedata", event => {
@@ -449,7 +456,9 @@
           if (creditText) {
             creditText.tabIndex = 0;
             creditText.setAttribute('role', 'region');
-            creditText.setAttribute('aria-label', tr('Map sources', 'মানচিত্রের উৎস'));
+            const labelCredits = () => creditText.setAttribute('aria-label', tr('Map sources', 'মানচিত্রের উৎস'));
+            labelCredits();
+            window.addEventListener("atlas:language", labelCredits);
           }
           const watch=document.querySelector('#atlas-watch');
           const reserve=()=>{
@@ -458,7 +467,12 @@
             // Distance from the map's bottom edge to the strip's top edge: what a panel must clear.
             if (watch) wrap.style.setProperty('--map-watch-clear',`${Math.ceil(wrap.getBoundingClientRect().bottom - watch.getBoundingClientRect().top)}px`);
           };
-          const observer=new ResizeObserver(reserve); observer.observe(credit); if(watch)observer.observe(watch); reserve();
+          const observer=new ResizeObserver(reserve);
+          observer.observe(credit);
+          if (watch) observer.observe(watch);
+          map.on("resize", reserve);
+          window.addEventListener("resize", reserve);
+          reserve();
         }
       }
 
@@ -485,12 +499,12 @@
         if (e.sourceId === "parliament-detail") { parliamentSourceReady = false; syncBuildingVisibility(); }
         if (e.sourceId === "city-heights" && cityHeightReady) {
           setCityHeightFault(true);
-          readyReviewedIds.clear();
+          readyArchiveIds = [];
           syncArchiveReplacements();
         }
         console.warn("[atlas] map notice:", e);
         const status = $("#atlas-layer-status");
-        if (status) { status.hidden = false; status.textContent = tr("A map source is unavailable. Visible reference layers remain usable.", "মানচিত্রের একটি উৎস অনুপলব্ধ। দৃশ্যমান তথ্যসূত্র স্তর ব্যবহারযোগ্য।"); }
+        if (status) { status.hidden = false; status.textContent = tr("Map layer unavailable.", "মানচিত্রের স্তর অনুপলব্ধ।"); }
       });
 
       // Failsafe only for a style that never loaded; slow tiles are not a failure.
@@ -688,9 +702,10 @@
     return true;
   }
 
-  function nearParliament() {
-    if (!map || map.getZoom() < 14) return false;
-    const b = map.getBounds(), [w,s,e,n] = PARLIAMENT_BOUNDS;
+  function nearParliament(bounds) {
+    const b = bounds ?? (map && map.getZoom() >= 14 ? map.getBounds() : null);
+    if (!b) return false;
+    const [w,s,e,n] = PARLIAMENT_BOUNDS;
     return b.getWest() < e && b.getEast() > w && b.getSouth() < n && b.getNorth() > s;
   }
 
@@ -706,29 +721,32 @@
     }
   }
 
-  function maybeLoadParliament() {
+  function maybeLoadParliament(isNear) {
     if (!styleReady || !map || parliamentSnapshot) return;
-    if (currentLens !== "heritage" && lastRequestedArea !== "parliament" && !nearParliament()) return;
+    if (currentLens !== "heritage" && lastRequestedArea !== "parliament" && !(isNear ?? nearParliament())) return;
     if (parliamentError) { detailFailure(); return; }
     loadParliamentBuildings();
   }
 
-  function syncBuildingVisibility() {
+  function syncBuildingVisibility({ cameraOnly = false } = {}) {
     if (!map) return;
-    maybeLoadParliament();
-    const is3D = $("#atlas-view")?.value !== "2d";
+    const zoom = map.getZoom();
+    const bounds = zoom >= 14 ? map.getBounds() : null;
+    const nearParl = bounds ? nearParliament(bounds) : false;
     // Never mask batched polygon tiles by ID or unsupported polygon `within`.
     // Switch the whole layer only when the whole viewport fits inside detail coverage.
     let useSnapshot = false;
-    if (parliamentSourceReady && parliamentSnapshot && map.getZoom() >= 16) {
-      const bounds = map.getBounds();
+    if (parliamentSourceReady && parliamentSnapshot && zoom >= 16) {
       const [west, south, east, north] = parliamentSnapshot.bbox;
       const guard = 0.0005; // ~50 m skyline margin beyond the ground viewport.
       useSnapshot = bounds.getWest() > west + guard && bounds.getSouth() > south + guard
         && bounds.getEast() < east - guard && bounds.getNorth() < north - guard;
     }
-    // Source footprints remain visible in both views; only tagged heights extrude.
-    const nearParl = nearParliament();
+    const campusFrame = (nearParl ? 1 : 0) + (useSnapshot ? 2 : 0);
+    if (cameraOnly && lastCampusFrame === campusFrame) return;
+    lastCampusFrame = campusFrame;
+    maybeLoadParliament(nearParl);
+    const is3D = $("#atlas-view")?.value !== "2d";
     const parliamentVisible = is3D && useSnapshot;
     if (map.getLayer("fabric-courtyards")) {
       const visibility = useSnapshot && currentBasemap === "fabric" ? "visible" : "none";
@@ -794,14 +812,15 @@
     if (!cityHeightReady || !map.getLayer("dhaka-pmtiles-buildings")) return;
     const features = map.querySourceFeatures("city-heights");
     if (cityHeightFault && features.length) setCityHeightFault(false);
-    readyReviewedIds = new Set(features.map(feature => feature.properties.osm_id));
+    readyArchiveIds = [...new Set(features.map(feature => archiveMatches[feature.properties.osm_id])
+      .filter(Number.isSafeInteger))].sort((a, b) => a - b);
     syncArchiveReplacements();
   }
 
   function syncArchiveReplacements() {
     if (!map.getLayer("dhaka-pmtiles-buildings")) return;
-    const matches = !cityHeightFault && map.getZoom() >= REVIEWED_MIN_ZOOM
-      ? [...readyReviewedIds].map(id => archiveMatches[id]).filter(Number.isSafeInteger).sort((a,b) => a-b) : [];
+    archiveAboveReviewFloor = map.getZoom() >= REVIEWED_MIN_ZOOM;
+    const matches = !cityHeightFault && archiveAboveReviewFloor ? readyArchiveIds : [];
     const strict = currentLens === "walk";
     const next = JSON.stringify([strict, ...matches]);
     if (archiveReplacements === next) return;
@@ -832,14 +851,23 @@
   }
 
   async function loadArchiveMatches(signal) {
-    const [head, lookup] = await Promise.all([
-      fetch("/dhaka-buildings.pmtiles", {method:"HEAD", signal}),
-      fetch("/data/building-matches-v1.json", {signal}),
+    // PMTiles and the crosswalk share the same cached ranged header.
+    // The range's ETag identifies the bytes the renderer actually uses.
+    const expired = new Promise((_, reject) => {
+      if (signal.aborted) reject(signal.reason);
+      else signal.addEventListener("abort", () => reject(signal.reason), {once:true});
+    });
+    const identity = Promise.race([buildingArchive.getHeader(), expired]).catch(error => {
+      if (/^Bad response code: (404|503)$/.test(error.message)) return null;
+      throw error;
+    });
+    const [header, lookup] = await Promise.all([
+      identity, fetch("/data/building-matches-v1.json", {signal}),
     ]);
-    if (head.status === 404 || head.status === 503) return null;
-    if (!head.ok || !lookup.ok) throw Error("archive-crosswalk-unavailable");
+    if (!header) return null;
+    if (!lookup.ok) throw Error("archive-crosswalk-unavailable");
     const data = await lookup.json();
-    if (!/^[a-f0-9]{32}$/.test(data.archiveEtag) || head.headers.get("etag") !== '"' + data.archiveEtag + '"' ||
+    if (!/^[a-f0-9]{32}$/.test(data.archiveEtag) || header.etag !== '"' + data.archiveEtag + '"' ||
         !data.matches || Object.values(data.matches).some(id => !Number.isSafeInteger(id) || id < 0)) {
       throw Error("archive-crosswalk-mismatch");
     }
@@ -880,7 +908,7 @@
       if (map.isSourceLoaded("city-heights")) refreshReviewedTiles();
     } catch (error) {
       cityHeightReady = false;
-      readyReviewedIds.clear();
+      readyArchiveIds = [];
       syncArchiveReplacements();
       renderSkylineCoverage();
       syncBuildingVisibility();

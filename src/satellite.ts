@@ -90,6 +90,8 @@ export interface MeasuredLayer {
    * cycle — and a static layer has no observation date to age at all.
    */
   maxObservationAgeDays?: number;
+  /** Last day the mission acquired observations for this source. */
+  lastAcquisitionDate?: string;
 }
 
 /**
@@ -113,6 +115,14 @@ export function observationAgeDays(date: string, today = new Date()): number {
   if (Number.isNaN(then)) return Number.POSITIVE_INFINITY;
   const midnight = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
   return Math.round((midnight - then) / 86400000);
+}
+
+// NASA LP DAAC: https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-cease-december-1-2026
+export const TERRA_LAST_ACQUISITION_DATE = "2026-12-01";
+
+export function observationMissionEnded(layer: MeasuredLayer): boolean {
+  return Boolean(layer.lastAcquisitionDate &&
+    observationAgeDays(layer.lastAcquisitionDate) > (layer.maxObservationAgeDays ?? DEFAULT_MAX_OBSERVATION_AGE_DAYS));
 }
 
 /**
@@ -143,6 +153,7 @@ export function observationAgeDays(date: string, today = new Date()): number {
     id: "MODIS_Terra_Land_Surface_Temp_Day_TES",
     name: "Land surface temperature, daytime (ASTER TES)",
     provider: "NASA GIBS / MODIS Terra",
+    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
     tileLevel: 7,
     unit: "K",
     label: "Daytime surface heat",
@@ -153,6 +164,7 @@ export function observationAgeDays(date: string, today = new Date()): number {
     id: "MODIS_Terra_Land_Surface_Temp_Night_TES",
     name: "Land surface temperature, night-time (ASTER TES)",
     provider: "NASA GIBS / MODIS Terra",
+    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
     tileLevel: 7,
     unit: "K",
     label: "Night-time surface heat",
@@ -173,6 +185,7 @@ export function observationAgeDays(date: string, today = new Date()): number {
     id: "MODIS_Terra_L3_NDVI_16Day",
     name: "Vegetation index (NDVI, 16-day, MODIS Terra)",
     provider: "NASA GIBS / MODIS Terra",
+    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
     tileLevel: 9,
     unit: "1",
     label: "Vegetation index",
@@ -707,6 +720,10 @@ export async function measureLayer(
   radiusPx = layer.radiusPx ?? 2,
   dates = candidateDates(),
 ): Promise<{ date: string | null; measurements: Measurement[] }> {
+  if (observationMissionEnded(layer)) {
+    return { date: null, measurements: points.map(point =>
+      unavailableMeasurement(layer, point, "mission-observations-ended", null, radiusPx)) };
+  }
   const colormap = GIBS_COLORMAPS[layer.id];
   if (!colormap) {
     return {
@@ -887,6 +904,9 @@ export async function measureLayerAt(
   radiusPx = 2,
   dates = candidateDates(),
 ): Promise<Measurement> {
+  if (observationMissionEnded(layer)) {
+    return unavailableMeasurement(layer, point, "mission-observations-ended", null, radiusPx);
+  }
   const base = {
     layerId: layer.id,
     label: layer.label,

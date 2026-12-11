@@ -368,7 +368,8 @@ function readDomain(
       reading_bn: null,
       basis: null,
       status: "unavailable",
-      reasonCode: "no-measured-signal-in-domain",
+      reasonCode: measurements.some(m => wanted.includes(m.layerId) && m.reasonCode === "mission-observations-ended")
+        ? "mission-observations-ended" : "no-measured-signal-in-domain",
     };
   }
 

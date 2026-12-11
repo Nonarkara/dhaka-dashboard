@@ -643,6 +643,28 @@ ok("the prose audit reports no unsourced quantity in a description", () => {
   }
 });
 
+ok("ended acquisition returns no current sample and makes no tile requests", async () => {
+  const { measureLayerAt } = await import("../src/satellite.ts");
+  const heat = MEASURED_LAYERS.find(layer => layer.id === "MODIS_Terra_Land_Surface_Temp_Day_TES");
+  assert.equal(heat.lastAcquisitionDate, "2026-12-01");
+  const layer = {...heat, lastAcquisitionDate: new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10)};
+  const point = {id:"parliament", lat:23.7605, lng:90.4018};
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw Error("an ended mission must not fetch fresh tiles"); };
+  try {
+    const batch = await measureLayer(layer, [point]);
+    const single = await measureLayerAt(layer, point);
+    assert.equal(batch.date, null);
+    for (const reading of [batch.measurements[0], single]) {
+      assert.equal(reading.reasonCode, "mission-observations-ended");
+      assert.equal(reading.value, null);
+      assert.equal(reading.observationDate,null, "mission end is not a sample taken at Parliament");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 // ── Every reason code the system can emit must be classified ───────────────
 // The live release gate treats some reason codes as "the sky did this" and
 // others as "the instrument is broken". A code that appears in neither list

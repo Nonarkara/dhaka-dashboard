@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const { validateCollagePublication } = await import("../src/publication-contract.ts");
-const { MEASURED_LAYERS } = await import("../src/satellite.ts");
+const { MEASURED_LAYERS, observationMissionEnded } = await import("../src/satellite.ts");
 const { quietInstruments, quietInstrumentFailure } = await import("./lib/quiet-instruments.mjs");
 
 function gateResult(result) {
@@ -86,6 +86,7 @@ const UPSTREAM_REASONS = new Set([
   "cloud-or-no-observation",
   "no-observation-in-window",
   "stale-observation",
+  "mission-observations-ended",
   "upstream-unreachable",
   "power-upstream-unreachable",
   "power-upstream-http-error",
@@ -114,7 +115,9 @@ for (const [layerId, list] of byLayer) {
   for (const m of list) {
     assert.ok(m.reasonCode, `${layerId} is unavailable with no reason code`);
     assert.ok(m.value === null, `${layerId} is unavailable but carries a value`);
-    assert.ok(UPSTREAM_REASONS.has(m.reasonCode),
+    const layer = MEASURED_LAYERS.find(spec => spec.id === layerId);
+    const ended = layer && observationMissionEnded(layer);
+    assert.ok(UPSTREAM_REASONS.has(m.reasonCode) && (m.reasonCode !== "mission-observations-ended" || ended),
       `${layerId} is unavailable for "${m.reasonCode}", which is a fault in the instrument, not the sky`);
   }
   quietLayers.push({ layerId, reason: list[0].reasonCode, date: list[0].observationDate });

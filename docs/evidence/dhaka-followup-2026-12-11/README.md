@@ -1,0 +1,21 @@
+# Narrow phones, map performance and the Terra transition
+
+11 December 2026
+
+## Narrow phone verification
+
+At 320 × 568, the previous Watch occupied 131 px and the credits 104 px. The live design gate recorded a map-area exception at 45%. The narrow layout now keeps flood and AQI on full rows and groups shorter readings when there is room. At doubled text the grid gives each reading a full row. The full credits remain scrollable by touch and keyboard in their own region. An independent Chromium check with a long AQI band measured 60.42% visible map in both languages after alignment, a 41 px header, a 104–124 px Watch and a 36 px credit row. The same check verified the credits can scroll without panning the map.
+
+The release gate adds 320 px English and Bengali at normal and doubled text, retires the 320 px map-area exception and checks that the former credit and Watch dimensions fail. The 390 px doubled-text Watch limit stays at 248 px. The 320 px limit is 280 px, based on the complete three-line Bengali AQI reading and modeled wind. A tested earlier two-column version reached 346 px. The narrow credit row reserves its full height before the first resize measurement. A brief generic map-layer failure uses a short visible status in the map key.
+
+## Work removed from the map
+
+The renderer and the reviewed building lookup share the same PMTiles range header and fingerprint. The reviewed layer previously added an independent HEAD request. The current path keeps the two archive ranges, preserves the mismatch check and skips unchanged campus calculations and layer updates during short pans. Ordinary elevation and street views retain their source data and layout. The building contracts cover the absence of the redundant HEAD, repeated camera frames, wrong fingerprints, failed tile recovery and 2D.
+
+The paired Chromium script is `node scripts/benchmark-atlas.mjs http://localhost:<baseline> http://localhost:<candidate>`. Both servers require the same local archives. It counts the first correct inspection, uses alternating run order, distinguishes cold and warm navigation and reports pan p95 only with enough frames. A heavily contended run returned a single pan frame and stalled on tile settlement. It did not establish the 20% elapsed-time target or a valid pan comparison. ADB found no attached device. Local participant testing also remains pending.
+
+## Terra and the heat gap
+
+NASA confirms that Terra stopped acquiring observations on 1 December. The collector refuses a current value once the mission end falls beyond the product's existing freshness window. The app gives the reason in English and Bengali, preserves the original observation archives and records the acquisition end separately in source health. No cutoff was extended. [NASA Earthdata](https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-cease-december-1-2026)
+
+The captured GIBS catalogue lists Aqua TES and NOAA-20 VIIRS daily land surface temperature. Aqua is a candidate for continuity and NOAA-20 provides a candidate for a longer-lived series with a different sensor and sampling time. Direct live GIBS catalogue and Dhaka tile requests for the Aqua candidate timed out during this audit. The catalogue confirms product identity, not usable current Dhaka pixels. A new series needs fresh decoded local windows, a validated palette and separately identified archive records. [NASA daily VIIRS LST collections](https://cmr.earthdata.nasa.gov/search/site/collections/directory/LPCLOUD/gov.nasa.eosdis)

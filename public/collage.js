@@ -410,6 +410,9 @@
         for (const source of body.sources) {
           const li=document.createElement('li'), m=district.measurements.find(m=>m.layerId===source.layerId);
           li.textContent=`${m?(bn()?m.label_bn:m.label):source.layerId} · ${Number.isInteger(source.availablePlaces)?number(source.availablePlaces):tr('unknown','অজানা')}/${Number.isInteger(source.totalPlaces)?number(source.totalPlaces):tr('unknown','অজানা')} ${tr('sampled places available','টি নমুনার স্থানে তথ্য আছে')} · ${tr('Selected stored sample','নির্বাচিত সংরক্ষিত নমুনা')}: ${m?when(m):tr('unavailable','অনুপলব্ধ')}`;
+          if (typeof source.lastAcquisitionDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(source.lastAcquisitionDate)) {
+            li.textContent += ' · ' + tr('Mission acquisition ended ', 'মিশনের পর্যবেক্ষণ শেষ ') + source.lastAcquisitionDate;
+          }
           sources.appendChild(li);
         }
       } catch (error) { if (owned(controller.signal)) {sources.textContent='';health.textContent=tr('Source health unavailable; retry.', 'উৎসের অবস্থা অনুপলব্ধ; আবার চেষ্টা করুন।')+' · '+(error.name==='TimeoutError'?'source-health-request-timeout':'source-health-request-failed')+' · '+new Date().toISOString();} }
@@ -489,9 +492,12 @@
       card.className = 'collage-card';
       if (!reading || reading.status !== 'ok') {
         card.dataset.state = 'unavailable';
+        const ended = reading?.reasonCode === 'mission-observations-ended';
         card.innerHTML = `
           <h4>${esc(bn() ? domain.label_bn : domain.label)}</h4>
-          <p class="collage-unavailable">${tr('Not measurable here', 'এখানে মাপা যায়নি')}</p>
+          <p class="collage-unavailable">${ended
+            ? tr('Terra observations ended on 1 December 2026.', 'টেরার পর্যবেক্ষণ ১ ডিসেম্বর ২০২৬-এ শেষ হয়েছে।')
+            : tr('Not measurable here', 'এখানে মাপা যায়নি')}</p>
           <small data-language-fixed>${esc(reading?.reasonCode || 'no-measured-signal-in-domain')}</small>`;
         grid.appendChild(card);
         continue;
