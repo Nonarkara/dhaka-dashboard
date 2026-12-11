@@ -28,6 +28,25 @@ async function get(path) {
 (async () => {
   console.log(`==> DHKx 3D Atlas API smoke · ${ATLAS_URL}`);
 
+  for (const archive of ['dhaka-buildings', 'dhaka-waterways']) {
+    try {
+      const response = await fetch(`${ATLAS_URL}/${archive}.pmtiles`, {
+        headers:{Range:'bytes=0-126'}, signal:AbortSignal.timeout(15000),
+      });
+      if (response.status !== 206) {
+        await response.body?.cancel();
+        check(`${archive} archive serves a PMTiles header range`, false, `status=${response.status}`);
+        continue;
+      }
+      const range = response.headers.get('content-range');
+      const bytes = Buffer.from(await response.arrayBuffer());
+      check(`${archive} archive serves a PMTiles header range`,
+        /^bytes 0-126\/\d+$/.test(range || '') && bytes.length === 127 && bytes.subarray(0,7).toString() === 'PMTiles', range);
+    } catch (error) {
+      check(`${archive} archive serves a PMTiles header range`, false, error.message);
+    }
+  }
+
   {
     const r = await get("/api/health");
     check("health check answers with build ID and status ok", r.status === 200 && r.body?.status === "ok", `status=${r.status} buildId=${r.body?.buildId}`);

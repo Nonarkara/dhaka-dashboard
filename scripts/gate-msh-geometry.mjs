@@ -38,6 +38,9 @@ function seedArchives(root, storage) {
 async function verifyRanges() {
   for (const [name, md5] of archives) {
     const url = 'http://localhost:' + PORT + '/' + name + '.pmtiles';
+    const impossible = await fetch(url, {headers: {Range: 'bytes=1000000000-'}, signal: AbortSignal.timeout(10000)});
+    if (impossible.status !== 416) throw Error('Out-of-range request was accepted: ' + name);
+    await impossible.body?.cancel();
     const response = await fetch(url, {headers: {Range: 'bytes=0-126'}, signal: AbortSignal.timeout(10000)});
     const bytes = Buffer.from(await response.arrayBuffer());
     if (response.status !== 206 || response.headers.get('etag') !== '"' + md5 + '"' ||
@@ -115,7 +118,7 @@ async function main() {
     console.log(`[gate] wrangler ready on ${PORT}`);
 
     const audit = ['--url', `http://localhost:${PORT}`,
-      '--viewports', RELEASE_VIEWPORTS, '--lens', 'city', '--require-pinnacle'];
+      '--viewports', RELEASE_VIEWPORTS, '--lens', 'city', '--require-pinnacle', '--local-archives'];
     await run('scripts/msh-audit.mjs', [...audit, '--out', normalDir]);
     await run('scripts/msh-audit.mjs', [...audit, '--out', enlargedDir, '--enlarged']);
     await run('scripts/check-ui-geometry.mjs', [

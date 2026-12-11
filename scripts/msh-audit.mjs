@@ -29,6 +29,10 @@ const OUT = argOf('--out', '');
 const LENS = argOf('--lens', 'city');
 const SHOTS = !args.includes('--no-screenshots');
 const REQUIRE_PINNACLE = args.includes('--require-pinnacle');
+const LOCAL_ARCHIVES = args.includes('--local-archives');
+if (LOCAL_ARCHIVES && new URL(BASE).origin !== 'http://localhost:8796') {
+  throw Error('Local archive fixture is restricted to the release gate server');
+}
 // Enlarged text mode: injects html { font-size: 200% } to simulate
 // browser text-scale at 200%. Only runs 390x844 en/bn per the evidence.
 const ENLARGED = args.includes('--enlarged');
@@ -257,6 +261,28 @@ async function main() {
       if (url && !e.canceled && resourceIssues.length < 40) resourceIssues.push({url, error: e.errorText});
     });
 
+    if (LOCAL_ARCHIVES) {
+      // The release geometry lane uses real local ranges. External imagery
+      // is checked independently by the live lane and cannot stall layout.
+      await session.send('Network.setBlockedURLs', {
+        urls: ['https://tiles.openfreemap.org/*', 'https://services.arcgisonline.com/*'],
+      });
+      await session.send('Fetch.enable', {
+        patterns: [{urlPattern:BASE + '/api/atlas/watch', requestStage:'Request'}],
+      });
+      const observedAt = '2026-12-07T07:00:00Z';
+      const witness = Buffer.from(JSON.stringify({
+        status:'partial', timestamp:observedAt, indicators:{
+          airQuality:{status:'danger', provenance:'modeled', us_aqi:175, category:'Unhealthy', source:'Audit fixture', observedAt},
+          weather:{status:'ok', provenance:'modeled', wind_speed_10m:12.4, wind_direction_10m:195, source:'Audit fixture', observedAt},
+        },
+      })).toString('base64');
+      session.on('Fetch.requestPaused', event => {
+        session.send('Fetch.fulfillRequest', {requestId:event.requestId, responseCode:200,
+          responseHeaders:[{name:'Content-Type',value:'application/json'}],body:witness}).catch(() => {});
+      });
+    }
+
     // In enlarged mode we only audit phone (390x844) with 200% text scale.
     const viewports = ENLARGED ? ENLARGED_VIEWPORTS : VIEWPORTS;
     const languages = ENLARGED ? ENLARGED_LANGUAGES : LANGUAGES;
@@ -269,7 +295,7 @@ async function main() {
           mobile: false,
         });
 
-        const url = `${BASE}/?lang=${lang}`;
+        const url = `${BASE}/?lang=${lang}${LOCAL_ARCHIVES ? "&basemap=fabric" : ""}`;
         // The load listener is registered before the navigation, or the event
         // can arrive before anyone is listening and the audit waits forever.
         requests.clear();
@@ -391,6 +417,7 @@ async function main() {
   const payload = {
     auditedAt: new Date().toISOString(),
     url: BASE,
+    evidenceMode: LOCAL_ARCHIVES ? "local-archive-and-watch-fixture" : "live-providers",
     viewports: VIEWPORTS.map(v => `${v.width}x${v.height}`),
     languages: LANGUAGES,
     lens: LENS,
