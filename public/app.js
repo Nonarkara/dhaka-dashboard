@@ -377,6 +377,7 @@
       // them. A surface nobody can inspect cannot be audited.
       window.AtlasMap = {
         instance: map,
+        showSampleWindow,
         get camera() {
           return {
             zoom: map.getZoom(),
@@ -662,6 +663,29 @@
       "fill-extrusion-base": ["case", [">", height, base], base, 0],
       "fill-extrusion-opacity": 0.9
     };
+  }
+
+  function showSampleWindow(bounds) {
+    if (!styleReady || !map || !Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite)) return false;
+    const [west, south, east, north] = bounds;
+    if (west < -180 || east > 180 || south < -90 || north > 90 || west >= east || south >= north) return false;
+    const geometry = {type:"Polygon", coordinates:[[[west,south],[east,south],[east,north],[west,north],[west,south]]]};
+    const data = {type:"Feature", properties:{}, geometry};
+    const id = "sample-footprint";
+    if (map.getSource(id)) map.getSource(id).setData(data);
+    else {
+      map.addSource(id, {type:"geojson", data});
+      map.addLayer({id, type:"line", source:id, paint:{"line-color":"#e2953b", "line-width":3, "line-dasharray":[2,2]}});
+    }
+    cancelCameraWork();
+    stopMapMotion();
+    const frame = map.getContainer().getBoundingClientRect();
+    const edge = $("#atlas-watch")?.getBoundingClientRect().top ?? frame.bottom;
+    const bottom = Math.min(frame.height * 0.48, Math.max(32, frame.bottom - edge + 12));
+    map.fitBounds([[west,south],[east,north]], {
+      padding:{top:32,bottom,left:32,right:32}, maxZoom:16, pitch:0, bearing:0, duration:reducedMotion() ? 0 : 250
+    });
+    return true;
   }
 
   function nearParliament() {
@@ -1836,7 +1860,13 @@
     const wanted = LENS_STORIES[lensId] ? lensId : "city";
     lensId = wanted;
     stopMapMotion();
-    if (lensId !== currentLens) cancelCameraWork();
+    if (lensId !== currentLens) {
+      cancelCameraWork();
+      if (map?.getLayer("sample-footprint")) {
+        map.removeLayer("sample-footprint");
+        map.removeSource("sample-footprint");
+      }
+    }
     currentLens = lensId;
     const token = ++lensToken;
     if ($("#atlas-lens")) $("#atlas-lens").value = lensId;
@@ -2417,18 +2447,7 @@
     if (basemap) basemap.value = currentBasemap;
 
 
-    window.addEventListener('atlas:sampling', event => {
-      const bbox = event.detail?.bbox;
-      if (!map || !Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) return;
-      const [west,south,east,north] = bbox;
-      const data = {type:'Feature', properties:{}, geometry:{type:'Polygon', coordinates:[[[west,south],[east,south],[east,north],[west,north],[west,south]]]}};
-      if (map.getSource('sample-footprint')) map.getSource('sample-footprint').setData(data);
-      else {
-        map.addSource('sample-footprint',{type:'geojson',data});
-        map.addLayer({id:'sample-footprint',type:'line',source:'sample-footprint',paint:{'line-color':'#d9583b','line-width':3,'line-dasharray':[2,1]}});
-      }
-      map.fitBounds([[west,south],[east,north]], {padding:60,maxZoom:16,duration:250});
-    });
+    window.addEventListener('atlas:sampling', event => showSampleWindow(event.detail?.bbox));
 
     wireUIEvents();
     scheduleWatch();

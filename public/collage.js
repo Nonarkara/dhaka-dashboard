@@ -18,9 +18,11 @@
 
   let collage = null;
   let selected = null;
-  let fieldBrief = false;
+  let fieldBrief = false, briefSignal = '', pinnedIds = [], pinned = null;
+  const snapshotId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
   let loading = false, loadController = null, loadGeneration = 0, resumeLoad = false;
   let readFailed = false, started = false, evidenceGeneration = 0, evidenceController = null;
+  let modelController = null;
 
   /** Escape untrusted text before it goes into the DOM. */
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({
@@ -81,7 +83,7 @@
       if (!observed.has(m.observationDate)) observed.set(m.observationDate, row);
     }
     const pair = [...observed.values()].sort((a,b)=>b.metadata.observationDate.localeCompare(a.metadata.observationDate)).slice(0,2);
-    if (pair.length !== 2) return refuse('two-distinct-observations-required');
+    if (pair.length !== 2) return {...refuse('two-distinct-observations-required'), single:pair[0]?.metadata};
     const [newer, older] = pair, a = older.metadata, b = newer.metadata;
     if (!a.processingMethod || !b.processingMethod) return refuse('processing-method-not-recorded');
     const method = /^gibs-(palette-window-mean|class-window-share)-v1$/;
@@ -111,7 +113,190 @@
 
   function cancelEvidence() {
     evidenceGeneration++; evidenceController?.abort(); evidenceController = null;
+    modelController?.abort(); modelController = null;
   }
+  function comparisonText(result) {
+    if (result.status !== 'ok') {
+      const sample = result.single;
+      return comparisonRefusal(result.reasonCode) + (sample ? ' · ' +
+        tr('Stored observation','সংরক্ষিত পর্যবেক্ষণ') + ' ' + sample.observationDate + ' · ' + display(sample) +
+        ' · ' + sample.source : '');
+    }
+    const old = result.older.metadata, recent = result.newer.metadata;
+    const unit = result.unit === 'K' ? '°C' : result.unit === '1' ? '' : result.unit;
+    const delta = (result.delta > 0 ? '+' : '') + number(result.delta);
+    return tr(
+      `Stored sample difference: ${old.observationDate} ${display(old)} → ${recent.observationDate} ${display(recent)} · change ${delta} ${unit}.`,
+      `সংরক্ষিত নমুনার পার্থক্য: ${old.observationDate} ${display(old)} → ${recent.observationDate} ${display(recent)} · পরিবর্তন ${delta} ${unit}।`);
+  }
+
+  function briefAddress(place, signal) {
+    const address = new URL('/', location.origin);
+    address.searchParams.set('lang', bn() ? 'bn' : 'en');
+    address.searchParams.set('area', place);
+    address.searchParams.set('brief', '1');
+    if (signal) address.searchParams.set('signal', signal);
+    return address;
+  }
+
+  function showWindowButton(panel, sample) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'atlas-btn';
+    button.textContent = tr('Show sample on map', 'মানচিত্রে নমুনা দেখুন');
+    button.addEventListener('click', () => {
+      if (window.AtlasMap?.showSampleWindow(sample.sampling.bbox)) {
+        document.getElementById('collage-dialog')?.close();
+        window.AtlasMap.instance.getCanvas().focus();
+      } else button.textContent = tr('Map unavailable · retry', 'মানচিত্র অনুপলব্ধ · আবার চেষ্টা করুন');
+    });
+    panel.appendChild(button);
+  }
+
+  function modelReferences(panel) {
+    const details = document.createElement('details');
+    details.className = 'collage-evidence';
+    const summary = document.createElement('summary');
+    summary.textContent = tr('Current rain and air models', 'বর্তমান বৃষ্টি ও বায়ুর মডেল');
+    details.appendChild(summary);
+    panel.appendChild(details);
+    let controller;
+    const owned = () => controller && !controller.signal.aborted && details.open && details.isConnected;
+    details.ontoggle = async () => {
+      if (!details.open) { controller?.abort(); return; }
+      controller?.abort();
+      controller = new AbortController();
+      modelController = controller;
+      const active = controller;
+      const signal = AbortSignal.any([active.signal, AbortSignal.timeout(15000)]);
+      details.replaceChildren(summary);
+      const status = document.createElement('p');
+      status.setAttribute('role', 'status');
+      status.textContent = tr('Loading regional models…', 'আঞ্চলিক মডেল লোড হচ্ছে…');
+      details.appendChild(status);
+      const feeds = await Promise.allSettled(['/api/atlas/rainfall', '/api/atlas/outlook?kind=air'].map(async url => {
+        const res = await fetch(url, {signal});
+        if (!res.ok) throw Error('model-reference-unavailable');
+        return res.json();
+      }));
+      if (active !== controller || !owned()) return;
+      status.textContent = tr('Rain describes a query point. Air describes a regional CAMS cell.', 'বৃষ্টি অনুসন্ধানের একটি বিন্দুকে বোঝায়। বায়ু একটি আঞ্চলিক CAMS সেলকে বোঝায়।');
+      const rain = feeds[0].value?.catchments;
+      modelSelect(details, tr('Rain forecast point','বৃষ্টির পূর্বাভাসের বিন্দু'),
+        Array.isArray(rain) ? rain : [], point => bn() ? point.name_bn : point.name,
+        p => p.status === 'ok' && Number.isFinite(p.rain_24h_sum_mm) && p.unit === 'mm' &&
+          [p.validFrom,p.validTo,p.retrievedAt].every(t => Number.isFinite(Date.parse(t)))
+          ? `${number(p.rain_24h_sum_mm)} mm · ${p.lat}, ${p.lng} · ${p.validFrom} → ${p.validTo} · ${p.source} · ${tr('retrieved','সংগৃহীত')} ${p.retrievedAt}`
+          : tr('Point forecast unavailable','বিন্দুর পূর্বাভাস অনুপলব্ধ'));
+      const air = feeds[1].value;
+      const frames = Array.isArray(air?.frames) ? air.frames.filter(f => Array.isArray(f.cells) && Number.isFinite(Date.parse(f.validAt))) : [];
+      if (air?.status === 'ok' && air.unit === 'μg/m³' && Number.isFinite(Date.parse(air.fetchedAt)) && frames.length) {
+        const cells = document.createElement('div');
+        modelSelect(details, tr('Air model valid time (UTC)','বায়ু মডেলের কার্যকর সময় (UTC)'), frames, f => f.validAt, f => {
+          cells.replaceChildren();
+          modelSelect(cells, tr('Regional PM₂.₅ cell','আঞ্চলিক PM₂.₅ সেল'), f.cells, c => `${c.latitude}°, ${c.longitude}°`, c =>
+            Number.isFinite(c.value) ? `${number(c.value)} ${air.unit} · 0.4° · ${air.source} · ${tr('retrieved','সংগৃহীত')} ${air.fetchedAt}`
+              : tr('Cell forecast unavailable','সেলের পূর্বাভাস অনুপলব্ধ'));
+        });
+        details.appendChild(cells);
+      } else {
+        const unavailable = document.createElement('p');
+        unavailable.textContent = tr('Air model unavailable','বায়ু মডেল অনুপলব্ধ');
+        details.appendChild(unavailable);
+      }
+    };
+  }
+
+  function modelSelect(panel, name, rows, labelOf, outputOf) {
+    const label = document.createElement('label');
+    label.textContent = name + ' ';
+    const select = document.createElement('select');
+    const output = document.createElement('p');
+    select.setAttribute('aria-label', name);
+    label.appendChild(select);
+    for (const [index, row] of rows.entries()) {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = labelOf(row);
+      select.appendChild(option);
+    }
+    panel.append(label, output);
+    const update = () => {
+      const row = rows[Number(select.value)];
+      output.textContent = row ? outputOf(row) || '' : tr('Model unavailable','মডেল অনুপলব্ধ');
+    };
+    select.addEventListener('change', update);
+    update();
+  }
+
+  async function readPinned(signal) {
+    if (!/^[a-z0-9-]{1,80}$/.test(selected || '') || !briefSignal ||
+        pinnedIds.length !== 2 || !pinnedIds.every(id => snapshotId.test(id)) || pinnedIds[0] === pinnedIds[1]) {
+      return {status:'unavailable', reasonCode:'invalid-brief-reference'};
+    }
+    const entries = await Promise.all(pinnedIds.map(async id => {
+      const snapshotUrl = '/api/atlas/history?snapshot=' + id;
+      const response = await fetch(snapshotUrl, {signal});
+      if (!response.ok) throw Error('archive-request-failed');
+      const body = await response.json();
+      if (body.status !== 'historical' || body.snapshotId !== id) throw Error('archive-unavailable');
+      const district = body.data?.districts?.find(d => d.id === selected);
+      const m = district?.measurements?.find(reading => reading.layerId === briefSignal);
+      if (!m) throw Error('sample-unavailable');
+      return {district, row:{place_id: district.id, layer_id:m.layerId, status:m.status, value:m.value,
+        unit:m.unit, observation_date:m.observationDate, metadata:m, snapshotUrl}};
+    }));
+    const result = compareStored(entries.map(e => e.row), selected, briefSignal);
+    return {...result, district:entries[1].district};
+  }
+
+  function renderPinned(panel) {
+    panel.innerHTML = '';
+    const result = document.createElement('p');
+    result.setAttribute('role', 'status');
+    if (!pinned) result.textContent = tr('Reading the linked observations…', 'সংযুক্ত পর্যবেক্ষণ পড়া হচ্ছে…');
+    else if (pinned.status === 'ok') {
+      const basis = pinned.newer.metadata;
+      const heading = document.createElement('h3');
+      heading.textContent = (bn() ? pinned.district.name_bn : pinned.district.name) + ' · ' +
+        (bn() ? basis.label_bn : basis.label);
+      panel.appendChild(heading);
+      result.textContent = comparisonText(pinned);
+      panel.appendChild(result);
+      const source = document.createElement('p');
+      source.textContent = basis.source + ' · ' + tr('Sample width ', 'নমুনার প্রস্থ ') + windowText(basis.windowM) +
+        ' · ' + tr('Pixel spacing ', 'পিক্সেলের দূরত্ব ') + windowText(basis.resolutionM);
+      panel.appendChild(source);
+      showWindowButton(panel, basis);
+      for (const [row, label] of [[pinned.older,tr('Earlier archive','আগের সংরক্ষণ')], [pinned.newer,tr('Later archive','পরের সংরক্ষণ')]]) {
+        const link = document.createElement('a');
+        link.href = row.snapshotUrl;
+        link.textContent = label;
+        panel.append(link, ' · ');
+      }
+      const fieldCheck = document.createElement('p');
+      fieldCheck.textContent = tr('Field check: confirm conditions with a dated local observation inside the sample window.',
+        'মাঠপর্যায়ের যাচাই: নমুনার সীমানার মধ্যে তারিখসহ স্থানীয় পর্যবেক্ষণ দিয়ে অবস্থা যাচাই করুন।');
+      panel.appendChild(fieldCheck);
+    } else {
+      result.textContent = tr('The linked observations are unavailable.', 'সংযুক্ত পর্যবেক্ষণ অনুপলব্ধ।') + ' · ' + pinned.reasonCode;
+    }
+    if (pinned?.status !== 'ok') panel.appendChild(result);
+    if (pinned?.status === 'unavailable') {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'atlas-btn';
+      retry.textContent = tr('Retry linked observations','সংযুক্ত পর্যবেক্ষণ আবার আনুন');
+      retry.addEventListener('click',load);
+      panel.append(retry, ' ');
+    }
+    const latest = document.createElement('a');
+    latest.href = briefAddress(selected || '', briefSignal).href;
+    latest.textContent = tr('Open current evidence', 'বর্তমান তথ্যসূত্র খুলুন');
+    panel.appendChild(latest);
+    if (pinned?.status === 'ok') modelReferences(panel);
+  }
+
   function evidenceDetails(panel, district) {
     const details = document.createElement('details');
     details.className = 'collage-evidence';
@@ -127,11 +312,17 @@
     const select = document.createElement('select'); select.setAttribute('aria-label',tr('Stored signal','সংরক্ষিত সংকেত'));
     for (const m of district.measurements) { const option=document.createElement('option'); option.value=m.layerId;option.textContent=bn()?m.label_bn:m.label;select.appendChild(option); }
     const first = district.measurements.find(m=>!m.static && !m.period && !m.layerId.startsWith('NASA_POWER'));
-    if (first) select.value=first.layerId;
+    const linked = district.measurements.find(m => m.layerId === briefSignal);
+    if (linked || first) select.value = (linked || first).layerId;
+    if (briefSignal && !linked) select.value = '';
     label.appendChild(select);
     const compare = document.createElement('button'); compare.type='button';compare.className='atlas-btn';compare.textContent=tr('Compare latest stored observation dates','সর্বশেষ সংরক্ষিত পর্যবেক্ষণের তারিখ তুলনা করুন');
     const output = document.createElement('p');output.setAttribute('role','status');
     output.textContent=tr('Only matching methods and fully observed sample windows can be compared.', 'শুধু একই পদ্ধতি ও সম্পূর্ণ পর্যবেক্ষিত নমুনার সীমানা তুলনা করা যায়।');
+    if (briefSignal && !linked) {
+      output.textContent = tr('The linked signal is unavailable. Select another signal to continue.',
+        'সংযুক্ত সংকেত অনুপলব্ধ। চালিয়ে যেতে অন্য সংকেত বেছে নিন।');
+    }
     const copy = document.createElement('button');
     copy.type = 'button'; copy.className = 'atlas-btn'; copy.hidden = true;
     copy.textContent = tr('Copy field brief', 'মাঠপর্যায়ের সারাংশ কপি করুন');
@@ -143,6 +334,7 @@
       details.open = true;
       refresh.textContent = tr('Read source health', 'উৎসের অবস্থা পড়ুন');
     } else panel.appendChild(details);
+    if (fieldBrief) modelReferences(panel);
     const generation=evidenceGeneration;
     let scope, sourcePending=null, comparisonController, comparisonSequence=0;
     let briefText = '';
@@ -150,11 +342,11 @@
     function prepareBrief(basis, result) {
       const title = bn() ? district.name_bn || district.name : district.name;
       const instrument = bn() ? basis.label_bn : basis.label;
-      const address = new URL('/', location.origin);
-      address.searchParams.set('lang',bn() ? 'bn' : 'en');
-      address.searchParams.set('area',district.id);
-      address.searchParams.set('brief','1');
+      const address = briefAddress(district.id, basis.layerId);
       const records = result.status === 'ok' ? [result.older,result.newer] : [];
+      for (const row of records) {
+        address.searchParams.append('snapshot', new URL(row.snapshotUrl, location.origin).searchParams.get('snapshot'));
+      }
       const sample = records.at(-1)?.metadata;
       briefText = [
         `${title} · ${instrument}`,
@@ -243,13 +435,13 @@
         if (!current()) return;
         const result=compareStored(body.records,district.id,selectedLayer);
         if(result.status!=='ok'){
-          output.textContent=comparisonRefusal(result.reasonCode);
+          output.textContent=comparisonText(result);
           prepareBrief(basis,result);
           return;
         }
-        const old=result.older.metadata, recent=result.newer.metadata, unit=result.unit==='K'?'°C':result.unit==='1'?'':result.unit;
-        output.textContent=tr(`Stored sample difference: ${old.observationDate} ${display(old)} → ${recent.observationDate} ${display(recent)}; change ${result.delta>0?'+':''}${number(result.delta)} ${unit}. Two estimates, not a forecast or causal claim.`, `সংরক্ষিত নমুনার পার্থক্য: ${old.observationDate} ${display(old)} → ${recent.observationDate} ${display(recent)}; পরিবর্তন ${result.delta>0?'+':''}${number(result.delta)} ${unit}। দুটি অনুমান, পূর্বাভাস বা কার্যকারণের দাবি নয়।`);
+        output.textContent = comparisonText(result);
         prepareBrief(basis,result);
+        showWindowButton(output, result.newer.metadata);
         for(const [row,text] of [[result.older,tr('Earlier archive','আগের সংরক্ষণ')],[result.newer,tr('Later archive','পরের সংরক্ষণ')]]){const link=document.createElement('a');link.href=row.snapshotUrl;link.target='_blank';link.rel='noopener';link.textContent=text;output.append(' · ',link);}
       } catch (error) {if(current())output.textContent=tr('Stored history unavailable; retry.','সংরক্ষিত ইতিহাস অনুপলব্ধ; আবার চেষ্টা করুন।')+' · '+(error.name==='TimeoutError'?'history-request-timeout':'history-request-failed')+' · '+new Date().toISOString();}
       finally{if(current())compare.disabled=false;}
@@ -262,6 +454,14 @@
     label.textContent = tr('Sampled place', 'নমুনার স্থান');
     const select = document.createElement('select');
     select.setAttribute('aria-label', tr('Sampled place', 'নমুনার স্থান'));
+    if (!collage.districts.some(d => d.id === selected)) {
+      const prompt = document.createElement('option');
+      prompt.value = '';
+      prompt.textContent = tr('Choose a sampled place', 'একটি নমুনার স্থান বেছে নিন');
+      prompt.selected = true;
+      prompt.disabled = true;
+      select.appendChild(prompt);
+    }
     for (const d of collage.districts) {
       const option = document.createElement('option');
       option.value = d.id;
@@ -269,7 +469,7 @@
       option.selected = d.id === selected;
       select.appendChild(option);
     }
-    select.addEventListener('change', () => {selected = select.value; render();});
+    select.addEventListener('change', () => {selected = select.value; briefSignal = ""; render();});
     label.appendChild(select);
     list.appendChild(label);
   }
@@ -354,6 +554,11 @@
     const list = $('#collage-districts');
     const panel = $('#collage-domains');
     if (!list || !panel) return;
+    if (pinnedIds.length) {
+      list.innerHTML = '';
+      renderPinned(panel);
+      return;
+    }
     if (!collage) {
       list.innerHTML = '';
       panel.innerHTML = `<p class="collage-empty">${tr('Snapshot unavailable or loading.', 'সংরক্ষিত তথ্য অনুপলব্ধ অথবা লোড হচ্ছে।')}</p>`;
@@ -367,7 +572,15 @@
       retry.textContent=tr('Retry snapshot','সংরক্ষিত তথ্য আবার আনুন');retry.addEventListener('click',load);panel.appendChild(retry);
       return;
     }
-    if (!collage.districts.some(district => district.id === selected)) selected = collage.districts[0]?.id;
+    if (!collage.districts.some(district => district.id === selected)) {
+      if (fieldBrief && selected !== null) {
+        renderDistricts(list);
+        panel.textContent = tr('The linked place is unavailable. Choose a sampled place to continue.',
+          'সংযুক্ত স্থান অনুপলব্ধ। চালিয়ে যেতে একটি নমুনার স্থান বেছে নিন।');
+        return;
+      }
+      selected = collage.districts[0]?.id;
+    }
     renderDistricts(list);
     renderDomains(panel, collage.districts.find(d => d.id === selected));
   }
@@ -386,6 +599,11 @@
     const controller=new AbortController(), token=++loadGeneration;loadController=controller;resumeLoad=false;
     render();
     try {
+      if (pinnedIds.length) {
+        const result = await readPinned(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]));
+        if (!controller.signal.aborted && token === loadGeneration) pinned = result;
+        return;
+      }
       const res = await fetch('/api/atlas/collage', { signal: AbortSignal.any([controller.signal,AbortSignal.timeout(45000)]) });
       const body = await res.json();
       if (!readableSnapshot(body)) throw Error('invalid-collage');
@@ -394,6 +612,10 @@
       readFailed = false;
     } catch {
       if(controller.signal.aborted || token!==loadGeneration)return;
+      if (pinnedIds.length) {
+        pinned = {status:'unavailable', reasonCode:'brief-archive-unavailable'};
+        return;
+      }
       readFailed = true;
       if (!collage?.delivery) collage = {status:'unavailable', reasonCode:'snapshot-request-failed', districts:[]};
     } finally {
@@ -408,10 +630,12 @@
       const open = document.getElementById('collage-dialog');
       if (open) {
         open.addEventListener('close', () => {cancelEvidence();if(loading){resumeLoad=true;loadGeneration++;loadController?.abort();loadController=null;loading=false;}});
-        const params = new URLSearchParams(location.search);
+        const params = new URLSearchParams(location.search || '');
         const area = params.get('area');
-        if (params.get('brief') === '1' && /^[a-z0-9-]{1,80}$/.test(area || '')) {
-          selected = area;
+        if (params.get('brief') === '1') {
+          selected = area || '';
+          briefSignal = params.get('signal') || '';
+          pinnedIds = params.getAll('snapshot');
           fieldBrief = true;
           if (!open.open && typeof open.showModal === 'function') open.showModal();
         }

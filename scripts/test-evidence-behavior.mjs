@@ -13,8 +13,11 @@ class Element {
   get innerHTML(){return this._text;}
   appendChild(child){this.children.push(child);return child;}
   append(...children){this.children.push(...children);}
+  replaceChildren(...children){this._text='';this.children=children;}
+  get isConnected(){return true;}
   setAttribute(key,value){this.attributes[key]=String(value);}
   addEventListener(name,fn){if(!this.events.has(name))this.events.set(name,[]);this.events.get(name).push(fn);}
+  showModal(){this.open=true;}
   close(){this.open=false;for(const fn of this.events.get('close')||[])fn();}
 }
 const descendants=e=>e.children.flatMap(c=>typeof c==='string'?[]:[c,...descendants(c)]);
@@ -24,15 +27,32 @@ const measurement=(date,value=300)=>({layerId:signalId,label:'Daytime surface he
 const row=(date,value,id)=>({place_id:'motijheel',layer_id:signalId,status:'ok',value,unit:'K',observation_date:date,metadata:measurement(date,value),snapshotUrl:`/api/atlas/history?snapshot=${id}`});
 const history=[row('2026-11-22',303,'11111111-1111-4111-8111-111111111111'),row('2026-11-22',303,'33333333-3333-4333-8333-333333333333'),row('2026-11-21',300,'22222222-2222-4222-8222-222222222222')];
 const fixture={status:'partial',measured:1,total:7,domains:[{id:'environment',label:'Environment',label_bn:'পরিবেশ',question:'Heat?',question_bn:'তাপ?'}],districts:[{id:'motijheel',name:'Motijheel',name_bn:'মতিঝিল',measurements:[measurement('2026-11-22',303)],readings:[{domain:'environment',status:'unavailable',reasonCode:'fixture'}]}],delivery:{collectedAt:new ClockDate().toISOString(),status:'fresh'}};
-function collageHarness(){
+function collageHarness({search = "", wrongPlace = false, expired = false} = {}){
   const elements=new Map(['collage-districts','collage-domains','collage-dialog','opener'].map(id=>[id,new Element()])),listeners=new Map(),calls=[];
   const document={documentElement:{lang:'en'},querySelector:s=>s.startsWith('#')?elements.get(s.slice(1)):elements.get('opener'),getElementById:id=>elements.get(id),createElement:tag=>new Element(tag)};
   const window={addEventListener:(name,fn)=>listeners.set(name,fn)},timeouts=[],copied=[];
   let ignoreAbort=false,malformedHealth=false,malformedSnapshot=false,currentHistory=structuredClone(history);
   let failHealth=false,failHistory=false,holdHistory=false,releaseHistory;
   const gate=new Promise(resolve=>releaseHistory=resolve);
-  vm.runInNewContext(read('public/collage.js'),{window,document,Intl,Date:ClockDate,URL,URLSearchParams,location:{origin:'https://dhaka.example'},navigator:{clipboard:{async writeText(text){copied.push(text);}}},AbortController,AbortSignal:{any:AbortSignal.any,timeout(){const c=new AbortController();timeouts.push(c);return c.signal;}},fetch:async(url,options)=>{
+  vm.runInNewContext(read('public/collage.js'),{window,document,Intl,Date:ClockDate,URL,URLSearchParams,location:{origin:'https://dhaka.example',search},navigator:{clipboard:{async writeText(text){copied.push(text);}}},AbortController,AbortSignal:{any:AbortSignal.any,timeout(){const c=new AbortController();timeouts.push(c);return c.signal;}},fetch:async(url,options)=>{
     calls.push({url,signal:options.signal});
+    if(url.startsWith('/api/atlas/history?snapshot=')){
+      const stored=history.find(row=>row.snapshotUrl===url);
+      if(!stored || expired)return Response.json({status:'unavailable'});
+      const snapshotId=new URL(url,'https://dhaka.example').searchParams.get('snapshot');
+      return Response.json({status:'historical',snapshotId,data:{districts:[
+        {...fixture.districts[0], id:wrongPlace?'old-dhaka':'motijheel', measurements:[stored.metadata]},
+      ]}});
+    }
+    if(url==='/api/atlas/rainfall')return Response.json({catchments:[{
+      name:'Buriganga point',status:'ok',rain_24h_sum_mm:0,unit:'mm',source:'Open-Meteo',
+      lat:23.7001,lng:90.415,retrievedAt:'2026-11-25T08:00:00Z',validFrom:'2026-11-25T09:00:00Z',validTo:'2026-11-26T09:00:00Z',
+    }]});
+    if(url==='/api/atlas/outlook?kind=air')return Response.json({status:'ok',unit:'μg/m³',source:'CAMS',
+      fetchedAt:'2026-11-25T08:00:00Z',frames:[
+        {validAt:'2026-11-25T09:00:00Z',cells:[{latitude:23.6,longitude:90.4,value:87}]},
+        {validAt:'2026-11-25T12:00:00Z',cells:[{latitude:23.6,longitude:90.4,value:null}]},
+      ]});
     if(url==='/api/atlas/collage')return Response.json(malformedSnapshot?{districts:[]}:structuredClone(fixture));
     if(url==='/api/atlas/sources' && malformedHealth)return Response.json({status:'fresh',collector:{},sources:null});
     if(url==='/api/atlas/sources')return failHealth?new Response('',{status:503}):Response.json({status:'fresh',collector:{last_success_at:'2026-11-25T07:00:00Z'},sources:[{layerId:signalId,availablePlaces:0,totalPlaces:14,observationDate:'2001-01-01'}]});
@@ -85,6 +105,37 @@ assert.match(h.copied.at(-1),/change \+3 °C/);
 assert.match(h.copied.at(-1),/snapshot=11111111/);
 assert.match(h.copied.at(-1),/snapshot=22222222/);
 assert.match(h.copied.at(-1),/area=motijheel/);
+const shared = h.copied.at(-1).split('\n').find(line => line.includes('brief=1'));
+const sharedUrl = new URL(shared);
+assert.equal(sharedUrl.searchParams.get('signal'),signalId);
+assert.equal(sharedUrl.searchParams.getAll('snapshot').length,2);
+const archiveView = collageHarness({search:sharedUrl.search});
+archiveView.malformedSnapshot=true;
+archiveView.api.start();await drain();
+assert.match(archiveView.elements.get('collage-domains').textContent,/change \+3 °C/);
+assert.ok(archiveView.calls.every(call=>call.url.includes('snapshot=')),'the archived pair does not depend on current publication');
+const models = descendants(archiveView.elements.get('collage-domains')).find(el=>el.tagName==='DETAILS');
+models.open=true;await models.ontoggle();
+assert.match(models.textContent,/0 mm · 23.7001, 90.415/);
+assert.match(models.textContent,/87 μg\/m³ · 0.4° · CAMS/);
+const times = descendants(models).find(el=>el.attributes['aria-label']==='Air model valid time (UTC)');
+times.value='1';times.events.get('change')[0]();
+assert.match(models.textContent,/Cell forecast unavailable/);
+assert.doesNotMatch(models.textContent,/87 μg/,'changing frames clears the prior value');
+
+for(const state of [{wrongPlace:true},{expired:true}]){
+  const missing = collageHarness({search:sharedUrl.search,...state});
+  missing.api.start();await drain();
+  assert.match(missing.elements.get('collage-domains').textContent,/linked observations are unavailable/);
+  assert.doesNotMatch(missing.elements.get('collage-domains').textContent,/change \+3/);
+}
+const invalid = collageHarness({search:sharedUrl.search.replace('snapshot=', 'future=')});
+invalid.api.start();await drain();
+assert.equal(invalid.calls.length,0,'an incomplete pin cannot fetch or silently choose fresh data');
+const wrong = collageHarness({search:'?area=not-a-place&brief=1'});
+wrong.api.start();await drain();
+assert.match(wrong.elements.get('collage-domains').textContent,/linked place is unavailable/);
+
 h.history=history.slice(0,1);await button.onclick();await copyBrief().onclick();
 assert.match(h.copied.at(-1),/two-distinct-observations-required/);
 assert.doesNotMatch(h.copied.at(-1),/snapshot=/,'a one-date sample does not inherit a previous pair');
