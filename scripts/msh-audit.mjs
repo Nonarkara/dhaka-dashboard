@@ -30,7 +30,7 @@ const LENS = argOf('--lens', 'city');
 const SHOTS = !args.includes('--no-screenshots');
 const REQUIRE_PINNACLE = args.includes('--require-pinnacle');
 const LOCAL_ARCHIVES = args.includes('--local-archives');
-if (LOCAL_ARCHIVES && new URL(BASE).origin !== 'http://localhost:8796') {
+if (LOCAL_ARCHIVES && new URL(BASE).hostname !== 'localhost') {
   throw Error('Local archive fixture is restricted to the release gate server');
 }
 // Enlarged text mode: injects html { font-size: 200% } to simulate

@@ -4,10 +4,18 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { createConnection } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 
-const PORT = 8796;
-const INSPECTOR = 9246;
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const {port} = server.address();
+      server.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
 const WRANGLER_START_MS = 60000;
 const AUDIT_TIMEOUT_MS = 360000;
 const RELEASE_VIEWPORTS = '390x844,1024x768,1440x900';
@@ -35,9 +43,9 @@ function seedArchives(root, storage) {
   }
 }
 
-async function verifyRanges() {
+async function verifyRanges(port) {
   for (const [name, md5] of archives) {
-    const url = 'http://localhost:' + PORT + '/' + name + '.pmtiles';
+    const url = 'http://localhost:' + port + '/' + name + '.pmtiles';
     const impossible = await fetch(url, {headers: {Range: 'bytes=1000000000-'}, signal: AbortSignal.timeout(10000)});
     if (impossible.status !== 416) throw Error('Out-of-range request was accepted: ' + name);
     await impossible.body?.cancel();
@@ -83,12 +91,7 @@ function waitForPort(port, timeout = 30000) {
 }
 
 async function main() {
-  const occupied = await new Promise(resolve => {
-    const socket = createConnection(PORT, 'localhost');
-    socket.once('connect', () => { socket.end(); resolve(true); });
-    socket.once('error', error => resolve(error.code !== 'ECONNREFUSED'));
-  });
-  if (occupied) throw new Error(`Port ${PORT} is already occupied`);
+  const [port, inspector] = await Promise.all([freePort(), freePort()]);
   mkdirSync('.wrangler', { recursive: true });
   const root = mkdtempSync(join(process.env.DHAKA_RELEASE_DIR ?? '.wrangler', 'msh-geometry-'));
   const normalDir = join(root, 'normal');
@@ -99,8 +102,8 @@ async function main() {
   seedArchives(root, storage);
 
   // Start wrangler dev
-  console.log(`[gate] Starting wrangler dev on port ${PORT}...`);
-  const wrangler = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--inspector-port', String(INSPECTOR), '--persist-to', storage], {
+  console.log(`[gate] Starting wrangler dev on port ${port}...`);
+  const wrangler = spawn('npx', ['wrangler', 'dev', '--port', String(port), '--inspector-port', String(inspector), '--persist-to', storage], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, NODE_ENV: 'development' },
   });
@@ -113,11 +116,11 @@ async function main() {
       wrangler.once('error', reject);
       wrangler.once('exit', (code, signal) => reject(new Error(`Wrangler exited ${code ?? signal}`)));
     });
-    await Promise.race([waitForPort(PORT, WRANGLER_START_MS), stopped]);
-    await verifyRanges();
-    console.log(`[gate] wrangler ready on ${PORT}`);
+    await Promise.race([waitForPort(port, WRANGLER_START_MS), stopped]);
+    await verifyRanges(port);
+    console.log(`[gate] wrangler ready on ${port}`);
 
-    const audit = ['--url', `http://localhost:${PORT}`,
+    const audit = ['--url', `http://localhost:${port}`,
       '--viewports', RELEASE_VIEWPORTS, '--lens', 'city', '--require-pinnacle', '--local-archives'];
     await run('scripts/msh-audit.mjs', [...audit, '--out', normalDir]);
     await run('scripts/msh-audit.mjs', [...audit, '--out', enlargedDir, '--enlarged']);
