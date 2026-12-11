@@ -3,13 +3,13 @@ import { DatabaseSync } from 'node:sqlite';
 import {deflateSync} from 'node:zlib';
 import { readFileSync,readdirSync } from 'node:fs';
 import {collectSnapshot,readSnapshot,snapshotDelivery,sourceHealth,observationHistory,historicalSnapshot,SNAPSHOT_SCHEMA} from '../src/snapshots.ts';
-import {samplingWindow,groundResolutionM,measureLayer,MEASURED_LAYERS,tileForPoint} from '../src/satellite.ts';
+import {samplingWindow,groundResolutionM,measureLayer,MEASURED_LAYERS,NOAA20_DAY_HEAT,NOAA20_NIGHT_HEAT,TERRA_HEAT_LAYERS,tileForPoint} from '../src/satellite.ts';
 import {selectSolar} from '../src/solar-resource.ts';
 import worker from '../src/index.ts';
 import {fetchSource} from '../src/source-fetch.ts';
 import {readingsFromMeasurements} from '../src/collage.ts';
 import {makePublicationFixture,refreshPublicationReadings as refreshReadings} from './fixtures/publication-snapshot.mjs';
-import {PUBLICATION_DISTRICT_IDS,PUBLICATION_INSTRUMENTS,PUBLICATION_CONTRACT_VERSION,PUBLICATION_CLOCK_SKEW_MS,LEGACY_NIGHT_INSTRUMENT,validateCollagePublication} from '../src/publication-contract.ts';
+import {PUBLICATION_DISTRICT_IDS,PUBLICATION_INSTRUMENTS,PUBLICATION_CONTRACT_VERSION,PUBLICATION_CLOCK_SKEW_MS,LEGACY_NIGHT_INSTRUMENT,validateCollagePublication,recordPublicationMethods} from '../src/publication-contract.ts';
 
 class DB {
   sql=new DatabaseSync(':memory:'); failBatch=false;
@@ -142,7 +142,18 @@ const firstHistory=await observationHistory(env,PUBLICATION_DISTRICT_IDS[0],PUBL
 assert.equal(firstHistory.records[0].metadata.processingMethod,'gibs-palette-window-mean-v1','new acquisition method is preserved in history metadata');
 // Original schema3 archives are validated against an explicit legacy contract,
 // not relabelled with today's sensor or assigned a guessed processing method.
-const legacy=JSON.parse(JSON.stringify(make()).replaceAll(PUBLICATION_INSTRUMENTS[0].id,LEGACY_NIGHT_INSTRUMENT));
+const toTerra = data => JSON.parse(JSON.stringify(data)
+  .replaceAll(NOAA20_DAY_HEAT, TERRA_HEAT_LAYERS[0].id)
+  .replaceAll(NOAA20_NIGHT_HEAT, TERRA_HEAT_LAYERS[1].id));
+const currentMethods = make();
+recordPublicationMethods(currentMethods);
+const versionOne = toTerra(currentMethods);
+assert.doesNotThrow(()=>validateCollagePublication(versionOne,{version:1,requireMethods:true}));
+assert.throws(()=>validateCollagePublication(versionOne,{version:2}),/invalid-snapshot-instrument-identities/);
+const mixedHeat=structuredClone(currentMethods);
+mixedHeat.districts[0]=versionOne.districts[0];
+assert.throws(()=>validateCollagePublication(mixedHeat,{version:2}),/invalid-snapshot-instrument-identities/);
+const legacy=JSON.parse(JSON.stringify(toTerra(make())).replaceAll(PUBLICATION_INSTRUMENTS[0].id,LEGACY_NIGHT_INSTRUMENT));
 assert.doesNotThrow(()=>validateCollagePublication(legacy,{legacy:true}));
 const unknownLegacy=structuredClone(legacy);
 for(const place of unknownLegacy.districts){
@@ -152,7 +163,7 @@ for(const place of unknownLegacy.districts){
 assert.doesNotThrow(()=>validateCollagePublication(unknownLegacy,{legacy:true}),'original legacy metadata may remain unknown');
 assert.ok(unknownLegacy.districts.every(place=>place.measurements.every(measurement=>measurement.source===undefined&&measurement.provenance===undefined&&measurement.processingMethod===undefined)),'legacy validation must not invent metadata');
 assert.throws(()=>validateCollagePublication(legacy),/invalid-snapshot-instrument-identities/);
-const mixed=structuredClone(legacy);mixed.districts[0]=make().districts[0];
+const mixed=structuredClone(legacy);mixed.districts[0]=toTerra(make()).districts[0];
 assert.throws(()=>validateCollagePublication(mixed,{legacy:true}),/invalid-snapshot-mixed-night-instruments/);
 const legacyId=crypto.randomUUID(),legacyKey='snapshots/v3/'+legacyId+'.json';
 legacy.timestamp='2026-10-30T00:00:00Z';
@@ -165,8 +176,10 @@ assert.deepEqual(archived.data,legacy,'legacy evidence was rewritten');
 assert.ok(archived.data.districts.every(d=>d.measurements.every(m=>m.processingMethod===undefined)),'historical methods must not be invented');
 const badVersion={...legacyObject,publicationContractVersion:999};await bucket.put(legacyKey,JSON.stringify(badVersion));
 assert.equal((await historicalSnapshot(env,legacyId)).reasonCode,'invalid-snapshot-contract-version');
-await bucket.put(legacyKey,JSON.stringify({...legacyObject,collectedAt:new Date().toISOString(),publicationContractVersion:1,data:make()}));
+await bucket.put(legacyKey,JSON.stringify({...legacyObject,collectedAt:new Date().toISOString(),publicationContractVersion:1,data:toTerra(make())}));
 assert.equal((await historicalSnapshot(env,legacyId)).reasonCode,'invalid-snapshot-processing-method','new contract methods cannot silently disappear');
+await bucket.put(legacyKey,JSON.stringify({...legacyObject,collectedAt:new Date().toISOString(),publicationContractVersion:1,data:versionOne}));
+assert.deepEqual((await historicalSnapshot(env,legacyId)).data,versionOne,'version-one publications retain Terra identities and metadata');
 await bucket.put(legacyKey,JSON.stringify({...legacyObject,collectedAt:'2099-01-01T00:00:00Z'}));
 assert.equal((await historicalSnapshot(env,legacyId)).reasonCode,'invalid-snapshot-timestamp','historical wrappers cannot declare future collection');
 await bucket.put(legacyKey,JSON.stringify(legacyObject));

@@ -1,9 +1,9 @@
 import { DOMAIN_SIGNALS, type CollageResult } from "./collage.js";
-import { DOMAINS, MEASURED_LAYERS, resolveIndexValue } from "./satellite.js";
+import { DOMAINS, MEASURED_LAYERS, NOAA20_HEAT_BY_TERRA_ID, TERRA_HEAT_LAYERS, resolveIndexValue } from "./satellite.js";
 import { GIBS_COLORMAPS } from "./gibs-colormaps.js";
 
 /** Version of the identities and processing rules recorded for new publications. */
-export const PUBLICATION_CONTRACT_VERSION = 1;
+export const PUBLICATION_CONTRACT_VERSION = 2;
 export const PUBLICATION_CLOCK_SKEW_MS = 60_000;
 export const PUBLICATION_DISTRICT_IDS = [
   "old-dhaka", "motijheel", "parliament", "hatirjheel", "gulshan", "kawran-bazar", "sadarghat",
@@ -14,18 +14,27 @@ export const LEGACY_NIGHT_INSTRUMENT = "VIIRS_SNPP_DayNightBand_At_Sensor_Radian
 export const CURRENT_NIGHT_INSTRUMENT = "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance";
 export const SOLAR_INSTRUMENT = "NASA_POWER_ALLSKY_SFC_SW_DWN";
 
+const terraByCurrentId = new Map(TERRA_HEAT_LAYERS.map(layer => [NOAA20_HEAT_BY_TERRA_ID[layer.id], layer]));
+const historicalLayers = MEASURED_LAYERS.map(layer => terraByCurrentId.get(layer.id) ?? layer);
+export function publicationLayers(version = PUBLICATION_CONTRACT_VERSION) {
+  return version === 1 ? historicalLayers : MEASURED_LAYERS;
+}
+
 // These names identify the algorithms actually used by the current collector.
 // They are written only for a new acquisition, never inferred for archived rows.
-export const PUBLICATION_INSTRUMENTS = [
-  ...MEASURED_LAYERS.map(layer => ({
+const specsFor = (layers: typeof MEASURED_LAYERS) => [
+  ...layers.map(layer => ({
     id: layer.id, domain: layer.domain, unit: layer.unit, static: layer.static === true,
     provenance: layer.static ? "reference" : "measured", sourceHost: "gibs.earthdata.nasa.gov",
     processingMethod: layer.classes ? "gibs-class-window-share-v1" : "gibs-palette-window-mean-v1",
   })),
   { id: SOLAR_INSTRUMENT, domain: "energy", unit: "kWh/m²/day", static: false, provenance: "modeled", sourceHost: "power.larc.nasa.gov", processingMethod: "nasa-power-climatology-point-v1" },
 ];
+export const PUBLICATION_INSTRUMENTS = specsFor(MEASURED_LAYERS);
 const instruments = new Map(PUBLICATION_INSTRUMENTS.map(spec => [spec.id, spec]));
-const instrumentFor = (id: string, legacy: boolean) => instruments.get(legacy && id === LEGACY_NIGHT_INSTRUMENT ? CURRENT_NIGHT_INSTRUMENT : id);
+const historicalInstruments = new Map(specsFor(historicalLayers).map(spec => [spec.id, spec]));
+const nightInstrumentId = (id: string, legacy: boolean) => legacy && id === LEGACY_NIGHT_INSTRUMENT ? CURRENT_NIGHT_INSTRUMENT : id;
+const currentSignalId = (id: string, legacy: boolean) => NOAA20_HEAT_BY_TERRA_ID[id] ?? nightInstrumentId(id, legacy);
 function failure(reason: string): never { throw Error(`invalid-snapshot-${reason}`); }
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const nonempty = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
@@ -60,7 +69,7 @@ function sourceMatches(source: unknown, sourceUrl: unknown, spec: typeof PUBLICA
 }
 
 /** A mean of decoded palette values must remain inside those values' range. */
-const decodedBounds = new Map(MEASURED_LAYERS.filter(layer => !layer.classes).map(layer => {
+const decodedBounds = new Map([...MEASURED_LAYERS, ...TERRA_HEAT_LAYERS].filter(layer => !layer.classes).map(layer => {
   const map = GIBS_COLORMAPS[layer.id];
   const values = map ? map.refs.map(ref => resolveIndexValue(map, ref)?.value).filter(finite) : [];
   return [layer.id, values.length ? [Math.min(...values), Math.max(...values)] : null] as const;
@@ -71,10 +80,17 @@ const decodedBounds = new Map(MEASURED_LAYERS.filter(layer => !layer.classes).ma
  * retains its existing >=50% coverage rule; the live release gate remains stricter.
  * Legacy schema-3 archives retain their original sensor ID and decoded values.
  */
-export function validateCollagePublication(input: unknown, { legacy = false, requireMethods = false, now = Date.now() } = {}): asserts input is CollageResult {
+export function validateCollagePublication(
+  input: unknown,
+  { legacy = false, version = legacy ? 1 : PUBLICATION_CONTRACT_VERSION, requireMethods = false, now = Date.now() }:
+    { legacy?: boolean; version?: number; requireMethods?: boolean; now?: number } = {},
+): asserts input is CollageResult {
+  if (version !== 1 && version !== PUBLICATION_CONTRACT_VERSION) failure("contract-version");
+  const expectedInstruments = version === 1 ? historicalInstruments : instruments;
+  const expectedIds = [...expectedInstruments.keys()];
   const data = input as CollageResult;
   if (!data || !Array.isArray(data.districts) || !Array.isArray(data.domains) ||
-      data.total !== PUBLICATION_DISTRICT_IDS.length * PUBLICATION_INSTRUMENTS.length ||
+      data.total !== PUBLICATION_DISTRICT_IDS.length * expectedIds.length ||
       !Number.isInteger(data.measured) || data.measured < Math.ceil(data.total / 2) || data.measured > data.total) {
     throw Error("insufficient-snapshot-coverage");
   }
@@ -88,14 +104,14 @@ export function validateCollagePublication(input: unknown, { legacy = false, req
   let nightProduct: string | null = null;
   for (const place of data.districts) {
     if (!finite(place.lat) || Math.abs(place.lat) > 90 || !finite(place.lng) || Math.abs(place.lng) > 180 ||
-        !Array.isArray(place.measurements) || place.measurements.length !== PUBLICATION_INSTRUMENTS.length ||
+        !Array.isArray(place.measurements) || place.measurements.length !== expectedIds.length ||
         !Array.isArray(place.readings)) failure("shape");
     const ids = place.measurements.map(measurement => measurement?.layerId);
-    const canonicalIds = ids.map(id => legacy && id === LEGACY_NIGHT_INSTRUMENT ? CURRENT_NIGHT_INSTRUMENT : id);
-    exactSet(canonicalIds, PUBLICATION_INSTRUMENTS.map(spec => spec.id), "instrument-identities");
+    const canonicalIds = ids.map(id => nightInstrumentId(id, legacy));
+    exactSet(canonicalIds, expectedIds, "instrument-identities");
     exactSet(place.readings.map(reading => reading?.domain), PUBLICATION_DOMAIN_IDS, "reading-identities");
     for (const measurement of place.measurements) {
-      const spec = instrumentFor(measurement.layerId, legacy);
+      const spec = expectedInstruments.get(nightInstrumentId(measurement.layerId, legacy));
       if (!spec || measurement.unit !== spec.unit || measurement.domain !== spec.domain) failure("instrument-contract");
       if (spec.id === CURRENT_NIGHT_INSTRUMENT) {
         if (nightProduct && nightProduct !== measurement.layerId) failure("mixed-night-instruments");
@@ -127,9 +143,9 @@ export function validateCollagePublication(input: unknown, { legacy = false, req
                  (!legacy && [measurement.min,measurement.max,measurement.mean].some(value => value !== null))) failure("missing-value");
     }
     for (const reading of place.readings) {
-      const expectedSignals = place.measurements.filter(measurement => DOMAIN_SIGNALS[reading.domain]?.includes(legacy && measurement.layerId === LEGACY_NIGHT_INSTRUMENT ? CURRENT_NIGHT_INSTRUMENT : measurement.layerId));
+      const expectedSignals = place.measurements.filter(measurement => DOMAIN_SIGNALS[reading.domain]?.includes(currentSignalId(measurement.layerId, legacy)));
       if (!Array.isArray(reading.signals) || new Set(reading.signals).size !== reading.signals.length ||
-          reading.signals.some(signal => !ids.includes(signal) || !DOMAIN_SIGNALS[reading.domain]?.includes(legacy && signal === LEGACY_NIGHT_INSTRUMENT ? CURRENT_NIGHT_INSTRUMENT : signal))) failure("reading-signals");
+          reading.signals.some(signal => !ids.includes(signal) || !DOMAIN_SIGNALS[reading.domain]?.includes(currentSignalId(signal, legacy)))) failure("reading-signals");
       exactSet(reading.signals, expectedSignals.map(measurement => measurement.layerId), "reading-signals");
       if ((reading.status === "ok") !== expectedSignals.some(measurement => measurement.status === "ok")) failure("reading-status");
       if (reading.status === "ok") {

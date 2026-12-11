@@ -25,6 +25,8 @@
 import {
   DOMAINS,
   MEASURED_LAYERS,
+  NOAA20_DAY_HEAT,
+  NOAA20_NIGHT_HEAT,
   measureLayer,
   type MeasurePoint,
   type Measurement,
@@ -185,8 +187,8 @@ export const SIGNAL_READINGS: Record<string, SignalReading> = {
     lowNote: "the darkest night-time light in the city",
     lowNote_bn: "শহরের সবচেয়ে অন্ধকার রাতের আলো",
   },
-  MODIS_Terra_Land_Surface_Temp_Day_TES: {
-    layerId: "MODIS_Terra_Land_Surface_Temp_Day_TES",
+  [NOAA20_DAY_HEAT]: {
+    layerId: NOAA20_DAY_HEAT,
     higherIs: "more",
     highNote: "the hottest daytime surface in the city",
     highNote_bn: "শহরের সবচেয়ে গরম দিনের ভূমি",
@@ -194,8 +196,8 @@ export const SIGNAL_READINGS: Record<string, SignalReading> = {
     lowNote_bn: "শহরের সবচেয়ে ঠান্ডা দিনের ভূমি",
     display: (v) => `${(v - 273.15).toFixed(1)} °C`,
   },
-  MODIS_Terra_Land_Surface_Temp_Night_TES: {
-    layerId: "MODIS_Terra_Land_Surface_Temp_Night_TES",
+  [NOAA20_NIGHT_HEAT]: {
+    layerId: NOAA20_NIGHT_HEAT,
     higherIs: "more",
     highNote: "the surface that stays hottest after dark",
     highNote_bn: "রাতেও সবচেয়ে গরম থাকা ভূমি",
@@ -248,7 +250,7 @@ export const DOMAIN_PHRASING: Record<string, Record<string, { high: string; high
     },
   },
   "smart-living": {
-    MODIS_Terra_Land_Surface_Temp_Night_TES: {
+    [NOAA20_NIGHT_HEAT]: {
       high: "the highest sampled night-time surface temperature",
       high_bn: "নমুনায় রাতের সর্বোচ্চ ভূ-পৃষ্ঠের তাপমাত্রা",
       low: "the lowest sampled night-time surface temperature",
@@ -278,12 +280,12 @@ function showValue(
 export const DOMAIN_SIGNALS: Record<string, string[]> = {
   // One instrument per domain, so two domains never print the same
   // measurement as their own finding. Seven instruments, seven domains.
-  environment: ["MODIS_Terra_Land_Surface_Temp_Day_TES"],
+  environment: [NOAA20_DAY_HEAT],
   energy: ["NASA_POWER_ALLSKY_SFC_SW_DWN"],
   economy: ["VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance"],
   mobility: ["Landsat_Human_Built-up_And_Settlement_Extent"],
   people: ["MODIS_Terra_L3_NDVI_16Day"],
-  "smart-living": ["MODIS_Terra_Land_Surface_Temp_Night_TES"],
+  "smart-living": [NOAA20_NIGHT_HEAT],
   governance: ["MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth"],
 };
 

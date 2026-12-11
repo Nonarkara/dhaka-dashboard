@@ -1,7 +1,6 @@
 import type { CollageResult } from "./collage.js";
-import { MEASURED_LAYERS } from "./satellite.js";
 import { withSourceArchive } from "./source-fetch.js";
-import { PUBLICATION_CONTRACT_VERSION, PUBLICATION_CLOCK_SKEW_MS, validateCollagePublication, recordPublicationMethods } from "./publication-contract.js";
+import { PUBLICATION_CONTRACT_VERSION, PUBLICATION_CLOCK_SKEW_MS, validateCollagePublication, recordPublicationMethods, publicationLayers } from "./publication-contract.js";
 
 export interface SnapshotEnv { OBSERVATION_ARCHIVE?: R2Bucket; OBSERVATION_DB?: D1Database }
 export const SNAPSHOT_SCHEMA = 3;
@@ -9,7 +8,7 @@ const REFRESH_MS = 2 * 3600000;
 const FRESH_MS = 4 * 3600000;
 const MAX_AGE_MS = 7 * 86400000;
 interface StoredSnapshot { schemaVersion: number; publicationContractVersion?: number; id: string; collectedAt: string; data: CollageResult }
-export interface Delivery { status: "fresh" | "stale"; collectedAt: string; ageSeconds: number; snapshotId: string; source: "persistent-snapshot"; reasonCode: string | null }
+export interface Delivery { status: "fresh" | "stale"; collectedAt: string; ageSeconds: number; snapshotId: string; source: "persistent-snapshot"; publicationContractVersion: number | null; reasonCode: string | null }
 
 /** Preserve the existing public validator entry point for current publications. */
 export function validateCollage(data: CollageResult): void {
@@ -18,18 +17,23 @@ export function validateCollage(data: CollageResult): void {
 
 function validateStoredSnapshot(snapshot: StoredSnapshot, now = Date.now()): void {
   if (snapshot.schemaVersion !== SNAPSHOT_SCHEMA ||
-      (snapshot.publicationContractVersion !== undefined && snapshot.publicationContractVersion !== PUBLICATION_CONTRACT_VERSION)) throw Error("invalid-snapshot-contract-version");
+      (snapshot.publicationContractVersion !== undefined && snapshot.publicationContractVersion !== 1 && snapshot.publicationContractVersion !== PUBLICATION_CONTRACT_VERSION)) throw Error("invalid-snapshot-contract-version");
   const collectedAt = Date.parse(snapshot.collectedAt);
   if (!Number.isFinite(collectedAt) || collectedAt > now + PUBLICATION_CLOCK_SKEW_MS ||
       Date.parse(snapshot.data?.timestamp) > collectedAt + PUBLICATION_CLOCK_SKEW_MS) throw Error("invalid-snapshot-timestamp");
-  validateCollagePublication(snapshot.data, { legacy: snapshot.publicationContractVersion === undefined, requireMethods: snapshot.publicationContractVersion === PUBLICATION_CONTRACT_VERSION, now });
+  validateCollagePublication(snapshot.data, {
+    legacy: snapshot.publicationContractVersion === undefined,
+    version: snapshot.publicationContractVersion ?? 1,
+    requireMethods: snapshot.publicationContractVersion !== undefined,
+    now,
+  });
 }
 
 export function snapshotDelivery(snapshot: StoredSnapshot, now = Date.now()): Delivery | null {
   const time = Date.parse(snapshot.collectedAt), age = now - time;
   if (snapshot.schemaVersion !== SNAPSHOT_SCHEMA || !Number.isFinite(time) || age < 0 || age > MAX_AGE_MS) return null;
   return { status: age <= FRESH_MS ? "fresh" : "stale", collectedAt: snapshot.collectedAt,
-    ageSeconds: Math.floor(age / 1000), snapshotId: snapshot.id, source: "persistent-snapshot",
+    ageSeconds: Math.floor(age / 1000), snapshotId: snapshot.id, source: "persistent-snapshot", publicationContractVersion: snapshot.publicationContractVersion ?? null,
     reasonCode: age <= FRESH_MS ? null : "collector-overdue" };
 }
 
@@ -112,7 +116,7 @@ export async function sourceHealth(env: SnapshotEnv) {
   return { status: snapshot?.delivery.status ?? "unavailable", reasonCode: snapshot ? snapshot.delivery.reasonCode : "published-snapshot-unavailable",
     timestamp: new Date().toISOString(), collector: state, runs: runs.results, delivery: snapshot?.delivery ?? null,
     sources: snapshot?.districts[0]?.measurements.map(m => ({ layerId: m.layerId, source: m.source, period: m.period,
-      observationDate: m.observationDate, vintage: m.vintage, lastAcquisitionDate: MEASURED_LAYERS.find(layer => layer.id === m.layerId)?.lastAcquisitionDate ?? null,
+      observationDate: m.observationDate, vintage: m.vintage, lastAcquisitionDate: publicationLayers(snapshot.delivery.publicationContractVersion ?? 1).find(layer => layer.id === m.layerId)?.lastAcquisitionDate ?? null,
       availablePlaces: snapshot.districts.filter(d=>d.measurements.some(x=>x.layerId===m.layerId&&x.status==='ok')).length, totalPlaces: snapshot.districts.length })) ?? [] };
   } catch { return {status:"unavailable",reasonCode:"snapshot-database-unreachable",timestamp:new Date().toISOString()}; }
 

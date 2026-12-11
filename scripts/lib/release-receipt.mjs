@@ -145,8 +145,9 @@ async function cli() {
   if (operation === 'init') { saveReceipt(resolve(path), createReceipt()); return; }
   if (operation === 'stage') {
     const [id, kind, required, command, ...commandArgs] = args;
+    // Contracts include subprocess release tests. Give the full suite room on a shared host.
     // Browser stages have measured budgets: geometry ~5 min, runtime design ~12 min (74 frames).
-    const LONG = { deploy: 600000, 'live-bytes': 600000, 'browser-geometry': 600000, 'runtime-design': 1200000 };
+    const LONG = { contracts: 360000, deploy: 600000, 'live-bytes': 600000, 'browser-geometry': 600000, 'runtime-design': 1200000 };
     const timeoutMs = LONG[id] || 180000;
     process.exitCode = await runStage(path, id, kind, required === 'required', command, commandArgs, {timeoutMs}); return;
   }

@@ -59,7 +59,7 @@ function palettePng(index, size = 256) {
 }
 
 const catalogue = JSON.parse(readFileSync("scripts/fixtures/gibs-catalogue.json", "utf8"));
-const { MEASURED_LAYERS, DOMAINS, measureLayer, groundResolutionM, tileForPoint, globalPixelForPoint, tilesForWindow, resolveIndexValue, candidateDates, windowWidthM, TILE_SIZE } =
+const { MEASURED_LAYERS, NOAA20_DAY_HEAT, NOAA20_NIGHT_HEAT, TERRA_HEAT_LAYERS, DOMAINS, measureLayer, groundResolutionM, tileForPoint, globalPixelForPoint, tilesForWindow, resolveIndexValue, candidateDates, windowWidthM, TILE_SIZE } =
   await import("../src/satellite.ts");
 const { GIBS_COLORMAPS } = await import("../src/gibs-colormaps.ts");
 const { GIBS_CATALOGUE_LATEST, GIBS_CATALOGUE_CAPTURED } = await import("../src/gibs-catalogue.ts");
@@ -251,7 +251,9 @@ ok("a palette index resolves to the quantity its colour map states", () => {
   assert.ok(top.value < 1000, `the open-ended bin reported ${top.value}, which is a colour-map artefact`);
 
   // Temperature resolves in Kelvin, and the map says Kelvin.
-  const temp = GIBS_COLORMAPS["MODIS_Terra_Land_Surface_Temp_Day_TES"];
+  const temp = GIBS_COLORMAPS[NOAA20_DAY_HEAT];
+  assert.deepEqual(temp,GIBS_COLORMAPS[NOAA20_NIGHT_HEAT], "both NOAA-20 bands use the declared temperature palette");
+  assert.deepEqual(temp,GIBS_COLORMAPS[TERRA_HEAT_LAYERS[0].id], "NASA advertises the same palette on both product generations");
   assert.equal(temp.units, "K");
   const kelvin = resolveIndexValue(temp, 100);
   assert.ok(kelvin && kelvin.value > 200 && kelvin.value < 350, `temperature bin resolved to ${kelvin?.value}`);
@@ -357,7 +359,7 @@ ok("the collage ranks districts against the whole city", () => {
 
   const perDistrict = new Map([
     ["a", [layer("MODIS_Terra_L3_NDVI_16Day", 0.9, "Vegetation index"), layer("VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance", 10, "Night radiance")]],
-    ["b", [layer("MODIS_Terra_Land_Surface_Temp_Day_TES", 305.0, "Daytime surface heat"), layer("VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance", 30, "Night radiance")]],
+    ["b", [layer(NOAA20_DAY_HEAT, 305.0, "Daytime surface heat"), layer("VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance", 30, "Night radiance")]],
     ["c", [layer("MODIS_Terra_L3_NDVI_16Day", 0.1, "Vegetation index"), layer("VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance", 20, "Night radiance")]],
   ]);
   const readings = readingsFromMeasurements(perDistrict, ["a", "b", "c"]);
@@ -390,7 +392,7 @@ ok("the collage ranks districts against the whole city", () => {
   // claims about the same measurement.
   const temp = readingsFromMeasurements(
     new Map([
-      ["a", [layer("MODIS_Terra_Land_Surface_Temp_Day_TES", 312.5, "Daytime surface heat")]],
+      ["a", [layer(NOAA20_DAY_HEAT, 312.5, "Daytime surface heat")]],
     ]),
     ["a"],
   );
@@ -440,8 +442,8 @@ ok("the collage ranks districts against the whole city", () => {
   // visible districts out of fourteen is not a city-wide comparison.
   const scoped = readingsFromMeasurements(
     new Map([
-      ["a", [layer("MODIS_Terra_Land_Surface_Temp_Day_TES", 320, "Daytime surface heat")]],
-      ["b", [layer("MODIS_Terra_Land_Surface_Temp_Day_TES", 310, "Daytime surface heat")]],
+      ["a", [layer(NOAA20_DAY_HEAT, 320, "Daytime surface heat")]],
+      ["b", [layer(NOAA20_DAY_HEAT, 310, "Daytime surface heat")]],
       ["c", []],
       ["d", []],
     ]),
@@ -645,7 +647,7 @@ ok("the prose audit reports no unsourced quantity in a description", () => {
 
 ok("ended acquisition returns no current sample and makes no tile requests", async () => {
   const { measureLayerAt } = await import("../src/satellite.ts");
-  const heat = MEASURED_LAYERS.find(layer => layer.id === "MODIS_Terra_Land_Surface_Temp_Day_TES");
+  const [heat] = TERRA_HEAT_LAYERS;
   assert.equal(heat.lastAcquisitionDate, "2026-12-01");
   const layer = {...heat, lastAcquisitionDate: new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10)};
   const point = {id:"parliament", lat:23.7605, lng:90.4018};
@@ -703,7 +705,7 @@ ok("every reason code the system can emit is classified", async () => {
     "a stale observation is not treated as an upstream condition");
   // The quiet-layer loop only walks layers that appear in the collage, so a
   // configured instrument with no rows at all must be caught before it.
-  assert.ok(/for \(const layer of MEASURED_LAYERS\)[\s\S]{0,80}byLayer\.has\(layer\.id\)/.test(gate),
+  assert.ok(/for \(const layer of layers\)[\s\S]{0,80}byLayer\.has\(layer\.id\)/.test(gate),
     "the live gate no longer fails when a configured instrument is absent from the collage");
 });
 
@@ -742,7 +744,7 @@ ok("two bands of one instrument count as one quiet instrument", async () => {
 
   // The gate must use it, or this is a library nobody calls.
   const gate = readFileSync("scripts/verify-satellite-live.mjs", "utf8");
-  assert.match(gate, /quietInstruments\(quietLayers, MEASURED_LAYERS\)/,
+  assert.match(gate, /quietInstruments\(quietLayers, layers\)/,
     "the live gate no longer groups quiet layers by instrument");
 });
 

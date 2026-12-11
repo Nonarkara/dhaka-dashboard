@@ -16,8 +16,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const { validateCollagePublication } = await import("../src/publication-contract.ts");
-const { MEASURED_LAYERS, observationMissionEnded } = await import("../src/satellite.ts");
+const { publicationLayers, validateCollagePublication } = await import("../src/publication-contract.ts");
+const { observationMissionEnded } = await import("../src/satellite.ts");
 const { quietInstruments, quietInstrumentFailure } = await import("./lib/quiet-instruments.mjs");
 
 function gateResult(result) {
@@ -30,12 +30,15 @@ const districts = areas.map(a => ({
   category: a.category ?? "", lat: a.lat, lng: a.lng,
 }));
 
-console.log(`Reading stored measurements for ${districts.length} places over ${MEASURED_LAYERS.length} satellite signals…`);
+console.log(`Reading stored measurements for ${districts.length} places…`);
 const started = Date.now();
 const response = await fetch(new URL('/api/atlas/collage',process.env.ATLAS_URL || 'https://dhaka.nonarkara.org'),{signal:AbortSignal.timeout(30000)});
 assert.ok(response.ok, 'published snapshot endpoint unavailable');
 const collage = await response.json();
-validateCollagePublication(collage);
+const version = collage.delivery?.publicationContractVersion;
+assert.ok(version === 1 || version === 2, 'published snapshot must record an instrument contract');
+validateCollagePublication(collage, { version, requireMethods: true });
+const layers = publicationLayers(version);
 assert.equal(collage.delivery?.source,'persistent-snapshot');
 assert.ok(collage.delivery.ageSeconds>=0);
 const seconds = ((Date.now() - started) / 1000).toFixed(1);
@@ -102,7 +105,7 @@ for (const m of all) {
 
 // A configured instrument that produced no rows at all is not quiet; it is
 // missing. The loop below only sees layers that appear, so check first.
-for (const layer of MEASURED_LAYERS) {
+for (const layer of layers) {
   assert.ok(byLayer.has(layer.id), `${layer.id} is configured but absent from the collage`);
 }
 
@@ -115,7 +118,7 @@ for (const [layerId, list] of byLayer) {
   for (const m of list) {
     assert.ok(m.reasonCode, `${layerId} is unavailable with no reason code`);
     assert.ok(m.value === null, `${layerId} is unavailable but carries a value`);
-    const layer = MEASURED_LAYERS.find(spec => spec.id === layerId);
+    const layer = layers.find(spec => spec.id === layerId);
     const ended = layer && observationMissionEnded(layer);
     assert.ok(UPSTREAM_REASONS.has(m.reasonCode) && (m.reasonCode !== "mission-observations-ended" || ended),
       `${layerId} is unavailable for "${m.reasonCode}", which is a fault in the instrument, not the sky`);
@@ -127,7 +130,7 @@ for (const [layerId, list] of byLayer) {
 // pipeline, not the weather — and the instrument is the declared provider,
 // so two bands of one sensor count once.
 const healthFailures = [];
-const grouped = quietInstruments(quietLayers, MEASURED_LAYERS);
+const grouped = quietInstruments(quietLayers, layers);
 const quietFailure = quietInstrumentFailure(grouped);
 if (quietFailure) healthFailures.push(quietFailure);
 
@@ -139,7 +142,7 @@ for (const q of quietLayers) {
 }
 
 // The solar resource is measured point-by-point rather than from a raster,
-// so it is not in MEASURED_LAYERS. It must still have produced readings.
+// so it is not in layers. It must still have produced readings.
 const solarAny = measured.some(m => m.layerId === "NASA_POWER_ALLSKY_SFC_SW_DWN");
 assert.ok(solarAny, "no district could be measured for the solar resource");
 

@@ -12,6 +12,10 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import "./lib/ts-resolver.mjs";
+
+const { DOMAIN_SIGNALS } = await import("../src/collage.ts");
+const { MEASURED_LAYERS } = await import("../src/satellite.ts");
 
 const walk = readFileSync("public/walk.js", "utf8");
 const app = readFileSync("public/app.js", "utf8");
@@ -286,8 +290,6 @@ ok("the paper renders its own translations", () => {
 const bnDigits = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
   .replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const collageSrc = readFileSync("src/collage.ts", "utf8");
-const satelliteSrc = readFileSync("src/satellite.ts", "utf8");
 
 const EN_NUM = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
@@ -390,27 +392,19 @@ ok("the paper's test-suite count matches the release gate", () => {
   assertBnClaim(pairFor("test suites run on every release"), "পরীক্ষা-স্যুট", suites.length);
 });
 
-ok("the paper's GIBS instrument count matches the collage", () => {
-  const signals = collageSrc.match(/const DOMAIN_SIGNALS[^=]*= \{([\s\S]*?)\n\};/);
-  assert.ok(signals, "DOMAIN_SIGNALS did not parse");
-  const instruments = [...signals[1].matchAll(/\[\s*"([^"]+)"\s*\]/g)].map((m) => m[1]);
-  assert.ok(instruments.length > 0, "no collage instruments parsed");
+ok("the paper's GIBS product count matches the collage", () => {
+  const ids = new Set(Object.values(DOMAIN_SIGNALS).flat());
+  const fromGibs = MEASURED_LAYERS.filter(layer => ids.has(layer.id) && layer.provider.startsWith("NASA GIBS"));
+  assert.ok(fromGibs.length > 0, "no GIBS products are assigned to a collage domain");
 
-  // An instrument counts as "from NASA GIBS" only when satellite.ts actually
-  // serves it from GIBS — NASA POWER is a model point, not a GIBS layer.
-  const fromGibs = instruments.filter((id) => {
-    const at = satelliteSrc.indexOf(`id: "${id}"`);
-    return at >= 0 && /provider: "NASA GIBS/.test(satelliteSrc.slice(at, at + 600));
-  });
-
-  assertEnClaims("satellite instruments from NASA GIBS", fromGibs.length);
-  assertBnClaim(pairFor("satellite instruments from NASA GIBS"), "উপগ্রহ যন্ত্র", fromGibs.length);
+  assertEnClaims("satellite products from NASA GIBS", fromGibs.length);
+  assertBnClaim(pairFor("satellite products from NASA GIBS"), "উপগ্রহ ডেটাসেট", fromGibs.length);
 
   // The diagram states the same count in digits, and it counts only the GIBS
   // layers. NASA POWER is a reanalysis model, not a satellite instrument, so
   // it is named separately in the block rather than folded into the number.
-  assert.ok(research.includes(`>${fromGibs.length} satellite instruments</text>`),
-    `the diagram does not say "${fromGibs.length} satellite instruments"`);
+  assert.ok(research.includes(`>${fromGibs.length} satellite products</text>`),
+    `the diagram does not say "${fromGibs.length} satellite products"`);
   assert.ok(research.includes("+ 1 climate reanalysis</text>"),
     "the diagram does not name the reanalysis model separately from the satellites");
 });
@@ -445,11 +439,8 @@ ok("the paper's published-layer count matches the vendored catalogue", () => {
 });
 
 ok("the paper's collage counts match the code", () => {
-  const signals = collageSrc.match(/const DOMAIN_SIGNALS[^=]*= \{([\s\S]*?)\n\};/);
-  assert.ok(signals, "DOMAIN_SIGNALS did not parse");
-  const domains = [...signals[1].matchAll(/^[ \t]{2}(?:"([^"]+)"|([a-z][a-z0-9-]*)):[ \t]*\[/gm)]
-    .map((m) => m[1] || m[2]);
-  const instruments = [...signals[1].matchAll(/\[\s*"([^"]+)"\s*\]/g)].map((m) => m[1]);
+  const domains = Object.keys(DOMAIN_SIGNALS);
+  const instruments = [...new Set(Object.values(DOMAIN_SIGNALS).flat())];
 
   const claims = [...research.matchAll(/\b([a-z-]+) domains and ([a-z-]+) instruments/gi)];
   assert.ok(claims.length > 0, "the paper no longer states the collage's domain count");

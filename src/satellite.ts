@@ -125,6 +125,49 @@ export function observationMissionEnded(layer: MeasuredLayer): boolean {
     observationAgeDays(layer.lastAcquisitionDate) > (layer.maxObservationAgeDays ?? DEFAULT_MAX_OBSERVATION_AGE_DAYS));
 }
 
+/** Retain the exact historical product specifications for stored evidence. */
+export const TERRA_HEAT_LAYERS: [MeasuredLayer, MeasuredLayer] = [
+  {
+    id: "MODIS_Terra_Land_Surface_Temp_Day_TES",
+    name: "Land surface temperature, daytime (ASTER TES)",
+    provider: "NASA GIBS / MODIS Terra",
+    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
+    tileLevel: 7,
+    unit: "K",
+    label: "Daytime surface heat",
+    label_bn: "দিনের ভূমি তাপমাত্রা",
+    domain: "environment",
+  },
+  {
+    id: "MODIS_Terra_Land_Surface_Temp_Night_TES",
+    name: "Land surface temperature, night-time (ASTER TES)",
+    provider: "NASA GIBS / MODIS Terra",
+    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
+    tileLevel: 7,
+    unit: "K",
+    label: "Night-time surface heat",
+    label_bn: "রাতের ভূমি তাপমাত্রা",
+    domain: "environment",
+  },
+];
+
+export const NOAA20_DAY_HEAT = "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Day";
+export const NOAA20_NIGHT_HEAT = "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Night";
+export const NOAA20_HEAT_BY_TERRA_ID = {
+  [TERRA_HEAT_LAYERS[0].id]: NOAA20_DAY_HEAT,
+  [TERRA_HEAT_LAYERS[1].id]: NOAA20_NIGHT_HEAT,
+};
+const NOAA20_HEAT_LAYERS: MeasuredLayer[] = TERRA_HEAT_LAYERS.map(layer => {
+  const id = NOAA20_HEAT_BY_TERRA_ID[layer.id];
+  return {
+    ...layer,
+    id,
+    name: `Land surface temperature, ${id === NOAA20_DAY_HEAT ? "daytime" : "night-time"} (VIIRS NOAA-20)`,
+    provider: "NASA GIBS / VIIRS NOAA-20",
+    lastAcquisitionDate: undefined,
+  };
+});
+
 /**
  * The measured signal set.
  *
@@ -149,28 +192,7 @@ export function observationMissionEnded(layer: MeasuredLayer): boolean {
     label_bn: "রাতের আলোক তীব্রতা",
     domain: "economy",
   },
-  {
-    id: "MODIS_Terra_Land_Surface_Temp_Day_TES",
-    name: "Land surface temperature, daytime (ASTER TES)",
-    provider: "NASA GIBS / MODIS Terra",
-    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
-    tileLevel: 7,
-    unit: "K",
-    label: "Daytime surface heat",
-    label_bn: "দিনের ভূমি তাপমাত্রা",
-    domain: "environment",
-  },
-  {
-    id: "MODIS_Terra_Land_Surface_Temp_Night_TES",
-    name: "Land surface temperature, night-time (ASTER TES)",
-    provider: "NASA GIBS / MODIS Terra",
-    lastAcquisitionDate: TERRA_LAST_ACQUISITION_DATE,
-    tileLevel: 7,
-    unit: "K",
-    label: "Night-time surface heat",
-    label_bn: "রাতের ভূমি তাপমাত্রা",
-    domain: "environment",
-  },
+  ...NOAA20_HEAT_LAYERS,
   {
     id: "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth",
     name: "Aerosol optical depth (MAIAC, MODIS Aqua + Terra)",

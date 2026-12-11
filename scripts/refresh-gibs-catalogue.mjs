@@ -109,8 +109,8 @@ const LAYERS_IN_USE = [
   // vegetation composite, a daily radiometer — so the Worker needs each
   // one's own authoritative date, not a shared window of recent days.
   "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
-  "MODIS_Terra_Land_Surface_Temp_Day_TES",
-  "MODIS_Terra_Land_Surface_Temp_Night_TES",
+  "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Day",
+  "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Night",
   "MODIS_Terra_L3_NDVI_16Day",
 ];
 const entries = LAYERS_IN_USE.map((id) => {

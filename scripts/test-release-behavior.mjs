@@ -155,11 +155,12 @@ esac
   writeFileSync(preload,`import {makePublicationFixture,refreshPublicationReadings} from ${JSON.stringify(pathToFileURL(resolve('scripts/fixtures/publication-snapshot.mjs')).href)};
 const RealDate=Date,NOW=RealDate.parse('2026-11-25T12:00:00Z');
 globalThis.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[NOW]));}static now(){return NOW;}};
-const body=makePublicationFixture();body.delivery={source:'persistent-snapshot',ageSeconds:0,status:'fresh',collectedAt:new Date().toISOString()};
+import {recordPublicationMethods,PUBLICATION_CONTRACT_VERSION} from ${JSON.stringify(pathToFileURL(resolve('src/publication-contract.ts')).href)};
+const body=makePublicationFixture();recordPublicationMethods(body);body.delivery={publicationContractVersion:PUBLICATION_CONTRACT_VERSION,source:'persistent-snapshot',ageSeconds:0,status:'fresh',collectedAt:new Date().toISOString()};
 const mode=process.env.VERIFIER_FIXTURE;
 const quiet=(layer,reason='no-observation-in-window')=>{for(const place of body.districts){const m=place.measurements.find(m=>m.layerId===layer);Object.assign(m,{status:'unavailable',value:null,min:null,max:null,mean:null,samples:0,coverage:0,reasonCode:reason});}};
 if(['partial','two-quiet','source-fault'].includes(mode))quiet('MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth',mode==='source-fault'?'colormap-unit-mismatch':'no-observation-in-window');
-if(mode==='two-quiet')quiet('MODIS_Terra_Land_Surface_Temp_Day_TES');
+if(mode==='two-quiet')quiet('VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Day');
 if(mode==='false-retirement')quiet('MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth','mission-observations-ended');
 if(mode==='low-coverage'){let count=0;for(const p of body.districts)for(const m of p.measurements)if(count++<49)Object.assign(m,{status:'unavailable',value:null,min:null,max:null,mean:null,samples:0,coverage:0,reasonCode:'cloud-or-no-observation'});}
 if(mode==='missing')for(const p of body.districts)p.measurements.pop();

@@ -57,6 +57,16 @@ export const MEASURED_LAYERS = [
     units: "K",
   },
   {
+    id: "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Day",
+    colormap: "MODIS_Land_Surface_Temp.xml",
+    units: "K",
+  },
+  {
+    id: "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Night",
+    colormap: "MODIS_Land_Surface_Temp.xml",
+    units: "K",
+  },
+  {
     id: "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth",
     colormap: "MODIS_VIIRS_AOD.xml",
     units: "1",

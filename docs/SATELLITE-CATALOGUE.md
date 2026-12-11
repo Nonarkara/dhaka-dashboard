@@ -63,10 +63,10 @@ availability and its observation dates are read from it, never guessed.
 | Layer | Quantity | Unit | Level | Ground resolution over Dhaka | Cadence |
 |---|---|---|---|---|---|
 | `VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance` | Night-time radiance | nW/(cm² sr) | 8 | 559 m | daily |
-| `MODIS_Terra_Land_Surface_Temp_Day_TES` | Land surface temperature, day | K | 7 | 1.12 km | daily |
-| `MODIS_Terra_Land_Surface_Temp_Night_TES` | Land surface temperature, night | K | 7 | 1.12 km | daily |
+| `VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Day` | Land surface temperature, day | K | 7 | 1.12 km | daily |
+| `VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Night` | Land surface temperature, night | K | 7 | 1.12 km | daily |
 | `MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth` | Aerosol optical depth | 1 | 7 | 1.12 km | daily |
-| `MODIS_Terra_L3_NDVI_16Day` | Vegetation index | 1 | 9 | 280 m | 16-day |
+| `MODIS_Terra_L3_NDVI_16Day` | Vegetation index | 1 | 9 | 280 m | archival 16-day composite |
 | `Landsat_Human_Built-up_And_Settlement_Extent` | Built-up and settlement | class | 12 | 35 m | static (2010) |
 
 Night radiance is the interesting one: it is a measurement of how much
@@ -74,9 +74,18 @@ artificial light a place leaves on after dark, which makes it a proxy for
 where economic activity is, and it is the same instrument for every district,
 so districts can be compared.
 
-The night-time land surface temperature is the other: the difference between
-a district's day and night temperature is the urban heat island, measured
-rather than asserted.
+Day and night surface temperatures describe the land at different satellite
+overpasses. An urban heat-island assessment requires a suitable comparison
+with surrounding non-urban land at a comparable observation time. The atlas
+publishes surface temperatures and their acquisition dates.
+
+NOAA-20 VIIRS replaces the retired Terra MODIS heat products for new
+publications. The instruments have different IDs and overpass times. Stored
+Terra observations keep their original product, unit and processing evidence.
+A new publication records contract version 2, and the reader accepts archived
+version 1 and original schema-3 payloads. Restoring a pre-transition Worker
+after a version 2 publication would make that publication unreadable. Revert
+through a version that retains both readers. [NASA Terra acquisition notice](https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-cease-december-1-2026)
 
 ### Other GIBS layers worth knowing about
 
