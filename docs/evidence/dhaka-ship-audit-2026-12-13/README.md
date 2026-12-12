@@ -1,0 +1,21 @@
+# Dhaka release design evidence · 13 December 2026
+
+Independent review used Chromium against a local Worker with the published building and water archives, their pinned fingerprints, and HTTP byte ranges. The production Watch response was replayed for the short-screen stress case. Two published satellite archives were replayed byte for byte for the pinned comparison. The canonical release additionally verifies the live sources and committed assets.
+
+## Walk and landmarks
+
+- **SP-04, Walk.** At 320 × 568 with doubled Bengali text, the previously accepted frame hid the current viewpoint and exposed only thin map regions. After reflow the complete two-line viewpoint, the two 120.5 × 47.7 CSS px controls, the route qualification and the optional evidence disclosure were visible together. The independent long-AQI replay measured 286 of 580 exposed canvas sample points after reflow, versus 82 of 580 before reflow. Watch started below the map, the entire three-line AQI category and its accessible name remained available, and leaving Walk returned Watch to its usual position. The browser gate exercised Next and Previous in both languages on phones, tablet and desktop and caught an intentionally displaced stop. [Before](walk-320-bn-before.png) · [After](walk-320-bn-after.png) · [Watch on focus](walk-320-bn-watch.png)
+- **SP-17, landmarks.** The old glyph stack returned 404 for Bengali and basic Latin. At the same Lalbagh camera, independent review used the Map menu to switch English → বাংলা → English in City and Heritage and read লালবাগ কেল্লা and ঢাকেশ্বরী জাতীয় মন্দির on the map. The production route also has a six-image render witness. The labels use browser shaping and the atlas fonts. MapLibre retains map positioning and collision. [Old glyph stack](heritage-bn-before.png) · [Heritage capture](heritage-bn-after.png)
+
+## Civic tasks
+
+- **Pinnacle.** Pointer selection and keyboard activation showed the 152.3 m published height and the separately linked 120 m OSM discrepancy in both languages. [Keyboard inspection](pinnacle-en.png)
+- **Shared comparison.** In both languages the Uttara brief recovered the stored night-radiance samples for 9–10 December 2026, 21.9 and 23.74 nW/(cm² sr) as displayed, the source and the archived sample bounds. Motijheel returned the localized exact-value refusal and retained its machine-readable reason. [Uttara comparison](uttara-bn.png) · [Motijheel refusal](motijheel-bn.png)
+- **Loading, unavailable, empty, overflow and partial.** The bilingual release preflight exercised a pending search, long text, a 100-result response with five shown, no matches, a missing reference asset and an injected forecast refusal. Real Retry recovered the forecast. The partial production Watch replay kept the unavailable and modeled readings explicit. The collage desk accepted interior wheel scroll in both locales.
+
+## §13 observations
+
+- The map remains the opening and its edge instruments organize the first actions. The independent opening captures at 390 × 844, 1024 × 768 and 1440 × 900 showed a 41 px header and no horizontal overflow. Ruled hairlines connect the atlas controls to the map. There is no repeating card-grid alignment to judge on the opening. The unknown route returned HTTP 404 without a dashboard shell or a footer.
+- Spacing samples isolate the small values to the menu and lens fit, button spacing and Watch hairline separators. The automated SP-18 advisory remains in the report with its selectors and values. The reviewed task geometry shows the repaired collision and an exposed working map region.
+- The opening uses three type sizes with the atlas's Barlow and Hind Siliguri faces. The reviewed painted chrome showed zero framework-default color matches out of six or seven colors. In Walk, manual canvas input stopped a held motion key, and reduced motion moved one discrete step and then held. One action leads each tested task. The source description identifies modeled air and smoke forecasts.
+- The CSS supplies the dynamic viewport height over a conventional fallback. The browser uses its fitted viewport, and the short Walk Watch has safe-area spacing below the readings. This checks layout behavior and CSS in desktop Chromium. Physical Android rendering, cutouts, paired performance and the five-person Dhaka field protocol remain unverified.

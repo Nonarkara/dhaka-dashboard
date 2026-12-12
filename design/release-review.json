@@ -1,0 +1,142 @@
+{
+  "reviewer": "Codex independent candidate reviewer",
+  "reviewedAt": "2026-12-12T19:27:32.107Z",
+  "trees": {
+    "public": "3bdaad38ccad96a0a57e0deec0f287a85aabc20a",
+    "src": "606f9ac261897ee150696b8e6caba3e69b270913"
+  },
+  "checks": {
+    "viewportUnits": {
+      "status": "reviewed",
+      "observation": "Dynamic viewport with CSS fallback and opening dimensions at three sizes.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1440-bn.png"
+      ]
+    },
+    "safeArea": {
+      "status": "reviewed",
+      "observation": "Fitted viewport and reduced usable viewport proxy with reachable content. Physical cutouts remain unverified.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/safe-area-proxy-bn.png"
+      ]
+    },
+    "shortRouteVoid": {
+      "status": "not-applicable",
+      "observation": "The atlas has no rendered footer or short shell for the HTTP 404 route.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1440-bn.png"
+      ]
+    },
+    "cardLeftDrift": {
+      "status": "not-applicable",
+      "observation": "The opening uses map-edge instruments without a card-grid row.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1440-bn.png"
+      ]
+    },
+    "primaryCtas": {
+      "status": "reviewed",
+      "observation": "Map, evidence, and Walk controls form a clear sequence without competing primary buttons.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1440-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-watch.png"
+      ]
+    },
+    "spacingAndAlignment": {
+      "status": "reviewed",
+      "observation": "Aligned Walk controls and selector-level spacing advisories on the existing compact instruments.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-watch.png"
+      ]
+    },
+    "paletteAndTypography": {
+      "status": "reviewed",
+      "observation": "Three type sizes, two house faces, and zero framework-default colors in sampled application chrome.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1440-bn.png"
+      ]
+    },
+    "signatureAndTemplate": {
+      "status": "reviewed",
+      "observation": "Ruled map instruments and attributed Dhaka-specific evidence anchor the composition.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1440-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png"
+      ]
+    },
+    "motionAndHierarchy": {
+      "status": "reviewed",
+      "observation": "Manual input interrupted a held movement key. Reduced motion produced a single discrete step.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-watch.png"
+      ]
+    },
+    "sourceTruthAndContent": {
+      "status": "reviewed",
+      "observation": "Visible height discrepancy, correctly qualified model sources, and exact archive refusals.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/uttara-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/motijheel-bn.png"
+      ]
+    },
+    "loadingEmptyErrorPartialOverflow": {
+      "status": "reviewed",
+      "observation": "Localized loading plus comparison and refusal evidence. Bilingual browser preflight supplies stress and recovery records.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/brief-bn-loading.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/uttara-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/motijheel-bn.png"
+      ]
+    },
+    "civicJourneys": {
+      "status": "reviewed",
+      "observation": "Independent bilingual Pinnacle, Uttara comparison and Motijheel refusal walkthroughs.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/uttara-bn.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/motijheel-bn.png"
+      ]
+    },
+    "bilingualLandmarksAndWalk": {
+      "status": "reviewed",
+      "observation": "Readable landmark glyphs through language changes and measured Walk geometry.",
+      "evidence": [
+        "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/heritage-bn-before.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/heritage-bn-after.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-watch.png"
+      ]
+    }
+  },
+  "findings": []
+}

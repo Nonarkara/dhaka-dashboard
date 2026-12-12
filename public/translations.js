@@ -2,6 +2,7 @@
 // Keys are the canonical English source strings.
 
 window.ATLAS_BN = {
+  "Explore Dhaka block by block through 3D buildings, river and flood evidence, MRT Line 6, the industrial economy, and modeled air quality and smoke forecasts.": "ত্রিমাত্রিক ভবন, নদী ও বন্যার তথ্যসূত্র, এমআরটি লাইন ৬, শিল্প অর্থনীতি এবং বায়ুর মান ও ধোঁয়ার মডেলভিত্তিক পূর্বাভাস দিয়ে ঢাকার পাড়া ঘুরে দেখুন।",
   "Height confidence": "উচ্চতার তথ্যের উৎস",
   "Search a place in Dhaka": "ঢাকায় স্থান খুঁজুন",
   "Search": "খুঁজুন",
@@ -21,8 +22,8 @@ window.ATLAS_BN = {
   "Heights are the map provider's, not surveyed.": "উচ্চতা মানচিত্র সরবরাহকারীর, জরিপকৃত নয়।",
   "The ground is the map's flat plane; the atlas carries no elevation model. These viewpoints are not a walking route and do not establish street access.": "মাটি মানচিত্রের সমতল; মানচিত্রে উচ্চতার মডেল নেই। এই দৃশ্যগুলো হাঁটার পথ নয় এবং রাস্তায় প্রবেশযোগ্যতা প্রমাণ করে না।",
   "Exploration tools & sources": "নিয়ন্ত্রণ ও উৎস",
-  "← Previous": "← আগের",
-  "Next →": "পরের →",
+  "Previous": "আগের",
+  "Next": "পরের",
 
   "Map viewpoints": "মানচিত্রের দৃশ্য",
 

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, createWriteStream, renameSync }
 import { dirname, join, resolve } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { sourceLensIds, validateDesignEvidence } from './design-evidence.mjs';
+import { readDesignReview, scoreReviewedDesign, sourceLensIds, validateDesignEvidence } from './design-evidence.mjs';
 
 const canonicalUrl = 'https://dhaka.nonarkara.org';
 export const REQUIRED_RELEASE_STAGES = ['writer-check','types','local-files','contracts','browser-geometry','migrations','stamp','deploy','static-entry','api','live-bytes','gibs','satellite','snapshots','population','planning','runtime-design'];
@@ -117,9 +117,21 @@ export async function runStage(receiptPath, id, kind, required, command, args, {
         buildId, sourceCommit:receipt.sourceCommit, startedAt:stage.startedAt, finishedAt:stage.finishedAt, local,
         lenses:sourceLensIds(safeRead('public/index.html')), allowBlocked:true,
       });
-      if (!local) receipt.design = stage.design;
       if (stage.design.status === 'blocked') {
         stage.status = 'failed'; stage.exitCode ||= 1; stage.reasonCode ||= 'blocking-design-findings';
+      } else if (stage.status === 'passed') {
+        const review = readDesignReview(receipt.sourceCommit);
+        const inputs = local ? [stage.design] :
+          [receipt.stages.find(candidate => candidate.id === 'browser-geometry').design, stage.design];
+        stage.design.signoff = scoreReviewedDesign(inputs, review);
+        stage.design.reviewer = review.reviewer;
+        if (stage.design.signoff.status !== 'complete') {
+          stage.status = 'failed'; stage.exitCode ||= 1; stage.reasonCode = 'design-signoff-failed';
+        }
+      }
+      if (!local) {
+        const {signoff,score} = stage.design;
+        receipt.design = signoff ? {...stage.design, status:signoff.status, score:signoff, runtimeScore:score} : stage.design;
       }
     } catch (error) {
       stage.status = 'failed'; stage.exitCode ||= 1; stage.reasonCode ||= 'invalid-design-evidence';

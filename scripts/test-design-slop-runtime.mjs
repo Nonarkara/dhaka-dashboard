@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { PATTERNS } from './lib/slop-patterns.mjs';
 import {
   findDesignIssues, coverageOf, assertEveryMeasurementIsJudged,
-  NOT_IMPLEMENTED, STRESS_VIEWPORT, JUDGED, EVIDENCE_ONLY,
+  NOT_IMPLEMENTED, STRESS_VIEWPORT, JUDGED, EVIDENCE_ONLY, CONTENT_STATES, SCROLL_SURFACES, SWEEP_WIDTHS, scoreDesign,
 } from './lib/design-evidence.mjs';
 
 const CLEAN = {
@@ -258,12 +258,12 @@ rule('a measurement nobody judges is refused', () => {
 
 rule('every declared property is measured or carries a reason', () => {
   const declared = [...new Set(PATTERNS.filter(p => p.runtime).map(p => p.runtime))];
+  const languages = ['en', 'bn'];
   const full = reportOf([caseOf({}, 'en'), caseOf({}, 'bn')], {
-    sweeps: [{lang: 'en', checked: 1, offenders: []}],
-    stress: [{viewport: STRESS_VIEWPORT, lang: 'en', state: 'long-string', status: 'ok', overflowX: 0, clipped: [], collapsed: []}],
-    refusals: [{viewport: STRESS_VIEWPORT, lang: 'en', status: 'ok',
-      available: {panel: {height: 60}}, refused: {panel: {height: 60, visible: true}, reasonVisible: true}}],
-    scroll: [{viewport: STRESS_VIEWPORT, lang: 'en', status: 'not-applicable', reasonCode: 'page-does-not-scroll'}],
+    sweeps: languages.map(lang => ({lang, frames:SWEEP_WIDTHS.map(width => ({width}))})),
+    stress: languages.flatMap(lang => CONTENT_STATES.map(state => ({lang, state, status:'ok'}))),
+    refusals: languages.map(lang => ({lang, status:'ok'})),
+    scroll: languages.flatMap(lang => SCROLL_SURFACES.map(selector => ({lang, selector, status:'not-applicable'}))),
   });
   const coverage = coverageOf(full);
   assert.equal(coverage.declared, declared.length);
@@ -276,6 +276,21 @@ rule('every declared property is measured or carries a reason', () => {
   for (const name of Object.keys(NOT_IMPLEMENTED)) {
     assert.ok(declared.includes(name), `NOT_IMPLEMENTED names a property the law does not declare: ${name}`);
   }
+});
+
+rule('S0 and S1 block at partial coverage and score uses the guide deductions', () => {
+  const axes = ['spatial','distinctiveness','rhythm','truthfulness'];
+  const findings = [
+    {pattern:'SP-18',severity:'S2',selector:'main'},
+    {pattern:'ST-13',severity:'S2',selector:'aside'},
+    {pattern:'TP-01',severity:'S1',selector:'body'},
+  ];
+  assert.equal(scoreDesign(findings).status, 'blocked');
+  assert.equal(scoreDesign(findings).total, null);
+  assert.equal(scoreDesign([{pattern:'SP-01',severity:'S0'}]).status, 'blocked');
+  const score = scoreDesign(findings, axes);
+  assert.deepEqual(axes.map(axis => score.axes[axis].score), [37,15,15,5]);
+  assert.equal(score.total, 72);
 });
 
 rule('every judged rule names a real pattern and every measured key is judged', () => {

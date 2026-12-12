@@ -418,8 +418,8 @@
   function renderStopButtons() {
     const prev = $('#atlas-walk-prev');
     const next = $('#atlas-walk-next');
-    if (prev) {prev.textContent=tr('← Previous','← আগের');prev.setAttribute('aria-label',tr('Previous map viewpoint','আগের মানচিত্রের দৃশ্য'));}
-    if (next) {next.textContent=tr('Next →','পরের →');next.setAttribute('aria-label',tr('Next map viewpoint','পরের মানচিত্রের দৃশ্য'));}
+    if (prev) {prev.textContent=tr('Previous','আগের');prev.setAttribute('aria-label',tr('Previous map viewpoint','আগের মানচিত্রের দৃশ্য'));}
+    if (next) {next.textContent=tr('Next','পরের');next.setAttribute('aria-label',tr('Next map viewpoint','পরের মানচিত্রের দৃশ্য'));}
   }
 
   function render() {

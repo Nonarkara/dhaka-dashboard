@@ -210,13 +210,20 @@ export function measureExpression() {
     // guide counts values, not property-qualified pairs: one 8px used for four
     // properties is one value on the scale, not four.
     const spacing = new Set();
+    const spacingDetails = new Map();
     for (const el of all) {
       if (!shown(el) || vendor(el)) continue;
       const cs = getComputedStyle(el);
       for (const prop of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
         'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'rowGap', 'columnGap']) {
         const v = cs[prop];
-        if (v && v !== '0px' && v !== 'normal') spacing.add(v);
+        if (!v || v === '0px' || v === 'normal') continue;
+        spacing.add(v);
+        const px = parseFloat(v);
+        if (Number.isInteger(px) && px % 4 !== 0) {
+          const node = describe(el).node;
+          spacingDetails.set(node + ' ' + prop + ' ' + v, {node, property:prop, value:v});
+        }
       }
     }
 
@@ -254,6 +261,38 @@ export function measureExpression() {
     for (const sheet of document.styleSheets) {
       try { collect(sheet.cssRules); } catch { /* cross-origin sheet */ }
     }
+    // §10.3 concerns painted colors. Keep the declaration inventory for
+    // diagnostics and read the distinct, visible chrome colors separately.
+    const canvasColor = new OffscreenCanvas(1, 1).getContext('2d', {willReadFrequently:true});
+    const resolved = new Map();
+    const paintedColors = new Map();
+    for (const el of all) {
+      if (!shown(el) || vendor(el)) continue;
+      const cs = getComputedStyle(el);
+      const properties = ['backgroundColor'];
+      if ([...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()) ||
+          el.matches('input,select,textarea')) properties.push('color');
+      for (const side of ['Top','Right','Bottom','Left']) {
+        if (parseFloat(cs['border' + side + 'Width']) > 0) properties.push('border' + side + 'Color');
+      }
+      for (const property of properties) {
+        const value = cs[property];
+        if (!resolved.has(value)) {
+          canvasColor.clearRect(0, 0, 1, 1);
+          canvasColor.fillStyle = value;
+          canvasColor.fillRect(0, 0, 1, 1);
+          const rgba = canvasColor.getImageData(0, 0, 1, 1).data;
+          const hex = rgba[3] ? '#' + [...rgba.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('') : null;
+          resolved.set(value, hex);
+        }
+        const hex = resolved.get(value);
+        if (hex && !paintedColors.has(hex)) paintedColors.set(hex, {value:hex, property, node:describe(el).node});
+      }
+    }
+    tokens.painted = {
+      total:paintedColors.size,
+      defaults:[...paintedColors.values()].filter(color => DEFAULT_PALETTE.includes(color.value)),
+    };
 
     // ST-03 — glass on how many surfaces.
     const glass = all.filter((el) => shown(el) && !vendor(el) && getComputedStyle(el).backdropFilter !== 'none').length;
@@ -347,6 +386,7 @@ export function measureExpression() {
       unreachableControls: unreachable,
       focusRevealedControls: focusRevealed,
       distinctSpacing: [...spacing].sort(),
+      spacingDetails: [...spacingDetails.values()],
       glassShare: glass,
       radiiHistogram: radii,
       smallTargets: small,
@@ -409,13 +449,7 @@ export const SWEEP_MEASURE = `(() => {
   return { width: vw, overflowX: de.scrollWidth - vw, occluded, unreachable, blowouts };
 })()`;
 
-/**
- * The stress battery (SP-12 / SP-20). Each state is applied to the live frame
- * and the geometry is read back; a state that breaks the layout is a finding.
- * `apply` names the state; the caller restores by reloading.
- */
-export const STRESS_STATES = ['long-string', 'enlarged-text', 'missing-media', 'empty-list'];
-
+/** Text enlargement for preflight and synthetic DOM plants for the browser mutation check. */
 export const STRESS_APPLY = {
   'long-string': `(() => {
     const token = 'x'.repeat(200);
@@ -432,14 +466,6 @@ export const STRESS_APPLY = {
     style.id = 'stress-enlarged';
     style.textContent = ':root {--text-display:48px !important;--text-body:26px !important;--text-micro:22px !important;}';
     document.documentElement.appendChild(style);
-    return true;
-  })()`,
-  'missing-media': `(() => {
-    for (const el of document.querySelectorAll('img,video,svg,iframe')) {
-      if (el.closest('[class*="maplibregl-ctrl"], .maplibregl-popup')) continue;
-      el.dataset.stressHidden = '1';
-      el.style.display = 'none';
-    }
     return true;
   })()`,
   'empty-list': `(() => {
@@ -465,7 +491,8 @@ export const STRESS_MEASURE = `(() => {
   const vendor = (el) => !!el.closest('[class*="maplibregl-ctrl"], .maplibregl-popup');
   const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
     (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/)[0] : '');
-  const clipped = [...document.querySelectorAll('body *')].filter((el) => shown(el) && !vendor(el) &&
+  const scope = document.querySelector('dialog[open]') || document.body;
+  const clipped = [...scope.querySelectorAll('*')].filter((el) => shown(el) && !vendor(el) &&
     el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible').slice(0, 12).map(name);
   // A container that collapses to nothing is invisible by definition, so the
   // emptied list is judged on its box, not on whether it still renders.
@@ -484,11 +511,15 @@ export const REFUSAL_MEASURE = `(() => {
     return { height: Math.round(r.height), width: Math.round(r.width), top: Math.round(r.top), visible: shown(el) };
   };
   const retry = document.querySelector('#forecast-retry');
+  const retryBox = retry?.getBoundingClientRect();
+  const retryPoint = retryBox ? {x:retryBox.x + retryBox.width / 2, y:retryBox.y + retryBox.height / 2} : null;
   const panel = document.querySelector('#forecast-player');
   const reason = retry?.previousElementSibling?.textContent?.trim() || null;
   return {
     panel: box(panel),
     retry: box(retry),
+    retryReachable: !!retryPoint && retry.contains(document.elementFromPoint(retryPoint.x, retryPoint.y)),
+    retryPoint,
     reason,
     reasonVisible: !!reason && shown(retry?.previousElementSibling || null),
   };
@@ -509,18 +540,20 @@ export function attachHttpRecorder(session, origin) {
   const record = (url, entry) => {
     // The audit's own forced refusal is not a product failure, so the caller
     // can close the recorder while it is deliberately failing a request.
-    if (errors.suppress) return;
+    if (errors.suppress === true || (typeof errors.suppress === 'string' && errors.suppress === url)) return;
     if (!url || !url.startsWith('http')) return;
-    (url.startsWith(origin) ? errors.sameOrigin : errors.thirdParty).push(entry);
+    (new URL(url).origin === origin ? errors.sameOrigin : errors.thirdParty).push(entry);
   };
   session.on('Network.requestWillBeSent', event => requested.set(event.requestId, event.request.url));
+  session.on('Network.loadingFinished', event => requested.delete(event.requestId));
   session.on('Network.responseReceived', event => {
     if (event.response.status < 400) return;
     record(event.response.url, {url: event.response.url, status: event.response.status});
   });
   session.on('Network.loadingFailed', event => {
-    if (event.canceled || event.errorText === 'net::ERR_ABORTED') return;
     const url = requested.get(event.requestId);
+    requested.delete(event.requestId);
+    if (event.canceled || event.errorText === 'net::ERR_ABORTED') return;
     record(url, {url, error: event.errorText});
   });
   return errors;

@@ -769,6 +769,7 @@ html[lang="bn"] .watch-label { letter-spacing: 0; }
   display: block;
   width: 100%;
   text-align: left;
+  overflow-wrap: anywhere;
   padding: 6px 8px;
   background: transparent;
   color: var(--ink);

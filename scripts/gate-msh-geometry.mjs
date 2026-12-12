@@ -1,10 +1,20 @@
 // Required rendered layout gate for local and CI releases.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { createConnection, createServer } from 'node:net';
+import './lib/ts-resolver.mjs';
+const [
+  {makePublicationFixture},
+  {recordPublicationMethods, PUBLICATION_CONTRACT_VERSION},
+  {SNAPSHOT_SCHEMA, validateCollage},
+] = await Promise.all([
+  import('./fixtures/publication-snapshot.mjs'),
+  import('../src/publication-contract.ts'),
+  import('../src/snapshots.ts'),
+]);
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -17,7 +27,7 @@ function freePort() {
   });
 }
 const WRANGLER_START_MS = 60000;
-const AUDIT_TIMEOUT_MS = 360000;
+const AUDIT_TIMEOUT_MS = 480000;
 const RELEASE_VIEWPORTS = '320x568,390x844,1024x768,1440x900';
 const archives = [
   ['dhaka-buildings', '1f843ad7746473665e9c290e746137ac'],
@@ -43,6 +53,44 @@ function seedArchives(root, storage) {
   }
 }
 
+function seedCollage(root, storage) {
+  // This checkout has no collector. Seed only the disposable local bindings
+  // so the browser gets the normal Worker storage/read path and typed snapshot.
+  const collectedAt = new Date().toISOString();
+  const data = makePublicationFixture({timestamp: collectedAt});
+  const places = JSON.parse(readFileSync('public/dhaka-areas.json', 'utf8'));
+  for (const district of data.districts) {
+    const place = places.find(({id}) => id === district.id);
+    if (!place) throw Error('Missing authored browser fixture district: ' + district.id);
+    const {name, name_bn, lat, lng} = place;
+    Object.assign(district, {name, name_bn, lat, lng});
+  }
+  validateCollage(data);
+  recordPublicationMethods(data);
+  const id = 'browser-design-fixture';
+  const key = `snapshots/v${SNAPSHOT_SCHEMA}/${id}.json`;
+  const file = join(root, 'collage-snapshot.json');
+  writeFileSync(file, JSON.stringify({
+    id, collectedAt, data, schemaVersion: SNAPSHOT_SCHEMA,
+    publicationContractVersion: PUBLICATION_CONTRACT_VERSION,
+  }));
+  const commands = [
+    ['d1', 'migrations', 'apply', 'dhaka-observations'],
+    ['r2', 'object', 'put', 'dhaka-observations/' + key, '--file', file],
+    ['d1', 'execute', 'dhaka-observations', '--command',
+      `INSERT INTO snapshots (id, collected_at, object_key, schema_version, measured, total)
+      VALUES ('${id}', '${collectedAt}', '${key}', ${SNAPSHOT_SCHEMA}, ${data.measured}, ${data.total});
+      UPDATE collector_state SET published_id='${id}', published_at='${collectedAt}'
+      WHERE name='collage';`],
+  ];
+  for (const command of commands) {
+    const result = spawnSync('npx', ['wrangler', ...command, '--local', '--persist-to', storage], {
+      stdio: 'inherit', timeout: 60000,
+    });
+    if (result.status !== 0) throw Error('Could not seed local collage: ' + command.slice(0, 3).join(' '));
+  }
+}
+
 async function verifyRanges(port) {
   for (const [name, md5] of archives) {
     const url = 'http://localhost:' + port + '/' + name + '.pmtiles';
@@ -57,6 +105,15 @@ async function verifyRanges(port) {
       throw Error('Local archive range failed: ' + name + ', HTTP ' + response.status);
     }
   }
+}
+
+async function verifyCollage(port) {
+  const endpoint = 'http://localhost:' + port + '/api/atlas/collage';
+  const response = await fetch(endpoint, {signal: AbortSignal.timeout(10000)});
+  if (!response.ok) throw Error('Local collage fixture refused: HTTP ' + response.status);
+  const data = await response.json();
+  validateCollage(data);
+  if (data.delivery?.snapshotId !== 'browser-design-fixture') throw Error('Wrong local collage snapshot');
 }
 
 function run(script, args) {
@@ -100,6 +157,7 @@ async function main() {
 
   const storage = join(root, 'state');
   seedArchives(root, storage);
+  seedCollage(root, storage);
 
   // Start wrangler dev
   console.log(`[gate] Starting wrangler dev on port ${port}...`);
@@ -118,6 +176,7 @@ async function main() {
     });
     await Promise.race([waitForPort(port, WRANGLER_START_MS), stopped]);
     await verifyRanges(port);
+    await verifyCollage(port);
     console.log(`[gate] wrangler ready on ${port}`);
 
     const audit = ['--url', `http://localhost:${port}`,

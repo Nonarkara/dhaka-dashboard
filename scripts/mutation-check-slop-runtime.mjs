@@ -62,6 +62,7 @@ async function open(lens = 'city') {
   const url = new URL(BASE);
   url.searchParams.set('lang', LANG);
   url.searchParams.set('mutation', String(navigation));
+  if (url.hostname === 'localhost') url.searchParams.set('basemap', 'fabric');
   await session.send('Emulation.setDeviceMetricsOverride', {
     width: VIEWPORT.width, height: VIEWPORT.height, deviceScaleFactor: 1, mobile: false,
   });
@@ -269,11 +270,17 @@ const MUTATIONS = [
         const style = document.createElement('style');
         const defaults = ['#667eea', '#764ba2', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899',
           '#3b82f6', '#10b981', '#22d3ee'];
-        // Enough defaults to outweigh the project's own colour tokens, so the
-        // ratio — not just the presence of a purple — is what fires.
-        const groups = 'abcdefghijklmno'.split('');
-        style.textContent = ':root {' + groups.map(group =>
-          defaults.map((hex, index) => `--mutation-${group}-${index}:${hex};`).join('')).join('') + '}';
+        // Paint the defaults throughout the visible chrome. Declaring unused
+        // custom properties cannot change the painted-color ratio.
+        style.textContent = 'body *{color:#667eea!important;background-color:#764ba2!important;border-color:#6366f1!important}';
+        const host = document.createElement('div');
+        for (const value of defaults) {
+          const sample = document.createElement('span');
+          sample.textContent = 'sample';
+          sample.style.setProperty('background-color', value, 'important');
+          host.appendChild(sample);
+        }
+        document.body.appendChild(host);
         document.head.appendChild(style);
       });
       return judge();

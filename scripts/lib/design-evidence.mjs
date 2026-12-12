@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
-import {TASKS, TASK_VIEWPORTS} from './atlas-audit-states.mjs';
+import {TASKS, TASK_VIEWPORTS, verifyWalkGeometry} from './atlas-audit-states.mjs';
 import {DEFAULT_PALETTE, PATTERNS, STARTER_FONTS} from './slop-patterns.mjs';
 
 export const LANGUAGES = ['en', 'bn'];
@@ -69,6 +70,7 @@ export const JUDGED = {
  */
 export const EVIDENCE_ONLY = {
   focusRevealedControls: 'SP-13 — a control that focus brings into view is the skip-link pattern, not a phantom',
+  spacingDetails: 'SP-18 — selector and CSS property behind each measured off-scale value',
 };
 
 /** Faces the canon bans as a primary voice, beside the guide's starter pack. */
@@ -107,10 +109,11 @@ const jaccard = (a, b) => {
  * is stale or partial evidence, and a missing key must never read as a pass —
  * so the judge refuses the case instead of skipping the rule.
  */
-export const REQUIRED_MEASUREMENTS = [...Object.keys(JUDGED), ...Object.keys(EVIDENCE_ONLY)];
+export const REQUIRED_MEASUREMENTS = [...Object.keys(JUDGED), 'focusRevealedControls'];
 
 export function assertMeasurementsComplete(measurements, where) {
-  const missing = REQUIRED_MEASUREMENTS.filter(key => measurements?.[key]?.value === undefined);
+  const missing = REQUIRED_MEASUREMENTS.filter(key =>
+    measurements?.[key]?.status !== 'ok' || measurements[key].value == null);
   if (missing.length) {
     throw new Error(`${where}: record is missing ${missing.join(', ')} — a rule cannot be skipped by omitting its measurement`);
   }
@@ -193,15 +196,17 @@ function caseFindings(c) {
     const px = parseFloat(entry);
     return Number.isInteger(px) && px % SPACING_SCALE_PX !== 0;
   });
-  if (offScale.length) add('SP-18','S2','html',{offScale,scale:SPACING_SCALE_PX});
+  if (offScale.length) add('SP-18','S2','html',{offScale,scale:SPACING_SCALE_PX,
+    selectors:c.measurements.spacingDetails?.value || []});
 
   // ST-01 / ST-09 — a framework default nobody chose.
-  const tokens = value('tokenInventory');
+  const inventory = value('tokenInventory');
+  const tokens = inventory.painted || inventory;
   const purples = tokens.defaults.filter(entry => DEFAULT_PURPLES.has(entry.value));
   if (purples.length) add('ST-01','S2',':root',{defaultPalette:purples});
   const ratio = tokens.total ? tokens.defaults.length / tokens.total : 0;
   if (ratio > DEFAULT_TOKEN_RATIO_MAX) {
-    add('ST-09','S1',':root',{defaultTokenRatio:Number(ratio.toFixed(3)),maximum:DEFAULT_TOKEN_RATIO_MAX,
+    add('ST-09','S1',':root',{defaultTokenRatio:ratio,maximum:DEFAULT_TOKEN_RATIO_MAX,
       defaults:tokens.defaults,total:tokens.total});
   }
 
@@ -250,6 +255,10 @@ function caseFindings(c) {
 
 export function findDesignIssues(report) {
   const findings = [];
+  if (report.landmarkLabels?.status === 'failed') {
+    findings.push({pattern:'SP-17',severity:'S1',selector:'#atlas-map',lane:'R',
+      evidence:{reasonCode:report.landmarkLabels.reasonCode,detail:report.landmarkLabels.detail}});
+  }
   const perCase = report.cases.map(c => ({c, findings: caseFindings(c)}));
   for (const entry of perCase) findings.push(...entry.findings);
 
@@ -266,7 +275,7 @@ export function findDesignIssues(report) {
     if (!pair.en || !pair.bn) continue;
     const english = new Set(pair.en.findings.map(signature));
     for (const finding of pair.bn.findings) {
-      if (english.has(signature(finding))) continue;
+      if (english.has(signature(finding)) || finding.severity === 'S2' || finding.severity === 'S3') continue;
       findings.push({pattern:'SP-22', severity:'S1', selector:finding.selector, lane:'R',
         lang:'bn', lens:finding.lens, viewport:finding.viewport,
         evidence:{onlyIn:'bn', pattern:finding.pattern, severity:finding.severity, detail:finding.evidence}});
@@ -316,7 +325,7 @@ export function findDesignIssues(report) {
     if (state.status !== 'ok') continue;
     const base = {lang:state.lang, viewport:state.viewport, lane:'R'};
     if (state.overflowX > 2 || state.clipped.length) {
-      findings.push({pattern:'SP-12', severity:'S1', selector:'html', ...base,
+        findings.push({pattern:'SP-12', severity:state.overflowX > 2 ? 'S0' : 'S1', selector:'html', ...base,
         evidence:{state:state.state, overflowX:state.overflowX, clipped:state.clipped}});
     }
     if (state.collapsed.length) {
@@ -342,7 +351,7 @@ export function findDesignIssues(report) {
   for (const scroll of report.scroll || []) {
     if (scroll.status !== 'ok') continue;
     if (!scroll.monotonic || scroll.trapped) {
-      findings.push({pattern:'SP-14', severity:'S1', selector:'html', lane:'R',
+      findings.push({pattern:'SP-14', severity:'S1', selector:scroll.selector || 'html', lane:'R',
         lang:scroll.lang, viewport:scroll.viewport,
         evidence:{monotonic:scroll.monotonic, trapped:scroll.trapped, steps:scroll.steps}});
     }
@@ -365,17 +374,26 @@ export function findDesignIssues(report) {
  */
 export function coverageOf(report) {
   const declared = [...new Set(PATTERNS.filter(p => p.runtime).map(p => p.runtime))];
-  const keys = new Set(Object.keys(report.cases.find(item => item.ready)?.measurements || {}));
-  const langs = new Set(report.cases.filter(item => item.ready).map(item => item.lang));
+  const frames = report.cases.filter(item => item.ready);
+  const keys = new Set(Object.keys(frames[0]?.measurements || {}).filter(key =>
+    frames.every(frame => frame.measurements?.[key]?.status === 'ok' && frame.measurements[key].value != null)));
+  const bilingual = new Map();
+  for (const {viewport, lang, lens} of frames) {
+    const key = lensKey({viewport, lang:'', lens});
+    if (!bilingual.has(key)) bilingual.set(key, new Set());
+    bilingual.get(key).add(lang);
+  }
   const sources = {
     sections: () => keys.has('sections'),
     tokenInventory: () => keys.has('tokenInventory'),
-    sweeps: () => (report.sweeps || []).length > 0,
-    stress: () => (report.stress || []).some(state => state.status === 'ok'),
-    refusals: () => (report.refusals || []).some(refusal => refusal.status === 'ok'),
-    http: () => !!report.http,
-    scroll: () => (report.scroll || []).length > 0,
-    bilingual: () => langs.has('en') && langs.has('bn'),
+    sweeps: () => LANGUAGES.every(lang => report.sweeps?.some(row => row.lang === lang && row.frames?.length === SWEEP_WIDTHS.length)),
+    stress: () => LANGUAGES.every(lang => CONTENT_STATES.every(state =>
+      report.stress?.some(row => row.lang === lang && row.state === state && row.status === 'ok'))),
+    refusals: () => LANGUAGES.every(lang => report.refusals?.some(row => row.lang === lang && row.status === 'ok')),
+    http: () => Array.isArray(report.http?.sameOrigin) && Array.isArray(report.http?.thirdParty),
+    scroll: () => LANGUAGES.every(lang => SCROLL_SURFACES.every(selector =>
+      report.scroll?.some(row => row.lang === lang && row.selector === selector && ['ok','not-applicable'].includes(row.status)))),
+    bilingual: () => bilingual.size > 0 && [...bilingual.values()].every(pair => LANGUAGES.every(lang => pair.has(lang))),
   };
   const coveredBy = {
     duplicateSections:'sections', sectionMaxWidths:'sections', defaultTokenRatio:'tokenInventory',
@@ -419,8 +437,12 @@ export const NOT_IMPLEMENTED = {
 
 /** Every width the sweep visits between the measured frames. */
 export const SWEEP = {step: 16, min: 320, max: 1920};
+export const SWEEP_WIDTHS = Array.from({length:(SWEEP.max - SWEEP.min) / SWEEP.step + 1}, (_, index) =>
+  SWEEP.min + index * SWEEP.step);
 /** The stress battery runs where the canon says to build first. */
 export const STRESS_VIEWPORT = {width: 390, height: 844, scale: 100};
+export const CONTENT_STATES = ['long-string','enlarged-text','missing-media','empty-list','large-list'];
+export const SCROLL_SURFACES = ['html','#collage-dialog .modal-body'];
 
 /** A measurement nobody judges is a measurement that cannot fail. */
 export function assertEveryMeasurementIsJudged(measuredKeys) {
@@ -430,51 +452,149 @@ export function assertEveryMeasurementIsJudged(measuredKeys) {
   }
 }
 
-// Section 13: a completed review scores four axes out of 100.
-// spatial (40): SP/MO-family findings. distinctiveness (25): ST-family.
-// rhythm (20): AX-family. truthfulness (15): CP-family.
-export function scoreDesign(findings, coverage) {
-  const unique = new Map(findings.map(item => [signature(item),item]));
-  const points = {S0:25,S1:10,S2:3,S3:1};
-  const blocked = findings.some(item => item.severity === 'S0' || item.severity === 'S1');
-
-  const axisOf = item => {
-    const family = item.pattern.slice(0,2);
-    if (family === 'SP' || family === 'MO') return 'spatial';
-    if (family === 'ST') return 'distinctiveness';
-    if (family === 'AX') return 'rhythm';
-    if (family === 'CP') return 'truthfulness';
-    return 'spatial';
+// §13 scores a defect once when it recurs at several sizes or in both languages.
+export function scoreDesign(findings, assessedAxes = []) {
+  const unique = [...new Map([...findings].sort((a, b) => b.severity.localeCompare(a.severity)).map(item => [
+    JSON.stringify([item.pattern, item.selector || item.file]),item
+  ])).values()];
+  const count = filter => unique.filter(filter).length;
+  const has = filter => unique.some(filter);
+  const geometry = item => /^(SP|AX)-/.test(item.pattern);
+  const styles = new Set(unique.filter(item => /^ST-/.test(item.pattern)).map(item => item.pattern));
+  const motion = new Set(unique.filter(item => /^MO-/.test(item.pattern)).map(item => item.pattern));
+  const deductions = {
+    spatial: 25 * count(item => item.severity === 'S0') +
+      10 * count(item => item.severity === 'S1' && geometry(item)) +
+      3 * count(item => item.severity === 'S2' && geometry(item)),
+    distinctiveness: 15 * Number(has(item => item.evidence?.defaultTokenRatio > 0.6)) +
+      10 * Number(has(item => /^TP-/.test(item.pattern) && item.severity === 'S1')) +
+      (styles.size > 1 ? Math.min(15, 3 * styles.size) : 0),
+    rhythm: 5 * count(item => ['SP-06','SP-18','SP-19'].includes(item.pattern)) +
+      5 * Number(styles.has('ST-18')) + 5 * Number(motion.size > 1),
+    truthfulness: 10 * Number(has(item => ['ST-13','CP-06'].includes(item.pattern))) +
+      3 * new Set(unique.filter(item => /^CP-/.test(item.pattern) && item.pattern !== 'CP-06')
+        .map(item => item.pattern)).size + 5 * count(item => item.pattern === 'SP-20'),
   };
+  const axes = Object.fromEntries(Object.entries(AXES).map(([axis, max]) => {
+    const provenDeductions = Math.min(max, deductions[axis]);
+    const assessed = assessedAxes.includes(axis);
+    return [axis, {status:assessed ? 'ok' : 'incomplete', score:assessed ? max - provenDeductions : null,
+      max, provenDeductions, reasonCode:assessed ? null : 'requires-combined-runtime-and-independent-review'}];
+  }));
+  const total = Object.values(axes).every(axis => axis.score !== null)
+    ? Object.values(axes).reduce((sum, axis) => sum + axis.score, 0) : null;
+  const blocked = findings.some(item => item.severity === 'S0' || item.severity === 'S1') || (total !== null && total < 85);
+  return {rubric:'design-slop-field-guide-13.1', status:blocked ? 'blocked' : total === null ? 'incomplete' : 'complete',
+    total, axes};
+}
 
-  const axes = {};
-  for (const [axis, max] of Object.entries(AXES)) {
-    const axisFindings = [...unique.values()].filter(item => axisOf(item) === axis);
-    const deductions = Math.min(max, axisFindings.reduce((n,item) => n+(points[item.severity] || 0),0));
-    axes[axis] = {
-      status: deductions >= max ? 'blocked' : 'ok',
-      score: max - deductions,
-      max,
-      provenDeductions: deductions,
-      reasonCode: deductions >= max ? 'axis-exhausted' : null,
-    };
+export const DESIGN_REVIEW_PATH = 'design/release-review.json';
+export const DESIGN_REVIEW_CHECKS = [
+  'viewportUnits','safeArea','shortRouteVoid','cardLeftDrift','primaryCtas',
+  'spacingAndAlignment','paletteAndTypography','signatureAndTemplate','motionAndHierarchy',
+  'sourceTruthAndContent','loadingEmptyErrorPartialOverflow','civicJourneys','bilingualLandmarksAndWalk',
+];
+
+export function designReviewTrees(sourceCommit) {
+  return Object.fromEntries(['public','src'].map(path => [path,
+    execFileSync('git',['rev-parse',sourceCommit + ':' + path],{encoding:'utf8'}).trim()]));
+}
+
+export function readDesignReview(sourceCommit) {
+  const review = JSON.parse(execFileSync('git',['show',sourceCommit + ':' + DESIGN_REVIEW_PATH],{encoding:'utf8'}));
+  assert.deepEqual(review.trees, designReviewTrees(sourceCommit), 'design review names a different product tree');
+  assert.ok(review.reviewer && Number.isFinite(Date.parse(review.reviewedAt)), 'missing independent reviewer or date');
+  assert.deepEqual(Object.keys(review.checks).sort(), [...DESIGN_REVIEW_CHECKS].sort(),
+    'independent design review criteria are incomplete');
+  const evidencePath = /^docs\/evidence\/[\w\-/]+\.(md|png|json)$/;
+  for (const [name, check] of Object.entries(review.checks)) {
+    assert.ok(['reviewed','not-applicable'].includes(check.status) && check.observation?.trim() &&
+      check.evidence?.length && check.evidence.every(path => evidencePath.test(path)),
+    name + ': missing independent review evidence or disposition');
   }
+  for (const path of new Set(Object.values(review.checks).flatMap(check => check.evidence))) {
+    execFileSync('git',['cat-file','-e',sourceCommit + ':' + path]);
+  }
+  assert.ok(Array.isArray(review.findings) && review.findings.every(item =>
+    PATTERNS.some(pattern => pattern.id === item.pattern) && /^S[0-3]$/.test(item.severity) &&
+    item.selector && item.evidence), 'independent findings require a documented pattern and evidence');
+  return review;
+}
 
-  const total = Object.values(axes).reduce((n,a) => n+a.score,0);
-  const coverageComplete = coverage && coverage.measured >= coverage.declared;
-  const status = !coverageComplete ? 'incomplete' : (blocked ? 'blocked' : 'complete');
-  return {
-    rubric:'design-slop-field-guide-13.1',
-    status,
-    total: coverageComplete ? total : null,
-    axes,
-  };
+export function scoreReviewedDesign(stages, review) {
+  const findings = [...stages.flatMap(stage => stage.findings), ...review.findings];
+  const covered = new Set(stages.flatMap(stage => [...stage.coverage.measuredNames, ...stage.coverage.notApplicableNames]));
+  const unavailable = [...new Set(stages.flatMap(stage => stage.coverage.unavailableNames))]
+    .filter(name => !covered.has(name));
+  const independentlyReviewed = unavailable.filter(name => review.checks[name]?.status === 'reviewed');
+  const notApplicable = unavailable.filter(name => review.checks[name]?.status === 'not-applicable');
+  const missing = unavailable.filter(name => !review.checks[name]);
+  return {...scoreDesign(findings, missing.length ? [] : Object.keys(AXES)), independentlyReviewed, notApplicable, missing};
 }
 
 function assertWitness(value) {
   if (value?.status === 'ready') assert.ok(value.layer || value.detail, 'missing rendered state witness');
   else assert.ok(value?.status === 'unavailable' && value.reasonCode && Number.isFinite(Date.parse(value.checkedAt)),
     'missing rendered state or dated refusal');
+}
+
+export function sweepOffenders(frames) {
+  return frames.filter(frame => frame.overflowX > 2 ||
+    frame.occluded.length || frame.unreachable.length || frame.blowouts.length);
+}
+
+function assertPreflightMatrix(report) {
+  assert.deepEqual(report.sweeps.map(row => row.lang).sort(), [...LANGUAGES].sort(), 'incomplete sweep languages');
+  for (const sweep of report.sweeps) {
+    assert.deepEqual(sweep.frames.map(frame => frame.width), SWEEP_WIDTHS, 'incomplete or unordered sweep widths');
+    for (const frame of sweep.frames) {
+      assert.equal(frame.height, 900);
+      assert.ok(Number.isFinite(frame.overflowX));
+      for (const name of ['occluded','unreachable','blowouts']) assert.ok(Array.isArray(frame[name]));
+    }
+    assert.deepEqual(sweep.offenders, sweepOffenders(sweep.frames), 'sweep findings omit measured offenders');
+  }
+  const matrix = (rows, domain, keyOf, label) => {
+    const expected = LANGUAGES.flatMap(lang => domain.map(value => lang + ':' + value)).sort();
+    assert.deepEqual(rows.map(row => row.lang + ':' + keyOf(row)).sort(), expected, 'incomplete ' + label);
+    for (const row of rows) assert.deepEqual(row.viewport, STRESS_VIEWPORT, 'wrong ' + label + ' viewport');
+  };
+  matrix(report.stress, CONTENT_STATES, row => row.state, 'stress matrix');
+  for (const row of report.stress) {
+    assert.equal(row.status, 'ok', 'required stress measurement unavailable');
+    assert.ok(row.selector && Number.isInteger(row.applied) && row.applied >= 1 &&
+      Number.isFinite(row.overflowX) && Array.isArray(row.clipped) && Array.isArray(row.collapsed),
+    'stress state missing rendered evidence');
+    if (row.state === 'large-list') assert.ok(row.applied >= 100, 'large list was not exercised');
+  }
+  matrix(report.refusals, ['forecast'], () => 'forecast', 'refusal matrix');
+  for (const row of report.refusals) {
+    assert.equal(row.status, 'ok', 'required refusal or recovery unavailable');
+    assert.equal(row.witness?.status, 'unavailable', 'refusal returned ready');
+    assertWitness(row.witness);
+    assert.equal(row.recoveryWitness?.status, 'ready', 'retry failed to recover');
+    assertWitness(row.recoveryWitness);
+    for (const state of [row.available,row.refused,row.recovered]) {
+      assert.ok(state?.panel?.visible && Number.isFinite(state.panel.height) && state.panel.height > 0,
+        'missing refusal or recovery panel geometry');
+    }
+  }
+  matrix(report.scroll, SCROLL_SURFACES, row => row.selector, 'scroll matrix');
+  for (const row of report.scroll) {
+    const {top,height,inner} = row.range;
+    assert.ok([top,height,inner].every(Number.isFinite) && inner > 0, 'invalid scroll range');
+    if (row.selector === 'html' && row.status === 'not-applicable') {
+      assert.ok(height - inner <= 1 && row.reasonCode === 'page-does-not-scroll', 'scroll range is applicable');
+      continue;
+    }
+    assert.equal(row.status, 'ok', 'required scroll measurement unavailable');
+    assert.ok(height > inner && row.steps?.length && typeof row.trapped === 'boolean' &&
+      typeof row.monotonic === 'boolean' && row.steps.every(step => [step.from,step.to].every(Number.isFinite)),
+    'missing scroll travel evidence');
+    assert.equal(row.monotonic, row.steps.every((step, index) => step.to >= step.from &&
+      (!index || step.to >= row.steps[index - 1].to)), 'scroll monotonicity disagrees with steps');
+    assert.ok(row.trapped || row.steps.some(step => step.to > step.from), 'scroll did not move');
+  }
 }
 
 function verifyPng(bytes, width, height) {
@@ -496,6 +616,31 @@ function verifyPng(bytes, width, height) {
   throw Error('incomplete review image');
 }
 
+function assertLandmarks(result, local, checkImage) {
+  if (result?.status === 'failed') {
+    assert.ok(result.detail && result.reasonCode, 'missing landmark failure evidence');
+    if (result.image) checkImage(result.image, STRESS_VIEWPORT);
+    return;
+  }
+  assert.ok(result, 'missing Bengali landmark label evidence');
+  assert.deepEqual(result.viewport, STRESS_VIEWPORT, 'wrong landmark viewport');
+  assert.deepEqual(result.camera, {lng:90.3882,lat:23.7196,zoom:15,pitch:0,bearing:0}, 'wrong landmark camera');
+  assert.equal(result.oldStackRejected, local ? true : null, 'missing old glyph stack falsifier');
+  const expected = ['city','heritage'].flatMap(lens => ['en','bn','en'].map(lang => ({lens,lang})));
+  assert.equal(result.cases.length, expected.length, 'incomplete landmark locale transitions');
+  for (const [index, row] of result.cases.entries()) {
+    const {lens,lang} = expected[index];
+    assert.deepEqual([row.lens,row.lang,row.id,row.label,row.imageId], [lens,lang,'lalbagh-fort',
+      lang === 'bn' ? 'লালবাগ কেল্লা' : 'Lalbagh Fort', 'atlas-landmark-' + lang + '-lalbagh-fort']);
+    assert.ok(row.inkPixels > 0, 'missing landmark lettering pixels');
+    const {x,y,width,height} = row.labelBox;
+    assert.ok([x,y,width,height].every(Number.isFinite) && x >= 0 && y >= 0 && width > 0 && height > 0 &&
+      x + width <= STRESS_VIEWPORT.width && y + height <= STRESS_VIEWPORT.height, 'landmark lettering leaves frame');
+    assert.equal(row.image.file, `landmark-${lens}-${lang}-${index}.png`);
+    checkImage(row.image, STRESS_VIEWPORT);
+  }
+}
+
 export function validateDesignEvidence(path, {buildId, sourceCommit, startedAt, finishedAt, lenses, local = false, allowBlocked = false}) {
   const bytes = readFileSync(path);
   const report = JSON.parse(bytes);
@@ -507,21 +652,48 @@ export function validateDesignEvidence(path, {buildId, sourceCommit, startedAt, 
     Date.parse(report.capturedAt) >= Date.parse(report.startedAt) &&
     Date.parse(report.capturedAt) <= Date.parse(finishedAt), 'stale or future design evidence');
   assert.equal(report.basis,local ? 'localhost-with-replayed-outlook' : 'production');
-  if (local && report.score.status !== 'blocked') {
-    assert.equal(report.falsifiers.blockedLensTransition,true,'blocked transition falsifier missing');
-    assert.equal(report.falsifiers.expandedForecast,true,'expanded forecast falsifier missing');
-  }
   assert.equal(new URL(report.base).hostname, local ? 'localhost' : 'dhaka.nonarkara.org', 'wrong audit origin');
+  assert.ok(Array.isArray(report.http?.sameOrigin) && Array.isArray(report.http?.thirdParty), 'missing HTTP observations');
+  if (local) assertPreflightMatrix(report);
 
-  const lensKeys = local ? [] : VIEWPORTS.flatMap(viewport => LANGUAGES.flatMap(lang =>
-    (LENS_WIDTHS.has(viewport.width) ? lenses : ['default']).map(lens => lensKey({viewport,lang,lens}))));
+  const lensKeys = VIEWPORTS.flatMap(viewport => LANGUAGES.flatMap(lang =>
+    (!local && LENS_WIDTHS.has(viewport.width) ? lenses : ['default']).map(lens => lensKey({viewport,lang,lens}))));
   assert.deepEqual(report.cases.map(lensKey).sort(), lensKeys.sort(), 'incomplete or duplicate lens matrix');
-  for (const entry of report.cases) if (entry.ready !== false) assertWitness(entry.witness);
+  for (const entry of report.cases) {
+    assert.equal(typeof entry.ready,'boolean','missing lens execution status');
+    if (!entry.ready) continue;
+    assertWitness(entry.witness);
+    assert.ok(Number.isFinite(entry.measurements?.overflowX?.value), 'missing numeric frame width');
+    const colors = entry.measurements?.tokenInventory?.value?.painted;
+    assert.ok(Number.isInteger(colors?.total) && colors.total > 0 && Array.isArray(colors.defaults) &&
+      colors.defaults.length <= colors.total && colors.defaults.every(color => DEFAULT_PALETTE.includes(color.value)) &&
+      new Set(colors.defaults.map(color => color.value)).size === colors.defaults.length, 'missing painted palette census');
+  }
 
   const taskKeys = TASK_VIEWPORTS.flatMap(viewport => LANGUAGES.flatMap(lang =>
     TASKS.map(task => taskKey({viewport, lang, task}))));
   assert.deepEqual(report.tasks.map(taskKey).sort(), taskKeys.sort(), 'incomplete or duplicate task matrix');
   const files = new Set();
+  const checkImage = (image, viewport) => {
+    assert.match(image.file, /^[\w-]+\.png$/);
+    assert.ok(!files.has(image.file), 'duplicate review image');
+    files.add(image.file);
+    assert.match(image.sha256, HASH);
+    const data = readFileSync(join(dirname(path), image.file));
+    verifyPng(data,viewport.width,viewport.height);
+    assert.equal(sha(data), image.sha256, 'review image changed');
+  };
+  if (local) {
+    for (const row of report.stress) {
+      assert.equal(row.image?.file, `stress-${row.lang}-${row.state}.png`);
+      checkImage(row.image,row.viewport);
+    }
+    for (const row of report.refusals) {
+      assert.deepEqual(row.images?.map(image => image.file),
+        [`refusal-${row.lang}-before-retry.png`,`refusal-${row.lang}-recovered.png`]);
+      for (const image of row.images) checkImage(image,row.viewport);
+    }
+  }
   for (const task of report.tasks) {
     if (task.status !== 'failed') {
       assertWitness(task.witness);
@@ -539,21 +711,27 @@ export function validateDesignEvidence(path, {buildId, sourceCommit, startedAt, 
       taskKey(task) + ': missing action evidence');
     assert.ok((task.boxes || []).every(box => box.reachable && box.width > 0 && box.height > 0),
       taskKey(task) + ': occluded task control');
-    for (const image of task.images) {
-      assert.match(image.file, /^[\w-]+\.png$/);
-      assert.ok(!files.has(image.file), 'duplicate review image');
-      files.add(image.file);
-      assert.match(image.sha256, HASH);
-      const bytes = readFileSync(join(dirname(path), image.file));
-      verifyPng(bytes,task.viewport.width,task.viewport.height);
-      assert.equal(sha(bytes), image.sha256, 'review image changed');
+    if (task.task === 'walk' && task.status === 'ready') {
+      verifyWalkGeometry(task.next?.geometry, task.viewport);
+      verifyWalkGeometry(task.restored?.geometry, task.viewport);
+      if (local && task.lang === 'bn' && task.viewport.width === 320 && task.viewport.scale === 200) {
+        assert.equal(task.falsifiedClippedStop,true,'clipped stop falsifier missing');
+      }
     }
+    for (const image of task.images) checkImage(image,task.viewport);
   }
+  assertLandmarks(report.landmarkLabels, local, checkImage);
   const findings = findDesignIssues(report);
-  const score = scoreDesign(findings, report.coverage);
+  const coverage = coverageOf(report);
+  assert.deepEqual(report.coverage, coverage, 'unsupported design coverage');
+  const score = scoreDesign(findings);
   assert.deepEqual(report.findings, findings, 'design findings do not match the measurements');
   assert.deepEqual(report.score, score, 'unsupported design score');
+  if (local && score.status !== 'blocked') {
+    assert.equal(report.falsifiers.blockedLensTransition,true,'blocked transition falsifier missing');
+    assert.equal(report.falsifiers.expandedForecast,true,'expanded forecast falsifier missing');
+  }
   if (!allowBlocked) assert.notEqual(score.status,'blocked','S0 or unresolved S1 prevents acceptance');
   return {buildId, sourceCommit, status:score.status, lensCases:report.cases.length, taskCases:report.tasks.length,
-    screenshots:files.size, score, findings, coverage:report.coverage, file:path, sha256:sha(bytes)};
+    screenshots:files.size, score, findings, coverage, file:path, sha256:sha(bytes)};
 }

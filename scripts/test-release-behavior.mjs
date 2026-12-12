@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, ex
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import {validateDesignEvidence} from './lib/design-evidence.mjs';
+import {validateDesignEvidence, findDesignIssues, scoreDesign, DESIGN_REVIEW_CHECKS} from './lib/design-evidence.mjs';
 import { pathToFileURL } from 'node:url';
 import { createReceipt, applyStage, finalizeReceipt, saveReceipt, runStage, assertWriterIdle, REQUIRED_RELEASE_STAGES } from './lib/release-receipt.mjs';
 
@@ -95,7 +95,7 @@ import {createHash} from 'node:crypto';
 import {crc32,deflateSync} from 'node:zlib';
 import {execFileSync} from 'node:child_process';
 import {TASKS,TASK_VIEWPORTS} from './scripts/lib/atlas-audit-states.mjs';
-import {VIEWPORTS,LANGUAGES,LENS_WIDTHS,scoreDesign,findDesignIssues,TASK_EVIDENCE} from './scripts/lib/design-evidence.mjs';
+import {VIEWPORTS,LANGUAGES,LENS_WIDTHS,scoreDesign,findDesignIssues,TASK_EVIDENCE,coverageOf,STRESS_VIEWPORT,CONTENT_STATES,SWEEP_WIDTHS,SCROLL_SURFACES,DESIGN_REVIEW_CHECKS,designReviewTrees} from './scripts/lib/design-evidence.mjs';
 const local=process.argv.includes('local');
 const time=new Date().toISOString();
 const out=process.env.DHAKA_RELEASE_DIR+'/'+(local?'design-preflight':'slop-runtime');
@@ -112,27 +112,31 @@ const makePng=(width,height)=>{
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),
     chunk('IDAT',deflateSync(Buffer.alloc((width+1)*height))),chunk('IEND',Buffer.alloc(0))]);
 };
+const frame=(file,width=390,height=844)=>{
+  const bytes=makePng(width,height);
+  writeFileSync(out+'/'+file,bytes);
+  return {file,sha256:createHash('sha256').update(bytes).digest('hex')};
+};
 const witness={status:'ready',layer:'fixture'};
 const tasks=TASK_VIEWPORTS.flatMap(viewport=>LANGUAGES.flatMap(lang=>TASKS.map(task=>{
   const proof=TASK_EVIDENCE[task];
   const images=proof.images.map(state=>{
     const file=[viewport.width,viewport.height,viewport.scale,lang,task,state].join('-')+'.png';
-    const bytes=makePng(viewport.width,viewport.height);
-    writeFileSync(out+'/'+file,bytes);
-    return {file,sha256:createHash('sha256').update(bytes).digest('hex')};
+    return frame(file,viewport.width,viewport.height);
   });
   const boxes=proof.controls.map(selector=>({selector,reachable:true,width:24,height:24}));
-  return {viewport,lang,task,witness,status:'ready',boxes,images};
+  const geometry={visible:true,lines:1,qualifierVisible:true,clear:10,samples:20,longest:5,controls:boxes};
+  return {viewport,lang,task,witness,status:'ready',boxes,images,next:{geometry},restored:{geometry},falsifiedClippedStop:true};
 })));
-const cases=local?[]:VIEWPORTS.flatMap(viewport=>LANGUAGES.map(lang=>({
-  viewport,lang,lens:LENS_WIDTHS.has(viewport.width)?'city':'default',witness,
+const cases=VIEWPORTS.flatMap(viewport=>LANGUAGES.map(lang=>({
+  viewport,lang,lens:!local&&LENS_WIDTHS.has(viewport.width)?'city':'default',witness,ready:true,
   measurements:{overflowX:{value:process.env.FAIL_STAGE==='overflow'?4:0},mapShare:{value:.75},
     unreachableControls:{value:[]},occludedInteractives:{value:[]},
     foreignFamilies:{value:process.env.FAIL_STAGE==='foreign'?['Arial']:[]},
     // The rest of the battery, as a clean frame produces it. A record that
     // carries only some of these is refused by the judge, not skipped.
     viewportHeights:{value:1},zIndexes:{value:['2','60']},orphanRows:{value:[]},blowouts:{value:[]},
-    mediaRatios:{value:[]},sections:{value:[]},tokenInventory:{value:{total:24,defaults:[]}},
+    mediaRatios:{value:[]},sections:{value:[]},tokenInventory:{value:{total:24,defaults:[],painted:{total:8,defaults:[]}}},
     focusRevealedControls:{value:[]},distinctSpacing:{value:['4px','8px']},glassShare:{value:0},
     radiiHistogram:{value:{}},smallTargets:{value:[]},unnamedControls:{value:[]},
     scriptLineHeight:{value:{latin:{'1.45':4},bengali:{'1.5':4}}},
@@ -142,10 +146,38 @@ const cases=local?[]:VIEWPORTS.flatMap(viewport=>LANGUAGES.map(lang=>({
 const fault=local?'':process.env.FAIL_STAGE;
 if(fault==='duplicate')tasks[0]=tasks[1];
 if(fault==='missing-case')tasks.pop();
-const report={tasks,cases,sourceCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),basis:local?'localhost-with-replayed-outlook':'production',falsifiers:{blockedLensTransition:true,expandedForecast:true},startedAt:fault==='stale-design'?'2026-01-01T00:00:00Z':time,capturedAt:time,
+for (const row of cases) for (const measurement of Object.values(row.measurements)) measurement.status='ok';
+const panel={panel:{height:64,visible:true},reasonVisible:true};
+const sweeps=local?LANGUAGES.map(lang=>({lang,offenders:[],frames:SWEEP_WIDTHS.map(width=>({
+  width,height:900,overflowX:0,occluded:[],unreachable:[],blowouts:[],
+}))})):[];
+if(local && process.env.FAIL_STAGE==='missing-sweep') sweeps.pop();
+if(local && process.env.FAIL_STAGE==='midwidth-overflow'){
+  const frame=sweeps[1].frames.find(sample=>sample.width===736);
+  frame.overflowX=4;
+  sweeps[1].offenders.push(frame);
+}
+const stress=local?LANGUAGES.flatMap(lang=>CONTENT_STATES.map(state=>({lang,state,viewport:STRESS_VIEWPORT,
+  status:'ok',selector:'#atlas',applied:100,overflowX:0,clipped:[],collapsed:[],
+  image:frame(['stress',lang,state].join('-')+'.png')}))):[];
+const refusals=local?LANGUAGES.map(lang=>({lang,viewport:STRESS_VIEWPORT,status:'ok',available:panel,refused:panel,
+  images:['before-retry','recovered'].map(state=>frame(['refusal',lang,state].join('-')+'.png')),
+  recovered:panel,recoveryWitness:witness,witness:{status:'unavailable',reasonCode:'test-refusal',checkedAt:time}})):[];
+const scroll=local?LANGUAGES.flatMap(lang=>SCROLL_SURFACES.map(selector=>({lang,selector,viewport:STRESS_VIEWPORT,
+  status:'ok',range:{top:0,height:430,inner:300},steps:[{from:0,to:130}],monotonic:true,trapped:false}))):[];
+const labelCases=['city','heritage'].flatMap(lens=>['en','bn','en'].map(lang=>({lens,lang})));
+const landmarkLabels={viewport:STRESS_VIEWPORT,camera:{lng:90.3882,lat:23.7196,zoom:15,pitch:0,bearing:0},
+  oldStackRejected:local?true:null,cases:labelCases.map(({lens,lang},i)=>{
+    const file=['landmark',lens,lang,i].join('-')+'.png';
+    return {lens,lang,id:'lalbagh-fort',imageId:'atlas-landmark-'+lang+'-lalbagh-fort',
+      label:lang==='bn'?'লালবাগ কেল্লা':'Lalbagh Fort',inkPixels:100,labelBox:{x:130,y:240,width:80,height:14},
+      image:frame(file)};
+  })};
+const report={tasks,cases,sweeps,stress,refusals,scroll,landmarkLabels,http:{sameOrigin:[],thirdParty:[]},sourceCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),basis:local?'localhost-with-replayed-outlook':'production',falsifiers:{blockedLensTransition:true,expandedForecast:true},startedAt:fault==='stale-design'?'2026-01-01T00:00:00Z':time,capturedAt:time,
   buildId:local?'fixture-baseline':fault==='wrong-build'?'wrong-build':'fixture-build',
   base:local?'http://localhost:5555':'https://dhaka.nonarkara.org'};
 report.findings=findDesignIssues(report);
+report.coverage=coverageOf(report);
 report.score=scoreDesign(report.findings);
 if(fault==='fake-score')report.score.total=100;
 writeFileSync(out+'/slop-runtime.json',JSON.stringify(report));
@@ -183,6 +215,18 @@ esac
   writeFileSync(join(root,'src/build-id.ts'), 'export const BUILD_ID = "fixture-baseline";');
   fixtureGit('add', '.');
   fixtureGit('commit', '-m', 'Release fixture');
+  mkdirSync(join(root,'docs/evidence'),{recursive:true});
+  mkdirSync(join(root,'design'));
+  writeFileSync(join(root,'docs/evidence/review.md'), '# Independent review fixture\n');
+  const trees = Object.fromEntries(['public','src'].map(path => [path,fixtureGit('rev-parse','HEAD:' + path)]));
+  const checks = Object.fromEntries(DESIGN_REVIEW_CHECKS.map(name => [name,{
+    status:'reviewed',observation:'Test fixture',evidence:['docs/evidence/review.md'],
+  }]));
+  writeFileSync(join(root,'design/release-review.json'), JSON.stringify({
+    trees, checks, reviewer:'Independent fixture reviewer', reviewedAt:new Date().toISOString(), findings:[],
+  }));
+  fixtureGit('add','docs','design');
+  fixtureGit('commit','-m','Independent review fixture');
   const origin = join(dir, 'origin.git');
   fixtureGit('init', '--bare', origin);
   fixtureGit('remote', 'add', 'origin', origin);
@@ -209,6 +253,13 @@ esac
   fixtureGit('switch', 'main');
   const refused=release('preflight');assert.notEqual(refused.result.status,0);
   assert.equal(refused.receipt.deployment,'not-attempted');assert.doesNotMatch(refused.commands,/npx wrangler/);
+  for (const [fault, reason] of [['overflow','blocking-design-findings'],['midwidth-overflow','blocking-design-findings'],
+    ['missing-sweep','invalid-design-evidence']]) {
+    const blocked=release(fault);
+    assert.equal(blocked.receipt.deployment,'not-attempted',fault);
+    assert.equal(blocked.receipt.stages.at(-1).reasonCode,reason,fault);
+    assert.doesNotMatch(blocked.commands,/npx wrangler/,fault);
+  }
   const partial=release('satellite');assert.notEqual(partial.result.status,0);
   assert.equal(partial.receipt.outcome,'deployed-data-health-gate-failed');
   assert.match(partial.commands,/verify-snapshots-live/);assert.match(partial.commands,/verify-people-live/);assert.match(partial.commands,/verify-planning-live/);
@@ -218,7 +269,8 @@ esac
   const success=release('');assert.equal(success.result.status,0,success.result.stderr);
   assert.equal(success.receipt.releaseAccepted,true);assert.equal(success.receipt.buildId,'fixture-build');
   assert.equal(success.receipt.workerVersion,'11111111-1111-1111-1111-111111111111');
-  assert.equal(success.receipt.design.status,'incomplete','partial coverage must never be represented as 100');
+  assert.equal(success.receipt.design.runtimeScore.status,'incomplete','partial coverage must never be represented as 100');
+  assert.equal(success.receipt.design.signoff.status,'complete','combined evidence must clear the release rubric');
   const liveReport = join(dir, 'success/slop-runtime/slop-runtime.json');
   const raw = readFileSync(liveReport, 'utf8');
   const expectedDesign = {buildId:'fixture-build', sourceCommit:success.receipt.sourceCommit, lenses:['city'],
@@ -234,6 +286,13 @@ esac
     report => { report.tasks[0].boxes = []; },
     report => { report.cases[0].measurements.overflowX.value = 4; },
     report => { report.cases[0].measurements.foreignFamilies.value = ['Arial']; },
+    report => {
+      report.cases[0].measurements.overflowX.value = 4;
+      report.findings = findDesignIssues(report);
+      report.score = scoreDesign(report.findings);
+    },
+    report => { report.coverage = {measured:30,declared:30}; },
+    report => { report.coverage = {measured:0,declared:0}; },
     report => { report.score.total = 100; },
   ];
   for (const mutate of mutations) {

@@ -42,7 +42,7 @@ assert.match(read('scripts/stamp-build-id.mjs'),/walk/,'new runtime module must 
 
 // Exercise the real count/qualifications/link implementation with rendered IDs.
 const elements=new Map();
-for(const id of ['atlas-walk','atlas-walk-counts','atlas-walk-summary','atlas-walk-note','atlas-walk-legend-text','atlas-walk-scout','atlas-walk-credit'])elements.set('#'+id,{textContent:'',hidden:true});
+for(const id of ['atlas-walk','atlas-walk-counts','atlas-walk-summary','atlas-walk-note','atlas-walk-ground','atlas-walk-legend-text','atlas-walk-scout','atlas-walk-credit'])elements.set('#'+id,{textContent:'',hidden:true});
 const doc={documentElement:{lang:'en'},querySelector:s=>elements.get(s)||null,addEventListener(){}};
 const win={location:{search:''},addEventListener(){}};
 const prefix=app.slice(0,app.indexOf('  // Safe boot:'));
@@ -106,7 +106,8 @@ for(const lang of ['en','bn']) {
  doc.documentElement.lang=lang;win.test.show();
  assert.equal(elements.get('#atlas-walk').hidden,false);
  assert.match(elements.get('#atlas-walk-counts').textContent,lang==='en'?/Reading the street…|1 unique identified rendered footprints/:/রাস্তা পড়া হচ্ছে…|১টি স্বতন্ত্র শনাক্তকৃত দৃশ্যমান সীমারেখা/);
- assert.match(elements.get('#atlas-walk-note').textContent,lang==='en'?/Source heights only/:/শুধু উৎসের উচ্চতা/);
+ assert.match(elements.get('#atlas-walk-note').textContent,lang==='en'?/Not a walking route/:/হাঁটার পথ নয়/);
+ assert.match(elements.get('#atlas-walk-ground').textContent,lang==='en'?/Source heights only/:/শুধু উৎসের উচ্চতা/);
  assert.match(elements.get('#atlas-walk-scout').textContent,lang==='en'?/street scene/:/রাস্তার দৃশ্য/);
  const link=new URL(elements.get('#atlas-walk-scout').href);
  assert.equal(new URLSearchParams(link.hash.slice(1)).get('ll'),'23.750000,90.400000');

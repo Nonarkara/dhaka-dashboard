@@ -279,7 +279,8 @@
         'মাঠপর্যায়ের যাচাই: নমুনার সীমানার মধ্যে তারিখসহ স্থানীয় পর্যবেক্ষণ দিয়ে অবস্থা যাচাই করুন।');
       panel.appendChild(fieldCheck);
     } else {
-      result.textContent = tr('The linked observations are unavailable.', 'সংযুক্ত পর্যবেক্ষণ অনুপলব্ধ।') + ' · ' + pinned.reasonCode;
+      result.textContent = pinned.district ? comparisonRefusal(pinned.reasonCode)
+        : tr('The linked observations are unavailable.', 'সংযুক্ত পর্যবেক্ষণ অনুপলব্ধ।') + ' · ' + pinned.reasonCode;
     }
     if (pinned?.status !== 'ok') panel.appendChild(result);
     if (pinned?.status === 'unavailable') {

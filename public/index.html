@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DHKx 3D Atlas · Dhaka block by block</title>
-  <meta name="description" content="Dhaka 3D urban atlas & operational civic dashboard: 3D urban form, river ring hydrology and BWDB flood risk, macroeconomic and industrial engine, MRT Line 6 metro transit, and live air quality and winter smoke plumes." />
+  <meta name="description" content="Explore Dhaka block by block through 3D buildings, river and flood evidence, MRT Line 6, the industrial economy, and modeled air quality and smoke forecasts." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <script src="/theme.js?v=dhaka-atlas-20261212-1797099303-97e9be0"></script>
   <script src="/translations.js?v=dhaka-atlas-20261212-1797099303-97e9be0"></script>
@@ -87,7 +87,35 @@
     </header>
 
     <div class="atlas-map-wrap">
-      <aside class="atlas-map-key"><div id="building-key"></div><p id="atlas-layer-status" class="atlas-layer-status" role="status" hidden></p>    <details class="atlas-lens-story" name="map-key"><summary>Map evidence</summary>
+      <aside class="atlas-map-key">
+      <!-- Authored map viewpoints and explicit manual exploration. -->
+      <section class="atlas-walk" id="atlas-walk" hidden aria-label="Low-angle map exploration">
+        <p class="atlas-walk-place" id="atlas-walk-place" role="status">—</p>
+        <div class="atlas-walk-nav">
+          <button type="button" id="atlas-walk-prev" class="atlas-walk-step">Previous</button>
+          <button type="button" id="atlas-walk-next" class="atlas-walk-step">Next</button>
+        </div>
+        <p id="atlas-walk-note">Not a walking route.</p>
+        <details class="atlas-walk-tools">
+          <summary>Exploration tools &amp; sources</summary>
+          <p class="atlas-walk-counts" id="atlas-walk-counts" role="status">—</p>
+          <p class="atlas-walk-status" id="atlas-walk-status" role="status">—</p>
+          <p class="atlas-walk-keys" id="atlas-walk-keys"></p>
+          <p class="atlas-walk-ground" id="atlas-walk-ground">The ground is the map's flat plane; the atlas carries no elevation model. These viewpoints are not a walking route and do not establish street access.</p>
+          <div id="atlas-walk-map-evidence"></div>
+          <details class="atlas-walk-itinerary">
+            <summary id="atlas-walk-itinerary-summary">Map viewpoints</summary>
+            <nav class="atlas-walk-route" id="atlas-walk-route" aria-label="Map viewpoints"></nav>
+          </details>
+          <a class="atlas-walk-scout" id="atlas-walk-scout" href="https://tools.oyasumi-gamedev.com/rokehan/" target="_blank" rel="noopener noreferrer">Open the street scene render ↗</a>
+          <details class="atlas-walk-more">
+            <summary id="atlas-walk-summary">How this is measured</summary>
+            <p class="atlas-walk-legend"><span class="atlas-walk-swatch" aria-hidden="true"></span><span id="atlas-walk-legend-text">Published/source-tag heights; partial coverage, not surveyed</span></p>
+            <p id="atlas-walk-credit">Street scene render by Location Scout (oyasumi-gamedev.com) · OpenStreetMap / OpenFreeMap · elevation Terrain Tiles. Its geometry and access assumptions are separate. Opens in a new tab.</p>
+          </details>
+        </details>
+      </section>
+      <div id="building-key"></div><p id="atlas-layer-status" class="atlas-layer-status" role="status" hidden></p>    <details class="atlas-lens-story" name="map-key"><summary>Map evidence</summary>
       <strong id="atlas-lens-title">Read the city, from skyline to street</strong>
       <div class="atlas-sun-control" aria-label="Sun position">
         <label class="atlas-sun-label" for="atlas-sun-scrubber"><span>Sun position</span> <output id="atlas-sun-readout">Live</output></label>
@@ -114,32 +142,6 @@
 
       <details id="people-key" class="people-key" hidden></details>
 
-      <!-- Authored map viewpoints and explicit manual exploration. -->
-      <section class="atlas-walk" id="atlas-walk" hidden aria-label="Low-angle map exploration">
-        <p class="atlas-walk-place" id="atlas-walk-place" role="status">—</p>
-        <p class="atlas-walk-counts" id="atlas-walk-counts" role="status">—</p>
-        <p id="atlas-walk-note">Source heights only; unknown flat. Not a walking route.</p>
-        <div class="atlas-walk-nav">
-          <button type="button" id="atlas-walk-prev" class="atlas-walk-step">← Previous</button>
-          <button type="button" id="atlas-walk-next" class="atlas-walk-step">Next →</button>
-        </div>
-        <details class="atlas-walk-tools">
-          <summary>Exploration tools &amp; sources</summary>
-          <p class="atlas-walk-status" id="atlas-walk-status" role="status">—</p>
-          <p class="atlas-walk-keys" id="atlas-walk-keys"></p>
-          <p class="atlas-walk-ground" id="atlas-walk-ground">The ground is the map's flat plane; the atlas carries no elevation model. These viewpoints are not a walking route and do not establish street access.</p>
-          <details class="atlas-walk-itinerary">
-            <summary id="atlas-walk-itinerary-summary">Map viewpoints</summary>
-            <nav class="atlas-walk-route" id="atlas-walk-route" aria-label="Map viewpoints"></nav>
-          </details>
-          <a class="atlas-walk-scout" id="atlas-walk-scout" href="https://tools.oyasumi-gamedev.com/rokehan/" target="_blank" rel="noopener noreferrer">Open the street scene render ↗</a>
-          <details class="atlas-walk-more">
-            <summary id="atlas-walk-summary">How this is measured</summary>
-            <p class="atlas-walk-legend"><span class="atlas-walk-swatch" aria-hidden="true"></span><span id="atlas-walk-legend-text">Published/source-tag heights; partial coverage, not surveyed</span></p>
-            <p id="atlas-walk-credit">Street scene render by Location Scout (oyasumi-gamedev.com) · OpenStreetMap / OpenFreeMap · elevation Terrain Tiles. Its geometry and access assumptions are separate. Opens in a new tab.</p>
-          </details>
-        </details>
-      </section>
 </aside>
       <section id="forecast-player" class="forecast-player" hidden aria-label="Forecast playback"></section>
       <div id="atlas-map" class="atlas-map" aria-label="3D Map of Dhaka"></div>

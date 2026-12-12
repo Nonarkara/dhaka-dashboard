@@ -647,12 +647,36 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .maplibregl-ctrl-bottom-right { max-width:calc(100% - 20px); }
 
 /* Exploration is an edge instrument; detailed tools open only on request. */
-.atlas-walk #atlas-walk-note { margin:0; padding:2px 6px 5px; color:var(--dim); line-height:1.3; }
+.atlas-walk #atlas-walk-note { margin:0; padding:4px 8px; color:var(--dim); font-size:var(--text-micro); line-height:1.45; }
 .atlas-walk-ground { margin:3px 6px; color:var(--dim); line-height:1.35; }
 .atlas-walk-tools > summary { min-height:32px; padding:5px 6px; cursor:pointer; }
-.atlas-walk-step { min-height:32px; white-space:normal; overflow:visible; text-overflow:clip; }
+.atlas-walk-step { min-height:36px; padding:4px 8px; line-height:1.45; }
 .atlas-map-key { max-height:calc(100% - var(--map-credit-height,24px) - var(--map-watch-height,120px) - 40px); overflow:auto; }
-.atlas-walk-place { margin:0; padding:5px 6px 2px; font-size:var(--text-body); font-weight:600; line-height:1.3; }
+.atlas-map-key:has(> .atlas-walk:not([hidden])) {
+  width:min(280px, calc(100% - 52px));
+  max-width:none;
+}
+.atlas-map-key .atlas-walk-place {
+  margin:0;
+  padding:4px 8px;
+  font-weight:600;
+  line-height:1.45;
+  overflow-wrap:break-word;
+}
+@media (max-width:400px) and (max-height:640px) {
+  /* The short Walk viewport needs an open map below the stop and its controls.
+     Dock the complete Watch readings directly below the map where they can reflow. */
+  body:has(.atlas-walk:not([hidden])) { overflow-y:auto; }
+  .atlas-map-wrap:has(.atlas-walk:not([hidden])) { overflow:visible; }
+  .atlas-map-wrap:has(.atlas-walk:not([hidden])) .atlas-watch {
+    top:calc(100% + 4px);
+    bottom:auto;
+    margin-block-end:max(8px,env(safe-area-inset-bottom));
+  }
+  .atlas-map-key:has(> .atlas-walk:not([hidden])) {
+    max-height:calc(100% - var(--map-credit-height,32px) - 16px);
+  }
+}
 
 /* Optional evidence stays with its action, inside the requested desk. */
 .skyline-coverage { margin-top:4px; }

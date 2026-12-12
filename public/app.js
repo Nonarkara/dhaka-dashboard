@@ -1078,6 +1078,59 @@
     referencePending.set(kind,task); return task;
   }
 
+  const landmarkLabelImage = lang => ["concat", "atlas-landmark-" + lang + "-", ["get", "id"]];
+
+  async function addLandmarkLabels() {
+    // Bengali conjuncts need whole-run shaping. Let the browser shape the
+    // existing names with the house fonts, then let MapLibre place and collide
+    // the result as a symbol at the same source coordinate as its point.
+    const fonts = {
+      en: '11px "Barlow Semi Condensed"',
+      bn: '13px "Hind Siliguri"',
+    };
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const ratio = 2, halo = 2;
+    for (const [lang, font] of Object.entries(fonts)) {
+      const labels = landmarksData.features.map(({properties}) => ({
+        id: "atlas-landmark-" + lang + "-" + properties.id,
+        name: lang === "bn" ? (properties.name_bn || properties.name) : properties.name,
+      }));
+      const loaded = await document.fonts.load(font, labels.map(({name}) => name).join(" "));
+      if (!loaded.length) throw new Error("landmark-font-unavailable");
+      for (const {id, name} of labels) {
+        if (map.hasImage(id)) continue;
+        ctx.font = font;
+        const ink = ctx.measureText(name);
+        canvas.width = Math.ceil((ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight + 2 * halo) * ratio);
+        canvas.height = Math.ceil((ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent + 2 * halo) * ratio);
+        ctx.scale(ratio, ratio);
+        ctx.font = font;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 2 * halo;
+        ctx.strokeStyle = "#0d171d";
+        ctx.fillStyle = "#f5f0dc";
+        const x = halo + ink.actualBoundingBoxLeft;
+        const y = halo + ink.actualBoundingBoxAscent;
+        ctx.strokeText(name, x, y);
+        ctx.fillText(name, x, y);
+        map.addImage(id, ctx.getImageData(0, 0, canvas.width, canvas.height), {pixelRatio: ratio});
+      }
+    }
+
+    map.addLayer({
+      id: "landmarks-labels",
+      type: "symbol",
+      source: "landmarks",
+      minzoom: 12,
+      layout: {
+        "icon-image": landmarkLabelImage(document.documentElement.lang),
+        "icon-anchor": "top",
+        "icon-offset": [0, 13],
+      },
+    });
+  }
+
   async function loadDataLayers(only = null) {
     return Promise.allSettled([
     loadReference("landmarks", async () => {
@@ -1110,26 +1163,8 @@
               "circle-stroke-color": "#ffffff"
             }
           });
-
-          map.addLayer({
-            id: "landmarks-labels",
-            type: "symbol",
-            source: "landmarks",
-            minzoom: 12,
-            layout: {
-              "text-field": ["get", "name"],
-              "text-font": ["Noto Sans Regular"],
-              "text-size": 11,
-              "text-offset": [0, 1.2],
-              "text-anchor": "top"
-            },
-            paint: {
-              "text-color": "#f5f0dc",
-              "text-halo-color": "#0d171d",
-              "text-halo-width": 2
-            }
-          });
         }
+        if (!map.getLayer("landmarks-labels")) await addLandmarkLabels();
       }
       referenceFailures.delete("landmarks");
     } catch (e) {
@@ -1819,6 +1854,13 @@
     if (!panel) return;
     const isWalk = currentLens === "walk";
     panel.hidden = !isWalk;
+    const evidence = $("#atlas-walk-map-evidence");
+    const otherLensEvidence = $("#people-key");
+    for (const [detail, anchor] of [[$("#building-key"), $("#atlas-layer-status")], [$(".atlas-lens-story"), otherLensEvidence]]) {
+      if (!detail || !anchor || !evidence) continue;
+      if (isWalk && detail.parentElement !== evidence) evidence.append(detail);
+      if (!isWalk && detail.parentElement === evidence) anchor.before(detail);
+    }
     if (!isWalk) return;
     const isBn = document.documentElement.lang === "bn";
 
@@ -1831,11 +1873,11 @@
     if (summary) summary.textContent = isBn ? "কীভাবে মাপা হয়েছে" : "How this is measured";
 
     const note = $("#atlas-walk-note");
-    if (note) note.textContent = tr("Source heights only; unknown flat. Not a walking route.","শুধু উৎসের উচ্চতা; অজানা সমতল। হাঁটার পথ নয়।");
+    if (note) note.textContent = tr("Not a walking route.","হাঁটার পথ নয়।");
     const ground = $("#atlas-walk-ground");
     if (ground) ground.textContent = tr(
-      "The ground is the map's flat plane; the atlas carries no elevation model. These viewpoints are not a walking route and do not establish street access.",
-      "মাটি মানচিত্রের সমতল; মানচিত্রে উচ্চতার মডেল নেই। এই দৃশ্যগুলো হাঁটার পথ নয় এবং রাস্তায় প্রবেশযোগ্যতা প্রমাণ করে না।");
+      "Source heights only; unknown buildings stay flat. The atlas has no terrain elevation model. These viewpoints do not establish street access.",
+      "শুধু উৎসের উচ্চতা; অজানা ভবন সমতল থাকে। মানচিত্রে ভূমির উচ্চতার মডেল নেই। এই দৃশ্যগুলো রাস্তায় প্রবেশযোগ্যতা প্রমাণ করে না।");
     const legend = $("#atlas-walk-legend-text");
     if (legend) legend.textContent = tr("Published/source-tag heights; partial coverage, not surveyed","প্রকাশিত/উৎসের উচ্চতা; আংশিক তথ্য, জরিপ নয়");
 
@@ -1880,8 +1922,7 @@
     }
     if (map.getLayer("landmarks-labels")) {
       map.setLayoutProperty("landmarks-labels", "visibility", (currentLens === "heritage" || currentLens === "city") ? "visible" : "none");
-      map.setLayoutProperty("landmarks-labels", "text-field", ["coalesce", ["get", isBn ? "name_bn" : "name"], ["get", "name"]]);
-      map.setLayoutProperty("landmarks-labels", "text-font", isBn ? ["Noto Sans Bengali Regular", "Noto Sans Regular"] : ["Noto Sans Regular"]);
+      map.setLayoutProperty("landmarks-labels", "icon-image", landmarkLabelImage(isBn ? "bn" : "en"));
     }
     if (map.getLayer("landmarks-points")) {
       map.setLayoutProperty("landmarks-points", "visibility", (currentLens === "heritage" || currentLens === "city") ? "visible" : "none");
