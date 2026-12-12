@@ -361,7 +361,7 @@ record.coverage = coverage;
 const declared = coverage.declared;
 
 record.findings = findDesignIssues(record);
-record.score = scoreDesign(record.findings);
+record.score = scoreDesign(record.findings, record.coverage);
 if (OUT) {
   const path = join(OUT, 'slop-runtime.json');
   writeFileSync(path, JSON.stringify(record, null, 2) + '\n');

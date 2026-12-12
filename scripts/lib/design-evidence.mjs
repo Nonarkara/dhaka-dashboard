@@ -433,7 +433,7 @@ export function assertEveryMeasurementIsJudged(measuredKeys) {
 // Section 13: a completed review scores four axes out of 100.
 // spatial (40): SP/MO-family findings. distinctiveness (25): ST-family.
 // rhythm (20): AX-family. truthfulness (15): CP-family.
-export function scoreDesign(findings) {
+export function scoreDesign(findings, coverage) {
   const unique = new Map(findings.map(item => [signature(item),item]));
   const points = {S0:25,S1:10,S2:3,S3:1};
   const blocked = findings.some(item => item.severity === 'S0' || item.severity === 'S1');
@@ -461,10 +461,12 @@ export function scoreDesign(findings) {
   }
 
   const total = Object.values(axes).reduce((n,a) => n+a.score,0);
+  const coverageComplete = coverage && coverage.measured >= coverage.declared;
+  const status = !coverageComplete ? 'incomplete' : (blocked ? 'blocked' : 'complete');
   return {
     rubric:'design-slop-field-guide-13.1',
-    status:blocked ? 'blocked' : 'complete',
-    total,
+    status,
+    total: coverageComplete ? total : null,
     axes,
   };
 }
@@ -548,7 +550,7 @@ export function validateDesignEvidence(path, {buildId, sourceCommit, startedAt, 
     }
   }
   const findings = findDesignIssues(report);
-  const score = scoreDesign(findings);
+  const score = scoreDesign(findings, report.coverage);
   assert.deepEqual(report.findings, findings, 'design findings do not match the measurements');
   assert.deepEqual(report.score, score, 'unsupported design score');
   if (!allowBlocked) assert.notEqual(score.status,'blocked','S0 or unresolved S1 prevents acceptance');
