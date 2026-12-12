@@ -1881,6 +1881,7 @@
     if (map.getLayer("landmarks-labels")) {
       map.setLayoutProperty("landmarks-labels", "visibility", (currentLens === "heritage" || currentLens === "city") ? "visible" : "none");
       map.setLayoutProperty("landmarks-labels", "text-field", ["coalesce", ["get", isBn ? "name_bn" : "name"], ["get", "name"]]);
+      map.setLayoutProperty("landmarks-labels", "text-font", isBn ? ["Noto Sans Bengali Regular", "Noto Sans Regular"] : ["Noto Sans Regular"]);
     }
     if (map.getLayer("landmarks-points")) {
       map.setLayoutProperty("landmarks-points", "visibility", (currentLens === "heritage" || currentLens === "city") ? "visible" : "none");

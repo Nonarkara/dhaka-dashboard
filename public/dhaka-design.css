@@ -352,7 +352,7 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
   background:var(--bg); color:var(--ink);
   border:1px solid var(--line);
   font:500 var(--text-micro) var(--font-sans); cursor:pointer;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  white-space:normal; overflow:visible; text-overflow:clip;
 }
 .atlas-walk-step:hover,.atlas-walk-step:focus-visible { border-color:var(--accent); color:var(--accent); }
 .atlas-walk-stop {
