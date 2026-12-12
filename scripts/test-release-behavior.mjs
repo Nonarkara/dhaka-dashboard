@@ -84,7 +84,7 @@ try {
   // uploaded and the command log proves ordering and stop/continue behavior.
   const root=join(dir,'repo');mkdirSync(join(root,'scripts/lib'),{recursive:true});mkdirSync(join(root,'bin'));mkdirSync(join(root,'src'));
   cpSync(resolve('scripts/deploy-live.sh'),join(root,'scripts/deploy-live.sh'));
-  for (const name of ['release-receipt', 'design-evidence', 'atlas-audit-states']) {
+  for (const name of ['release-receipt', 'design-evidence', 'atlas-audit-states', 'slop-patterns']) {
     cpSync(resolve('scripts/lib',name+'.mjs'),join(root,'scripts/lib',name+'.mjs'));
   }
   mkdirSync(join(root, 'public'));
@@ -128,7 +128,16 @@ const cases=local?[]:VIEWPORTS.flatMap(viewport=>LANGUAGES.map(lang=>({
   viewport,lang,lens:LENS_WIDTHS.has(viewport.width)?'city':'default',witness,
   measurements:{overflowX:{value:process.env.FAIL_STAGE==='overflow'?4:0},mapShare:{value:.75},
     unreachableControls:{value:[]},occludedInteractives:{value:[]},
-    foreignFamilies:{value:process.env.FAIL_STAGE==='foreign'?['Arial']:[]}},
+    foreignFamilies:{value:process.env.FAIL_STAGE==='foreign'?['Arial']:[]},
+    // The rest of the battery, as a clean frame produces it. A record that
+    // carries only some of these is refused by the judge, not skipped.
+    viewportHeights:{value:1},zIndexes:{value:['2','60']},orphanRows:{value:[]},blowouts:{value:[]},
+    mediaRatios:{value:[]},sections:{value:[]},tokenInventory:{value:{total:24,defaults:[]}},
+    focusRevealedControls:{value:[]},distinctSpacing:{value:['4px','8px']},glassShare:{value:0},
+    radiiHistogram:{value:{}},smallTargets:{value:[]},unnamedControls:{value:[]},
+    scriptLineHeight:{value:{latin:{'1.45':4},bengali:{'1.5':4}}},
+    fontCensus:{value:{families:{'Barlow Semi Condensed':10},sizes:{'13px':10}}},
+    scrollRange:{value:{scrollHeight:844,innerHeight:844,scrollable:false}}},
 })));
 const fault=local?'':process.env.FAIL_STAGE;
 if(fault==='duplicate')tasks[0]=tasks[1];

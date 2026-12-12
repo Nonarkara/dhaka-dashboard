@@ -23,12 +23,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import { TASKS, TASK_VIEWPORTS, waitFor, lensWitness, performTask, inPage, setLens, falsifyLensWitness } from './lib/atlas-audit-states.mjs';
-import {VIEWPORTS as ALL_VIEWPORTS, LENS_WIDTHS, LANGUAGES as ALL_LANGUAGES, sourceLensIds, findDesignIssues, scoreDesign} from './lib/design-evidence.mjs';
+import {VIEWPORTS as ALL_VIEWPORTS, LENS_WIDTHS, LANGUAGES as ALL_LANGUAGES, sourceLensIds, findDesignIssues, scoreDesign, coverageOf, assertEveryMeasurementIsJudged, NOT_IMPLEMENTED, SWEEP, STRESS_VIEWPORT} from './lib/design-evidence.mjs';
 import assert from 'node:assert/strict';
 import { launch } from './lib/cdp.mjs';
-import { PATTERNS } from './lib/slop-patterns.mjs';
+import { measureExpression, READY, SWEEP_MEASURE, STRESS_STATES, STRESS_APPLY, STRESS_MEASURE, REFUSAL_MEASURE, SCROLL_READ, attachHttpRecorder } from './lib/slop-measure.mjs';
 
 const args = process.argv.slice(2);
 const argOf = (name, fallback) => {
@@ -59,236 +60,20 @@ if (GATE) {
 }
 const expectedLenses = sourceLensIds(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'));
 
-/** The measurements this instrument does not make yet, and why. */
-const NOT_IMPLEMENTED = {
-  duplicateSections: 'needs a section-identity model',
-  orphanRows: 'needs the container grid model',
-  viewportUnits: 'computed styles resolve to pixels, so the unit is gone',
-  sectionMaxWidths: 'needs a section model',
-  viewportSweep: 'needs a continuous width sweep, not five frames',
-  mediaRatios: 'needs image and embed inventory',
-  stressOverflow: 'needs the stress battery',
-  scrollMonotonic: 'needs a scripted scroll',
-  shortRouteVoid: 'needs a route model',
-  safeArea: 'needs device insets',
-  httpErrors: 'belongs to the smoke gate',
-  cardLeftDrift: 'needs a card model',
-  stressBattery: 'needs the stress battery',
-  refusalGeometry: 'needs the refusal states driven',
-  bilingualGeometry: 'needs the en/bn diff, which this run records but does not judge',
-  defaultTokenRatio: 'needs a token inventory',
-  primaryCtas: 'needs a CTA model',
-};
-
-/** Runs inside the page. Everything it returns is a plain value. */
-const MEASURE = `(() => {
-  const vw = innerWidth, vh = innerHeight;
-  const de = document.documentElement;
-  const all = [...document.querySelectorAll('body *')];
-
-  // A closed <details> keeps its children laid out, so a size check alone
-  // reports controls the reader cannot see. checkVisibility follows the whole
-  // ancestor chain, including content-visibility.
-  const shown = (el) => {
-    const r = el.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return false;
-    if (typeof el.checkVisibility === 'function') {
-      return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
-    }
-    const cs = getComputedStyle(el);
-    return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
-  };
-
-  // The map library ships its own controls. They are part of the frame the
-  // reader sees, so they are measured — but tagged, so a finding against
-  // vendor chrome is never reported as a finding against this project.
-  const vendor = (el) => !!el.closest('[class*="maplibregl-ctrl"], .maplibregl-popup');
-
-  const describe = (el) => {
-    const r = el.getBoundingClientRect();
-    const id = el.id ? '#' + el.id : '';
-    const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/)[0] : '';
-    return { node: el.tagName.toLowerCase() + id + cls, box: Math.round(r.width) + 'x' + Math.round(r.height), vendor: vendor(el) };
-  };
-  const interactive = all.filter((el) =>
-    el.matches('a[href],button,input,select,textarea,summary,[role="button"],[tabindex]:not([tabindex="-1"])') && shown(el));
-
-  // SP-01 — the page must not scroll sideways.
-  const overflowX = de.scrollWidth - vw;
-
-  // SP-02 — how many screens the page costs.
-  const viewportHeights = Number((de.scrollHeight / vh).toFixed(2));
-
-  // SP-04 — an interactive whose centre is covered by something else.
-  // The map canvas is judged by how much of it is visible (below), not by one point.
-  const occluded = interactive.filter((el) => {
-    if (el.matches('canvas.maplibregl-canvas')) return false;
-    const r = el.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left >= vw) return false;
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return top && !el.contains(top) && !top.contains(el);
-  }).map((el) => {
-    const r = el.getBoundingClientRect();
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return { ...describe(el), by: describe(top) };
-  });
-
-  // SP-05 — the stacking values actually in force.
-  const zValues = new Set();
-  for (const el of all) {
-    if (!shown(el)) continue;
-    const cs = getComputedStyle(el);
-    if (cs.position === 'static') continue;
-    const z = cs.zIndex;
-    if (z && z !== 'auto') zValues.add(z);
-  }
-
-  // SP-07 — content wider than the box that holds it.
-  const blowouts = all.filter((el) => {
-    if (!shown(el)) return false;
-    const cs = getComputedStyle(el);
-    return el.scrollWidth > el.clientWidth + 1 && cs.overflowX === 'visible';
-  }).slice(0, 12).map(describe);
-
-  // SP-13 — a control the reader cannot reach. An off-screen control that
-  // comes into view when focused is the skip-link pattern, not a defect, so
-  // it is measured by focusing it rather than assumed.
-  const unreachable = [];
-  const focusRevealed = [];
-  const previouslyFocused = document.activeElement;
-  for (const el of interactive) {
-    const r = el.getBoundingClientRect();
-    const offScreen = r.right <= 0 || r.left >= vw || r.bottom <= 0 || r.top >= vh;
-    const inert = getComputedStyle(el).pointerEvents === 'none';
-    if (!offScreen && !inert) continue;
-    if (offScreen) {
-      try { el.focus({ preventScroll: true }); } catch { /* not focusable */ }
-      const after = el.getBoundingClientRect();
-      const nowVisible = after.width > 0 && after.height > 0 && after.bottom > 0 && after.top < vh;
-      if (nowVisible) { focusRevealed.push(describe(el)); continue; }
-    }
-    unreachable.push(describe(el));
-  }
-  // Put focus back exactly: focusing <body> does not blur, so without this the
-  // probe itself leaves a skip link on screen and reports it as an occluder.
-  if (previouslyFocused && previouslyFocused !== document.body && typeof previouslyFocused.focus === 'function') {
-    try { previouslyFocused.focus({ preventScroll: true }); } catch { /* ignore */ }
-  } else if (document.activeElement && document.activeElement !== document.body) {
-    document.activeElement.blur();
-  }
-
-  // SP-18 — how many distinct spacing values this project's own CSS uses.
-  const spacing = new Set();
-  for (const el of all) {
-    if (!shown(el) || vendor(el)) continue;
-    const cs = getComputedStyle(el);
-    for (const prop of ['paddingTop', 'paddingLeft', 'marginTop', 'marginLeft', 'rowGap', 'columnGap']) {
-      const v = cs[prop];
-      if (v && v !== '0px' && v !== 'normal') spacing.add(prop + ':' + v);
-    }
-  }
-
-  // ST-03 — glass on how many surfaces.
-  const glass = all.filter((el) => shown(el) && !vendor(el) && getComputedStyle(el).backdropFilter !== 'none').length;
-
-  // ST-04 — the radii actually in force. This project's law is zero.
-  const radii = {};
-  for (const el of all) {
-    if (!shown(el) || vendor(el)) continue;
-    const r = getComputedStyle(el).borderTopLeftRadius;
-    if (r && r !== '0px') radii[r] = (radii[r] || 0) + 1;
-  }
-
-  // AX-02 — targets below the 24px floor.
-  const small = interactive.filter((el) => {
-    const r = el.getBoundingClientRect();
-    return r.width < 24 || r.height < 24;
-  }).map(describe);
-
-  // AX-05 — a control with no accessible name.
-  const unnamed = interactive.filter((el) => {
-    const name = (el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').trim();
-    return !name;
-  }).map(describe);
-
-  // AX-07 — line height per script, as a ratio of the font size.
-  const scripts = {};
-  for (const el of all) {
-    if (!shown(el) || vendor(el) || !el.textContent.trim()) continue;
-    const text = el.textContent;
-    const cs = getComputedStyle(el);
-    const size = parseFloat(cs.fontSize);
-    if (!size) continue;
-    const ratio = Number((parseFloat(cs.lineHeight) / size).toFixed(2));
-    if (!Number.isFinite(ratio)) continue;
-    const script = /[\\u0980-\\u09FF]/.test(text) ? 'bengali' : /[A-Za-z]/.test(text) ? 'latin' : null;
-    if (!script) continue;
-    scripts[script] = scripts[script] || {};
-    scripts[script][ratio] = (scripts[script][ratio] || 0) + 1;
-  }
-
-  // ST-05 / three-size law — the families and sizes actually painted by this
-  // project's own text, vendor chrome excluded.
-  const families = {}, sizes = {};
-  for (const el of all) {
-    if (!shown(el) || vendor(el)) continue;
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-    const cs = getComputedStyle(el);
-    const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
-    families[fam] = (families[fam] || 0) + 1;
-    sizes[cs.fontSize] = (sizes[cs.fontSize] || 0) + 1;
-  }
-
-  // Map law — share of the first screen where the map itself is what the reader sees.
-  // A 24×24 point grid over the viewport; a point counts when the map canvas is on top.
-  const canvas = document.querySelector('canvas.maplibregl-canvas');
-  let mapPoints = 0;
-  for (let i = 0; i < 24; i += 1) for (let j = 0; j < 24; j += 1) {
-    const hit = document.elementFromPoint((i + 0.5) * vw / 24, (j + 0.5) * vh / 24);
-    if (canvas && hit === canvas) mapPoints += 1;
-  }
-  const mapShare = Number((mapPoints / 576).toFixed(3));
-
-  return {
-    viewport: { width: vw, height: vh },
-    mapShare,
-    fontCensus: { families, sizes },
-    // Families painted that this page never loaded: a browser default leaking through.
-    foreignFamilies: Object.keys(families).filter((f) =>
-      ![...document.fonts].some((face) => face.family.replace(/["']/g, '') === f)),
-    overflowX,
-    viewportHeights,
-    occludedInteractives: occluded,
-    zIndexes: [...zValues].sort((a, b) => Number(a) - Number(b)),
-    blowouts,
-    unreachableControls: unreachable,
-    focusRevealedControls: focusRevealed,
-    distinctSpacing: spacing.size,
-    glassShare: glass,
-    radiiHistogram: radii,
-    smallTargets: small,
-    unnamedControls: unnamed,
-    scriptLineHeight: scripts,
-    interactiveCount: interactive.length,
-  };
-})()`;
-
-const READY = `(() => {
-  const splash = document.querySelector('.atlas-loading-screen');
-  const splashGone = !splash || splash.classList.contains('loaded') || getComputedStyle(splash).display === 'none';
-  const watch = document.querySelector('.atlas-watch');
-  const watchFilled = !!watch && watch.textContent.trim().length > 0;
-  const canvas = document.querySelector('canvas.maplibregl-canvas');
-  return { ready: splashGone && watchFilled && !!canvas };
-})()`;
+const MEASURE = measureExpression();
 
 const { session, close } = await launch();
 const cases = [], tasks = [];
+const sweeps = [], stress = [], refusals = [], scroll = [];
 const buildIds = new Set();
 const falsifiers = {};
 const startedAt = new Date().toISOString();
 const sourceCommit = execFileSync('git', ['rev-parse','HEAD'], {encoding:'utf8'}).trim();
 if (OUT) mkdirSync(OUT, {recursive:true});
+
+// SP-17 — a dead first-party reference is a measurement, not a server log line.
+const httpErrors = attachHttpRecorder(session, new URL(BASE).origin);
+await session.send('Network.enable');
 
 async function navigate(viewport, lang) {
   const url = new URL(BASE);
@@ -341,26 +126,35 @@ async function capture(name) {
   return {file, sha256:createHash('sha256').update(bytes).digest('hex')};
 }
 
+// The outlook endpoint answers three ways: the local fixture, the real
+// product, or a forced refusal that exists so SP-21 can be measured.
+const fixtures = new Map(LOCAL ? ['air', 'flood'].map(kind => {
+  const url = BASE + '/api/atlas/outlook?kind=' + kind;
+  return [url, readFileSync(new URL('./fixtures/outlook-audit-' + kind + '.json', import.meta.url)).toString('base64')];
+}) : []);
+let outlookMode = LOCAL ? 'fixtures' : 'pass';
+session.on('Fetch.requestPaused', event => {
+  const requestId = event.requestId;
+  const body = fixtures.get(event.request.url);
+  const request = outlookMode === 'refuse'
+    ? session.send('Fetch.fulfillRequest', {requestId, responseCode: 503, responseHeaders: [
+      {name: 'Content-Type', value: 'application/json'},
+    ], body: Buffer.from(JSON.stringify({status: 'unavailable', reasonCode: 'audit-forced-refusal'})).toString('base64')})
+    : body
+      ? session.send('Fetch.fulfillRequest', {requestId, responseCode: 200, responseHeaders: [
+        {name: 'Content-Type', value: 'application/json'},
+      ], body})
+      : session.send('Fetch.continueRequest', {requestId});
+  request.catch(error => console.error('Outlook interception: ' + error.message));
+});
+const OUTLOOK_PATTERN = [{urlPattern: BASE + '/api/atlas/outlook?kind=*', requestStage: 'Request'}];
+
 try {
   if (LOCAL) {
     await session.send('Network.setBlockedURLs', {
       urls:['https://tiles.openfreemap.org/*', 'https://services.arcgisonline.com/*'],
     });
-    const fixtures = new Map(['air', 'flood'].map(kind => {
-      const url = BASE + '/api/atlas/outlook?kind=' + kind;
-      return [url, readFileSync(new URL('./fixtures/outlook-audit-' + kind + '.json', import.meta.url)).toString('base64')];
-    }));
-    session.on('Fetch.requestPaused', event => {
-      const body = fixtures.get(event.request.url);
-      const requestId = event.requestId;
-      const request = body
-        ? session.send('Fetch.fulfillRequest', {requestId, responseCode:200, responseHeaders:[
-          {name:'Content-Type', value:'application/json'},
-        ], body})
-        : session.send('Fetch.continueRequest', {requestId});
-      request.catch(error => console.error('Local outlook fixture: ' + error.message));
-    });
-    await session.send('Fetch.enable', {patterns:[{urlPattern:BASE + '/api/atlas/outlook?kind=*', requestStage:'Request'}]});
+    await session.send('Fetch.enable', {patterns: OUTLOOK_PATTERN});
   }
   if (!TASKS_ONLY) for (const viewport of VIEWPORTS) {
     for (const lang of LANGUAGES) {
@@ -425,19 +219,115 @@ try {
       }
     }
   }
+
+  // ── The passes that need a frame of their own ────────────────────────────
+
+  // SP-10 — every width between the measured frames, on one settled page.
+  // A layout that holds at seven widths and breaks at eight is a phantom.
+  for (const lang of LANGUAGES) {
+    await navigate({width: 1440, height: 900, scale: 100}, lang);
+    await observe('city', lang);
+    const offenders = [];
+    let checked = 0;
+    for (let width = SWEEP.min; width <= SWEEP.max; width += SWEEP.step) {
+      await session.send('Emulation.setDeviceMetricsOverride', {
+        width, height: 900, deviceScaleFactor: 1, mobile: false,
+      });
+      await delay(90);
+      const measured = await session.evaluate(SWEEP_MEASURE);
+      checked += 1;
+      if (measured.overflowX > 2 || measured.occluded.length || measured.unreachable.length || measured.blowouts.length) {
+        offenders.push({width, height: 900, overflowX: measured.overflowX,
+          occluded: measured.occluded, unreachable: measured.unreachable, blowouts: measured.blowouts});
+      }
+    }
+    sweeps.push({lang, checked, step: SWEEP.step, range: [SWEEP.min, SWEEP.max], offenders});
+    console.log(`sweep ${lang}: ${checked} widths · ${offenders.length} offenders`);
+  }
+
+  // SP-12 / SP-20 — the stress battery, one state per frame.
+  for (const lang of LANGUAGES) {
+    for (const state of STRESS_STATES) {
+      try {
+        await navigate(STRESS_VIEWPORT, lang);
+        await observe('city', lang);
+        await session.evaluate(STRESS_APPLY[state]);
+        await delay(250);
+        const measured = await session.evaluate(STRESS_MEASURE);
+        stress.push({viewport: STRESS_VIEWPORT, lang, state, status: 'ok', ...measured});
+        console.log(`stress ${lang} ${state}: overflow ${measured.overflowX}px · ${measured.clipped.length} clipped · ${measured.collapsed.length} collapsed`);
+      } catch (error) {
+        stress.push({viewport: STRESS_VIEWPORT, lang, state, status: 'unavailable',
+          reasonCode: 'state-did-not-settle', detail: error.message});
+        console.error(`stress ${lang} ${state}: ${error.message}`);
+      }
+    }
+  }
+
+  // SP-21 — the same row, available and refused. A refusal that changes the
+  // shape of the row is the reader being told nothing happened.
+  for (const lang of LANGUAGES) {
+    const viewport = STRESS_VIEWPORT;
+    try {
+      await navigate(viewport, lang);
+      await observe('air', lang);
+      const available = await session.evaluate(REFUSAL_MEASURE);
+      outlookMode = 'refuse';
+      httpErrors.suppress = true;
+      await session.send('Fetch.enable', {patterns: OUTLOOK_PATTERN});
+      await navigate(viewport, lang);
+      await session.evaluate(inPage(setLens, 'air'));
+      const witness = await waitFor(session, inPage(lensWitness, 'air', lang), 'forced refusal · ' + lang, 32000);
+      const refused = await session.evaluate(REFUSAL_MEASURE);
+      refusals.push({viewport, lang, status: 'ok', witness, available, refused});
+      console.log(`refusal ${lang}: panel ${available.panel?.height}px → ${refused.panel?.height}px · reason ${refused.reasonVisible}`);
+    } catch (error) {
+      refusals.push({viewport, lang, status: 'unavailable', reasonCode: 'refusal-did-not-settle', detail: error.message});
+      console.error(`refusal ${lang}: ${error.message}`);
+    } finally {
+      outlookMode = LOCAL ? 'fixtures' : 'pass';
+      httpErrors.suppress = false;
+      if (!LOCAL) await session.send('Fetch.disable').catch(() => {});
+    }
+  }
+
+  // SP-14 — a scripted scroll, where there is anything to scroll at all.
+  for (const lang of LANGUAGES) {
+    const viewport = STRESS_VIEWPORT;
+    await navigate(viewport, lang);
+    await observe('city', lang);
+    const range = await session.evaluate(SCROLL_READ);
+    if (range.height - range.inner <= 1) {
+      scroll.push({viewport, lang, status: 'not-applicable', reasonCode: 'page-does-not-scroll', range});
+      console.log(`scroll ${lang}: not applicable — the frame does not scroll`);
+      continue;
+    }
+    const steps = [];
+    let trapped = false;
+    for (let index = 0; index < 12; index += 1) {
+      const before = await session.evaluate(SCROLL_READ);
+      await session.send('Input.dispatchMouseEvent', {
+        type: 'mouseWheel', x: Math.round(viewport.width / 2), y: Math.round(viewport.height / 2),
+        deltaX: 0, deltaY: 400,
+      });
+      await delay(120);
+      const after = await session.evaluate(SCROLL_READ);
+      steps.push({from: before.top, to: after.top});
+      if (after.top === before.top && after.top < after.height - after.inner - 1) { trapped = true; break; }
+    }
+    const monotonic = steps.every((step, index) => index === 0 || step.to >= steps[index - 1].to);
+    scroll.push({viewport, lang, status: 'ok', monotonic, trapped, steps});
+    console.log(`scroll ${lang}: ${steps.length} steps · monotonic ${monotonic} · trapped ${trapped}`);
+  }
 } finally {
   await close().catch(() => {});
 }
 
 // Every runtime measurement the registry names is accounted for, measured or
-// explicitly unavailable. Silence would read as a pass.
-const declared = [...new Set(PATTERNS.filter((p) => p.runtime).map((p) => p.runtime))];
+// explicitly unavailable. Silence would read as a pass — and a measurement
+// nobody judges is a measurement that cannot fail.
 const measuredKeys = new Set(Object.keys(cases.find(item => item.ready)?.measurements || {}));
-const unavailable = {};
-for (const key of declared) {
-  if (measuredKeys.has(key)) continue;
-  unavailable[key] = { status: 'unavailable', reasonCode: NOT_IMPLEMENTED[key] || 'not-measured-by-this-instrument' };
-}
+assertEveryMeasurementIsJudged(measuredKeys);
 
 const record = {
   instrument: 'scripts/slop-audit.mjs',
@@ -452,9 +342,23 @@ const record = {
   viewports: VIEWPORTS,
   languages: LANGUAGES,
   cases,
-  unavailable,
-  coverage: { declared: declared.length, measured: declared.filter((k) => measuredKeys.has(k)).length, unavailable: Object.keys(unavailable).length },
+  sweeps,
+  stress,
+  refusals,
+  scroll,
+  http: httpErrors,
+  unavailable: {},
+  coverage: null,
 };
+
+const coverage = coverageOf(record);
+const unavailable = {};
+for (const key of coverage.unavailableNames) {
+  unavailable[key] = { status: 'unavailable', reasonCode: NOT_IMPLEMENTED[key] || 'not-measured-by-this-instrument' };
+}
+record.unavailable = unavailable;
+record.coverage = coverage;
+const declared = coverage.declared;
 
 record.findings = findDesignIssues(record);
 record.score = scoreDesign(record.findings);
@@ -466,7 +370,7 @@ if (OUT) {
 
 for (const finding of record.findings) console.error(JSON.stringify(finding));
 const failed = tasks.filter(task => task.status === 'failed');
-console.log(`Runtime design: ${cases.length} lens cases · ${tasks.length} task cases · ${record.coverage.measured}/${declared.length} measurements · rubric ${record.score.status}`);
+console.log(`Runtime design: ${cases.length} lens cases · ${tasks.length} task cases · ${record.coverage.measured}/${declared} measurements · rubric ${record.score.status}`);
 if ((GATE || TASKS_ONLY) && (record.score.status === 'blocked' || failed.length)) {
   console.error(`${record.findings.length} blocking findings · ${failed.length} failed tasks`);
   process.exitCode = 1;
