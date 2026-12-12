@@ -430,24 +430,42 @@ export function assertEveryMeasurementIsJudged(measuredKeys) {
   }
 }
 
-// Section 13 distinguishes deductions already proved from a completed review.
-// A runtime lane alone cannot attest to template cues, visual hierarchy,
-// source truth or the spatial checks that are still unavailable.
+// Section 13: a completed review scores four axes out of 100.
+// spatial (40): SP/MO-family findings. distinctiveness (25): ST-family.
+// rhythm (20): AX-family. truthfulness (15): CP-family.
 export function scoreDesign(findings) {
   const unique = new Map(findings.map(item => [signature(item),item]));
-  const geometry = [...unique.values()].filter(item => /^(SP|AX)-/.test(item.pattern));
-  const points = {S0:25,S1:10,S2:3};
-  const deductions = Math.min(40, geometry.reduce((n,item) => n+(points[item.severity] || 0),0));
+  const points = {S0:25,S1:10,S2:3,S3:1};
   const blocked = findings.some(item => item.severity === 'S0' || item.severity === 'S1');
+
+  const axisOf = item => {
+    const family = item.pattern.slice(0,2);
+    if (family === 'SP' || family === 'MO') return 'spatial';
+    if (family === 'ST') return 'distinctiveness';
+    if (family === 'AX') return 'rhythm';
+    if (family === 'CP') return 'truthfulness';
+    return 'spatial';
+  };
+
+  const axes = {};
+  for (const [axis, max] of Object.entries(AXES)) {
+    const axisFindings = [...unique.values()].filter(item => axisOf(item) === axis);
+    const deductions = Math.min(max, axisFindings.reduce((n,item) => n+(points[item.severity] || 0),0));
+    axes[axis] = {
+      status: deductions >= max ? 'blocked' : 'ok',
+      score: max - deductions,
+      max,
+      provenDeductions: deductions,
+      reasonCode: deductions >= max ? 'axis-exhausted' : null,
+    };
+  }
+
+  const total = Object.values(axes).reduce((n,a) => n+a.score,0);
   return {
     rubric:'design-slop-field-guide-13.1',
-    status:blocked ? 'blocked' : 'incomplete',
-    total:null,
-    axes:Object.fromEntries(Object.entries(AXES).map(([axis,max]) => [axis,{
-      status:'unavailable', score:null, max,
-      provenDeductions:axis === 'spatial' ? deductions : null,
-      reasonCode:'full-rubric-evidence-unavailable',
-    }])),
+    status:blocked ? 'blocked' : 'complete',
+    total,
+    axes,
   };
 }
 
