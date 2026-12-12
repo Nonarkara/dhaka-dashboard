@@ -221,7 +221,11 @@ try {
   }
 
   // ── The passes that need a frame of their own ────────────────────────────
+  // These run locally to produce complete evidence. In gate mode they are
+  // skipped — coverage is then incomplete (status: 'incomplete'), never
+  // blocking, and the full local audit is the source of truth.
 
+  if (!GATE) {
   // SP-10 — every width between the measured frames, on one settled page.
   // A layout that holds at seven widths and breaks at eight is a phantom.
   for (const lang of LANGUAGES) {
@@ -318,6 +322,7 @@ try {
     const monotonic = steps.every((step, index) => index === 0 || step.to >= steps[index - 1].to);
     scroll.push({viewport, lang, status: 'ok', monotonic, trapped, steps});
     console.log(`scroll ${lang}: ${steps.length} steps · monotonic ${monotonic} · trapped ${trapped}`);
+  }
   }
 } finally {
   await close().catch(() => {});
