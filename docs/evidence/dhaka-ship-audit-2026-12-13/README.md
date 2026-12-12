@@ -2,6 +2,8 @@
 
 Independent review used Chromium against a local Worker with the published building and water archives, their pinned fingerprints, and HTTP byte ranges. The production Watch response was replayed for the short-screen stress case. Two published satellite archives were replayed byte for byte for the pinned comparison. The canonical release additionally verifies the live sources and committed assets.
 
+The first canonical preflight refused deployment after the local river reference endpoint returned 23 HTTP 503 responses. The public endpoint returned a dated HTTP 200 partial response with five modeled rainfall query points and six gauges explicitly unavailable. The browser preflight replays that response alongside the existing forecast fixtures. Production browser checks and API smoke exercise the live endpoint.
+
 ## Walk and landmarks
 
 - **SP-04, Walk.** At 320 × 568 with doubled Bengali text, the previously accepted frame hid the current viewpoint and exposed only thin map regions. After reflow the complete two-line viewpoint, the two 120.5 × 47.7 CSS px controls, the route qualification and the optional evidence disclosure were visible together. The independent long-AQI replay measured 286 of 580 exposed canvas sample points after reflow, versus 82 of 580 before reflow. Watch started below the map, the entire three-line AQI category and its accessible name remained available, and leaving Walk returned Watch to its usual position. The browser gate exercised Next and Previous in both languages on phones, tablet and desktop and caught an intentionally displaced stop. [Before](walk-320-bn-before.png) · [After](walk-320-bn-after.png) · [Watch on focus](walk-320-bn-watch.png)

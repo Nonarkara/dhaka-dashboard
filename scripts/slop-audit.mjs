@@ -128,12 +128,15 @@ async function capture(name) {
   return {file, sha256:createHash('sha256').update(bytes).digest('hex')};
 }
 
-// The preflight replays model data locally and changes only the named response
-// during a stress case. Production release checks consume the actual endpoints.
-const fixtures = new Map(LOCAL ? ['air', 'flood'].map(kind => {
-  const url = BASE + '/api/atlas/outlook?kind=' + kind;
-  return [url, readFileSync(new URL('./fixtures/outlook-audit-' + kind + '.json', import.meta.url)).toString('base64')];
-}) : []);
+// Replay dated public responses only inside the local browser. The production
+// audit and Worker smoke still read the live endpoints.
+const fixturePaths = {
+  '/api/atlas/outlook?kind=air': 'outlook-audit-air.json',
+  '/api/atlas/outlook?kind=flood': 'outlook-audit-flood.json',
+  '/api/dhaka/rivers': 'river-watch-audit.json',
+};
+const fixtures = new Map(LOCAL ? Object.entries(fixturePaths).map(([path,file]) =>
+  [BASE + path, readFileSync(new URL('./fixtures/' + file, import.meta.url)).toString('base64')]) : []);
 const OUTLOOK_URL = BASE + '/api/atlas/outlook?kind=air';
 const LANDMARK_URL = BASE + '/dhaka-landmarks.geojson';
 const SEARCH_QUERY = 'Dhaka audit fixture';
@@ -151,7 +154,7 @@ session.on('Fetch.requestPaused', event => {
     : session.send('Fetch.continueRequest', {requestId});
   request.catch(error => console.error('Audit interception: ' + error.message));
 });
-const INTERCEPT_PATTERNS = [BASE + '/api/atlas/outlook?kind=*', LANDMARK_URL, SEARCH_URL]
+const INTERCEPT_PATTERNS = [OUTLOOK_URL, LANDMARK_URL, SEARCH_URL, ...fixtures.keys()]
   .map(urlPattern => ({urlPattern, requestStage: 'Request'}));
 
 function setOverride(url, status, data) {
