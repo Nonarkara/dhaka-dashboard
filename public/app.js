@@ -587,7 +587,12 @@
       const hh = Math.floor(manualSunHourBst);
       const mm = Math.round((manualSunHourBst - hh) * 60);
       targetDate = new Date(Date.UTC(bstDate.getUTCFullYear(), bstDate.getUTCMonth(), bstDate.getUTCDate(), hh - 6, mm, 0));
-      if (readout) readout.textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} BST`;
+      if (readout) {
+        const formatted = targetDate.toLocaleTimeString(tr("en-GB", "bn-BD"), {
+          timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", hour12: false
+        });
+        readout.textContent = `${formatted} ${tr("Dhaka time", "ঢাকার সময়")}`;
+      }
     } else if (readout) {
       readout.textContent = tr("Live", "সরাসরি");
     }
@@ -1648,7 +1653,7 @@
     heritage: { center: [90.378, 23.762], zoom: 16.5, pitch: 60, bearing: 45 },
     transit: { center: [90.375, 23.785], zoom: 14, pitch: 55, bearing: 25 },
     rivers: { center: [91.35, 24.8], zoom: 8.8, pitch: 35, bearing: -5 },
-    economy: { center: [90.36, 23.82], zoom: 12.5, pitch: 45, bearing: 10 },
+    economy: { center: [90.398, 23.765], zoom: 12.5, pitch: 45, bearing: 10 },
     air: { center: [90.4, 23.85], zoom: 9.5, pitch: 20, bearing: 0 },
     aerosol: { center: [90.5, 24.0], zoom: 8.5, pitch: 0, bearing: 0 },
     radar: { center: [90.4, 23.8], zoom: 8.8, pitch: 10, bearing: 0 },
@@ -1920,13 +1925,26 @@
     // function of the zoom and the window, so the lens table's fixed
     // viewport would undo it.
     if (moveCamera && !["air", "rivers", "walk"].includes(lensId) && vp && typeof map.flyTo === "function") {
+      let offset = [0, 0];
+      if (lensId === "economy" && map.getContainer?.().clientWidth <= 600) {
+        const bounds = map.getContainer().getBoundingClientRect();
+        const key = $(".atlas-map-key")?.getBoundingClientRect();
+        const watch = $("#atlas-watch")?.getBoundingClientRect();
+        if (key && watch && key.bottom < watch.top) {
+          offset = [0, (key.bottom + watch.top - bounds.top - bounds.bottom) / 2];
+        }
+      }
+      const reduced = reducedMotion();
       map.flyTo({
+        offset,
         center: vp.center,
         zoom: vp.zoom,
         pitch: is3D ? vp.pitch : 0,
         bearing: is3D ? vp.bearing : 0,
-        essential: false,
-        duration: 250
+        // MapLibre's reduced-motion jump drops the offset. Keep the offset
+        // via a zero-duration camera transition when the reader reduces motion.
+        essential: reduced && offset[1] !== 0,
+        duration: reduced ? 0 : 250
       });
     }
 

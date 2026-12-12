@@ -1,0 +1,339 @@
+{
+  "status": "ok",
+  "source": "Local audit replay · CAMS global / Open-Meteo",
+  "sourceUrl": "https://open-meteo.com/en/docs/air-quality-api",
+  "unit": "μg/m³",
+  "fetchedAt": "2026-12-12T05:31:20.889Z",
+  "frames": [
+    {
+      "validAt": "2026-12-12T06:00:00Z",
+      "cells": [
+        {
+          "id": "23.2000,90.0000",
+          "latitude": 23.200005,
+          "longitude": 90,
+          "value": 92,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.2000,90.4000",
+          "latitude": 23.200005,
+          "longitude": 90.399994,
+          "value": 88.7,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.2000,90.8000",
+          "latitude": 23.200005,
+          "longitude": 90.80002,
+          "value": 85.9,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.2000,91.2000",
+          "latitude": 23.200005,
+          "longitude": 91.20001,
+          "value": 84.5,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,90.0000",
+          "latitude": 23.599998,
+          "longitude": 90,
+          "value": 105.9,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,90.4000",
+          "latitude": 23.599998,
+          "longitude": 90.399994,
+          "value": 105.2,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,90.8000",
+          "latitude": 23.599998,
+          "longitude": 90.80002,
+          "value": 94.8,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,91.2000",
+          "latitude": 23.599998,
+          "longitude": 91.20001,
+          "value": 86.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,90.0000",
+          "latitude": 24,
+          "longitude": 90,
+          "value": 114.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,90.4000",
+          "latitude": 24,
+          "longitude": 90.399994,
+          "value": 115.3,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,90.8000",
+          "latitude": 24,
+          "longitude": 90.80002,
+          "value": 107.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,91.2000",
+          "latitude": 24,
+          "longitude": 91.20001,
+          "value": 96.4,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,90.0000",
+          "latitude": 24.400002,
+          "longitude": 90,
+          "value": 96.9,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,90.4000",
+          "latitude": 24.400002,
+          "longitude": 90.399994,
+          "value": 94.1,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,90.8000",
+          "latitude": 24.400002,
+          "longitude": 90.80002,
+          "value": 89.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,91.2000",
+          "latitude": 24.400002,
+          "longitude": 91.20001,
+          "value": 79.4,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,90.0000",
+          "latitude": 24.800003,
+          "longitude": 90,
+          "value": 75,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,90.4000",
+          "latitude": 24.800003,
+          "longitude": 90.399994,
+          "value": 69.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,90.8000",
+          "latitude": 24.800003,
+          "longitude": 90.80002,
+          "value": 61.9,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,91.2000",
+          "latitude": 24.800003,
+          "longitude": 91.20001,
+          "value": 52.2,
+          "p25": null,
+          "p75": null
+        }
+      ]
+    },
+    {
+      "validAt": "2026-12-12T09:00:00Z",
+      "cells": [
+        {
+          "id": "23.2000,90.0000",
+          "latitude": 23.200005,
+          "longitude": 90,
+          "value": 94.8,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.2000,90.4000",
+          "latitude": 23.200005,
+          "longitude": 90.399994,
+          "value": 88,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.2000,90.8000",
+          "latitude": 23.200005,
+          "longitude": 90.80002,
+          "value": 86.1,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.2000,91.2000",
+          "latitude": 23.200005,
+          "longitude": 91.20001,
+          "value": 86.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,90.0000",
+          "latitude": 23.599998,
+          "longitude": 90,
+          "value": 104.1,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,90.4000",
+          "latitude": 23.599998,
+          "longitude": 90.399994,
+          "value": 109,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,90.8000",
+          "latitude": 23.599998,
+          "longitude": 90.80002,
+          "value": 99.2,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "23.6000,91.2000",
+          "latitude": 23.599998,
+          "longitude": 91.20001,
+          "value": 91.5,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,90.0000",
+          "latitude": 24,
+          "longitude": 90,
+          "value": 114.1,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,90.4000",
+          "latitude": 24,
+          "longitude": 90.399994,
+          "value": 119.2,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,90.8000",
+          "latitude": 24,
+          "longitude": 90.80002,
+          "value": 113.6,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.0000,91.2000",
+          "latitude": 24,
+          "longitude": 91.20001,
+          "value": 99.4,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,90.0000",
+          "latitude": 24.400002,
+          "longitude": 90,
+          "value": 101.5,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,90.4000",
+          "latitude": 24.400002,
+          "longitude": 90.399994,
+          "value": 101.7,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,90.8000",
+          "latitude": 24.400002,
+          "longitude": 90.80002,
+          "value": 98.3,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.4000,91.2000",
+          "latitude": 24.400002,
+          "longitude": 91.20001,
+          "value": 81,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,90.0000",
+          "latitude": 24.800003,
+          "longitude": 90,
+          "value": 80.8,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,90.4000",
+          "latitude": 24.800003,
+          "longitude": 90.399994,
+          "value": 78.7,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,90.8000",
+          "latitude": 24.800003,
+          "longitude": 90.80002,
+          "value": 73.1,
+          "p25": null,
+          "p75": null
+        },
+        {
+          "id": "24.8000,91.2000",
+          "latitude": 24.800003,
+          "longitude": 91.20001,
+          "value": 58.6,
+          "p25": null,
+          "p75": null
+        }
+      ]
+    }
+  ]
+}

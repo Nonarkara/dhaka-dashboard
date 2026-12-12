@@ -89,6 +89,13 @@
     <div class="atlas-map-wrap">
       <aside class="atlas-map-key"><div id="building-key"></div><p id="atlas-layer-status" class="atlas-layer-status" role="status" hidden></p>    <details class="atlas-lens-story" name="map-key"><summary>Map evidence</summary>
       <strong id="atlas-lens-title">Read the city, from skyline to street</strong>
+      <div class="atlas-sun-control" aria-label="Sun position">
+        <label class="atlas-sun-label" for="atlas-sun-scrubber"><span>Sun position</span> <output id="atlas-sun-readout">Live</output></label>
+        <div class="atlas-sun-row">
+          <input type="range" id="atlas-sun-scrubber" min="5.5" max="18.5" step="0.25" value="10" aria-label="Sun hour in Dhaka (BST)" />
+          <button type="button" id="atlas-sun-live" class="atlas-btn">Live sun</button>
+        </div>
+      </div>
       <span id="atlas-lens-description">Choose a map lens. Sources and valid times stay with the evidence.</span>
       <span id="atlas-fabric-note" hidden>Water outlines are generalized. A courtyard opening alone cannot establish water or access.</span>
       <span id="atlas-reference-status" role="status" hidden></span>
@@ -98,13 +105,6 @@
       <div id="atlas-parliament-view" hidden>
         <button type="button" class="atlas-btn" id="atlas-parliament-close-view" data-language-fixed>Assembly close view</button>
         <a href="/parliament-reference.html" data-language-fixed>Architectural study ↗</a>
-      </div>
-      <div class="atlas-sun-control" aria-label="Sun position">
-        <label class="atlas-sun-label" for="atlas-sun-scrubber"><span>Sun position</span> <output id="atlas-sun-readout">Live</output></label>
-        <div class="atlas-sun-row">
-          <input type="range" id="atlas-sun-scrubber" min="5.5" max="18.5" step="0.25" value="10" aria-label="Sun hour in Dhaka (BST)" />
-          <button type="button" id="atlas-sun-live" class="atlas-btn">Live sun</button>
-        </div>
       </div>
       <details class="skyline-coverage"><summary>Skyline coverage</summary>
         <p id="atlas-skyline-coverage-summary">Source-height inventory loading…</p>

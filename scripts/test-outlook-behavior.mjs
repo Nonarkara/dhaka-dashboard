@@ -38,10 +38,10 @@ const win={addEventListener(){}};vm.runInNewContext(readFileSync('public/design.
 for(const [tags,kind] of [[{building:'yes'},'unknown'],[{office:'government',building:'yes'},'civic'],[{building:'apartments'},'apartments'],[{amenity:'school',building:'yes'},'education'],[{building:'hospital'},'healthcare'],[{building:'mosque'},'mosque'],[{building:'warehouse'},'industry'],[{building:'office'},'commerce']])assert.equal(win.DhakaDesign.classify(tags),kind);
 console.log('✓ Outlook behavior: native steps, valid horizon, duplicate cells, real zero vs missing, units, ensemble quartiles, offline envelope and mapped-use classification');
 const nodes=new Map();
-function element(id) { if(!nodes.has(id))nodes.set(id,{id,hidden:true,open:true,dataset:{},style:{},value:0,textContent:'',innerHTML:'',getBoundingClientRect:()=>({height:26})}); return nodes.get(id); }
+function element(id) { if(!nodes.has(id))nodes.set(id,{id,hidden:true,open:true,dataset:{},style:{},value:0,textContent:'',innerHTML:'',getBoundingClientRect:()=>({height:26}),addEventListener(name,fn){this[name]=fn;}}); return nodes.get(id); }
 const requests=[],ticks=new Map(),events={},framesDrawn=[],focuses=[];
 let tickId=0;
-const doc={documentElement:{lang:'en'},hidden:false,getElementById:element,addEventListener:(name,fn)=>events[name]=fn};
+const doc={documentElement:{lang:'en'},hidden:false,getElementById:id=>id==='forecast-disclosure'&&!nodes.has(id)?null:element(id),addEventListener:(name,fn)=>events[name]=fn};
 const playerWin={addEventListener:(name,fn)=>events[name]=fn};
 const model={status:'ok',source:'CAMS',sourceUrl:'https://open-meteo.com/en/docs/air-quality-api',fetchedAt:'2026-10-28T00:00Z',unit:'μg/m³',frames:[0,3,6].map((h,i)=>({validAt:`2026-10-28T0${h}:00:00Z`,cells:[{latitude:24,longitude:90.4,value:[22,43,null][i],p25:null,p75:null}]}))};
 vm.runInNewContext(readFileSync('public/forecast.js','utf8'),{window:playerWin,document:doc,Date,AbortSignal,ResizeObserver:class{observe(){}},setInterval:fn=>{ticks.set(++tickId,fn);return tickId},clearInterval:id=>ticks.delete(id),fetch:()=>new Promise(resolve=>requests.push(resolve))});
@@ -52,12 +52,17 @@ await playerWin.AtlasForecast.activate('air');playerWin.AtlasForecast.attach(m);
 requests.shift()({ok:false,json:async()=>({status:'unavailable'})});await flush();assert.equal(focuses.length,0);
 element('forecast-retry').onclick();requests.shift()({ok:true,json:async()=>model});await flush();
 assert.equal(focuses.length,1,'retry after early selection must locate data');assert.equal(ticks.size,0,'paused by default');
+playerWin.matchMedia=query=>({matches:query.includes('max-width')});
+nodes.delete('forecast-disclosure');
+await playerWin.AtlasForecast.activate('air');
+assert.match(element('forecast-player').innerHTML,/<details id="forecast-disclosure"\s*>/,'phone forecast must start folded');
+element('forecast-disclosure').open=true;
 element('forecast-play').onclick();assert.equal(ticks.size,1);[...ticks.values()][0]();assert.equal(framesDrawn.at(-1).features[0].properties.value,43);element('forecast-play').onclick();assert.equal(ticks.size,0);
 element('forecast-range').oninput({target:{value:'2'}});assert.equal(framesDrawn.at(-1).features.length,0,'null remains absent, not a zero');
 const oldRequest=playerWin.AtlasForecast.activate('rivers');const newRequest=playerWin.AtlasForecast.activate('air');requests.pop()({ok:true,json:async()=>model});await newRequest;requests.shift()({ok:true,json:async()=>({...model,unit:'m³/s'})});await oldRequest;assert.match(element('forecast-player').innerHTML,/PM2.5/,'late prior response cannot replace current lens');
-await playerWin.AtlasForecast.activate('city');assert.equal(layers.size,0);assert.equal(element('atlas-watch-shell').open,true);
+await playerWin.AtlasForecast.activate('city');assert.equal(layers.size,0);
 const badQuartiles=normalizeOutlook({...flood,daily:{...flood.daily,river_discharge_p25:[500,500],river_discharge_p75:[400,400]}},'flood',now);assert.equal(badQuartiles.frames[0].cells[0].p25,null);
-console.log('✓ Actual player: early selection, failed-first-load retry focus, paused start, play/pause, scrub missing frame, response race and watch restoration');
+console.log('✓ Actual player: early selection, failed-first-load retry focus, paused start, play/pause, scrub missing frame, response race and folded phone playback');
 
 assert.equal(handlers.filter(h=>h.layer==='outlook-cells').length,1,'click handler is attached once across lens switches');
 const floodModel={...model,unit:'m³/s',frames:[0,1].map(i=>({validAt:`2026-10-${28+i}T00:00:00Z`,cells:[{id:'reach1',place:'Sunamganj',latitude:25.075,longitude:91.375,value:0,p25:0,p75:0,seriesMaximum:0,seriesMaximumValidAt:'2026-10-28T00:00:00Z',usableDays:2,totalDays:2}]}))};
@@ -70,6 +75,10 @@ element('forecast-range').oninput({target:{value:'1'}});assert.equal(element('at
 console.log('✓ Warning regression: seven-day maxima, zero, missing reaches, neutral warning status, one click handler and stale inspection closure');
 
 // User input and hidden-page exit must leave playback paused until requested.
+element('forecast-play').onclick();assert.equal(ticks.size,1);
+element('forecast-disclosure').open=false;
+element('forecast-disclosure').toggle();
+assert.equal(ticks.size,0,'folding the player pauses playback');
 element('forecast-play').onclick();assert.equal(ticks.size,1);
 handlers.find(h=>h.event==='dragstart').layer({originalEvent:{}});assert.equal(ticks.size,0,'manual map drag pauses forecast');
 element('forecast-play').onclick();doc.hidden=true;events.visibilitychange();assert.equal(ticks.size,0,'hidden page pauses');

@@ -809,5 +809,6 @@ html[lang="bn"] .watch-label { letter-spacing: 0; }
 .atlas-sun-row input[type="range"] {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 24px;
   accent-color: var(--accent);
 }

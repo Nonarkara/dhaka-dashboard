@@ -50,7 +50,7 @@ function app({archiveEtag,offline=false,search='',rainfall=null,inside=true,fetc
     isSourceLoaded(){return this.ready;}
     querySourceFeatures(id){return this.ready && !this.metadataOnly ? this.sources.get(id)?.data.features || [] : [];}
     getZoom(){return this.zoom;}
-    getContainer(){return {clientWidth:this.width||390};}
+    getContainer(){return {clientWidth:this.width||390,getBoundingClientRect:()=>({top:105,bottom:568})};}
     getBounds(){const [w,s,e,n]=detail.bbox;return {getWest:()=>this.inside?w+.002:90.40,getSouth:()=>this.inside?s+.002:23.767,getEast:()=>this.inside?e-.002:90.414,getNorth:()=>this.inside?n-.002:23.775};}
     flyTo(options){this.camera=options;}
   }
@@ -101,6 +101,11 @@ function app({archiveEtag,offline=false,search='',rainfall=null,inside=true,fetc
   return {api:window.test,map,elements,maplibre:window.maplibregl,ticks,timeouts,events,window,requests,document:context.document};
 }
 let {api,map,elements,maplibre}=app();
+elements.set('atlas-map-key',{getBoundingClientRect:()=>({bottom:210})});
+elements.set('atlas-watch',{getBoundingClientRect:()=>({top:287})});
+api.applyLens('economy');
+assert.equal(map.camera.offset[1],-88,'Phone economy hub opens in the clear space between evidence and Watch');
+
 for(const lens of ['city','heritage','rivers','transit','economy','air','haze','rain','radar','cloud','night','water']) {
   api.applyLens(lens);
   assert.equal(map.getLayoutProperty('city-buildings','visibility'),'visible',lens);

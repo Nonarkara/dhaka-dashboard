@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, createWriteStream, renameSync }
 import { dirname, join, resolve } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { sourceLensIds, validateDesignEvidence } from './design-evidence.mjs';
 
 const canonicalUrl = 'https://dhaka.nonarkara.org';
 export const REQUIRED_RELEASE_STAGES = ['writer-check','types','local-files','contracts','browser-geometry','migrations','stamp','deploy','static-entry','api','live-bytes','gibs','satellite','snapshots','population','planning','runtime-design'];
@@ -107,6 +108,25 @@ export async function runStage(receiptPath, id, kind, required, command, args, {
   if (timedOut || interrupted) stage.reasonCode = timedOut ? 'stage-timeout' : 'release-interrupted';
   let gateResult = null;
   if (id === 'satellite') { try { gateResult = JSON.parse(safeRead(process.env.DHAKA_GATE_RESULT_PATH)); } catch {} }
+  const local = id === 'browser-geometry';
+  if (local || id === 'runtime-design') {
+    const buildId = local ? safeRead('src/build-id.ts').match(/BUILD_ID\s*=\s*"([^"]+)"/)?.[1] : receipt.buildId;
+    const dir = local ? 'design-preflight' : 'slop-runtime';
+    try {
+      stage.design = validateDesignEvidence(join(dirname(receiptPath), dir, 'slop-runtime.json'), {
+        buildId, sourceCommit:receipt.sourceCommit, startedAt:stage.startedAt, finishedAt:stage.finishedAt, local,
+        lenses:sourceLensIds(safeRead('public/index.html')), allowBlocked:true,
+      });
+      if (!local) receipt.design = stage.design;
+      if (stage.design.status === 'blocked') {
+        stage.status = 'failed'; stage.exitCode ||= 1; stage.reasonCode ||= 'blocking-design-findings';
+      }
+    } catch (error) {
+      stage.status = 'failed'; stage.exitCode ||= 1; stage.reasonCode ||= 'invalid-design-evidence';
+      stage.detail = error.message;
+      console.error(stage.detail);
+    }
+  }
   applyStage(receipt, stage, {output:id === 'previous-deployment' ? stdout : output, gateResult}); saveReceipt(receiptPath, receipt);
   return stage.exitCode;
 }
@@ -147,7 +167,7 @@ async function cli() {
     const [id, kind, required, command, ...commandArgs] = args;
     // Contracts include subprocess release tests. Give the full suite room on a shared host.
     // Browser stages have measured budgets: geometry ~5 min, runtime design ~12 min (74 frames).
-    const LONG = { contracts: 360000, deploy: 600000, 'live-bytes': 600000, 'browser-geometry': 600000, 'runtime-design': 1200000 };
+    const LONG = { contracts: 360000, deploy: 600000, 'live-bytes': 600000, 'browser-geometry': 900000, 'runtime-design': 1200000 };
     const timeoutMs = LONG[id] || 180000;
     process.exitCode = await runStage(path, id, kind, required === 'required', command, commandArgs, {timeoutMs}); return;
   }

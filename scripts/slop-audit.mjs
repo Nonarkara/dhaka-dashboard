@@ -20,7 +20,12 @@
  *   node scripts/slop-audit.mjs --url http://127.0.0.1:8796
  *   node scripts/slop-audit.mjs --out docs/evidence/slop-runtime-2026-12-07
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { TASKS, TASK_VIEWPORTS, waitFor, lensWitness, performTask, inPage, setLens, falsifyLensWitness } from './lib/atlas-audit-states.mjs';
+import {VIEWPORTS as ALL_VIEWPORTS, LENS_WIDTHS, LANGUAGES as ALL_LANGUAGES, sourceLensIds, findDesignIssues, scoreDesign} from './lib/design-evidence.mjs';
 import assert from 'node:assert/strict';
 import { launch } from './lib/cdp.mjs';
 import { PATTERNS } from './lib/slop-patterns.mjs';
@@ -32,37 +37,27 @@ const argOf = (name, fallback) => {
 };
 
 const BASE = argOf('--url', 'https://dhaka.nonarkara.org').replace(/\/$/, '');
-const OUT = argOf('--out', '');
-const SHOTS = !args.includes('--no-screenshots');
 const GATE = args.includes('--gate');
+let OUT = argOf('--out', '');
+if (GATE && !OUT) {
+  mkdirSync('.wrangler', {recursive:true});
+  OUT = mkdtempSync('.wrangler/design-audit-');
+}
+const SHOTS = !args.includes('--no-screenshots');
+const TASKS_ONLY = args.includes('--tasks-only');
+const TASK_FILTER = argOf('--tasks', '').split(',').filter(Boolean);
+const ONLY_LANG = argOf('--lang', '');
+const LOCAL = args.includes('--local-archives');
+if (LOCAL && new URL(BASE).hostname !== 'localhost') throw Error('Local fixture mode requires localhost');
 const ALL_LENSES = !args.includes('--default-lens-only');
 
-const ALL_VIEWPORTS = [
-  { width: 320, height: 568 },
-  { width: 390, height: 844 },
-  { width: 768, height: 1024 },
-  { width: 1024, height: 768 },
-  { width: 1280, height: 800 },
-  { width: 1440, height: 900 },
-  { width: 1920, height: 1080 },
-];
-// Every lens is driven through the product's own select at one phone and one
-// desktop width. The other widths measure the default lens only.
-// ponytail: two widths × every lens; add widths when a lens-specific layout appears.
-const LENS_WIDTHS = new Set([390, 1440]);
 const ONLY = argOf('--widths', '').split(',').filter(Boolean).map(Number);
 const VIEWPORTS = ONLY.length ? ALL_VIEWPORTS.filter((v) => ONLY.includes(v.width)) : ALL_VIEWPORTS;
-const LANGUAGES = ['en', 'bn'];
+const LANGUAGES = ONLY_LANG ? [ONLY_LANG] : ALL_LANGUAGES;
 if (GATE) {
-  assert.ok(ALL_LENSES && !ONLY.length, 'release runtime audit requires all lens and width cases');
+  assert.ok(OUT && SHOTS && ALL_LENSES && !ONLY_LANG && !TASK_FILTER.length && !ONLY.length, 'release runtime audit requires all lens and width cases');
 }
-const lensSelect = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
-  .match(/<select id="atlas-lens"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
-const expectedLenses = [...lensSelect.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
-if (GATE) assert.ok(expectedLenses.length && new Set(expectedLenses).size === expectedLenses.length,
-  'release runtime audit requires a nonempty, unique source lens registry');
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const expectedLenses = sourceLensIds(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'));
 
 /** The measurements this instrument does not make yet, and why. */
 const NOT_IMPLEMENTED = {
@@ -288,58 +283,145 @@ const READY = `(() => {
 })()`;
 
 const { session, close } = await launch();
-const cases = [];
-async function measureCase(viewport, lang, lens, ready) {
-  const measured = await session.evaluate(MEASURE);
-  const record = { viewport, lang, lens: lens || 'default', ready: ready?.ready === true, measurements: {} };
-  for (const [key, value] of Object.entries(measured)) {
-    if (key === 'viewport' || key === 'interactiveCount') continue;
-    record.measurements[key] = { status: 'ok', value };
+const cases = [], tasks = [];
+const buildIds = new Set();
+const falsifiers = {};
+const startedAt = new Date().toISOString();
+const sourceCommit = execFileSync('git', ['rev-parse','HEAD'], {encoding:'utf8'}).trim();
+if (OUT) mkdirSync(OUT, {recursive:true});
+
+async function navigate(viewport, lang) {
+  const url = new URL(BASE);
+  url.searchParams.set('lang', lang);
+  if (LOCAL) url.searchParams.set('basemap', 'fabric');
+  const navigation = cases.length + '-' + tasks.length;
+  url.searchParams.set('design-audit', navigation);
+  await session.send('Emulation.setDeviceMetricsOverride', {
+    width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: false,
+  });
+  await session.send('Emulation.setEmulatedMedia', {features:[
+    {name:'prefers-reduced-motion', value:viewport.scale === 200 ? 'reduce' : 'no-preference'},
+  ]});
+  await session.send('Page.navigate', {url:url.href});
+  await waitFor(session, '(' + READY + ').ready && new URL(location.href).searchParams.get("design-audit") === ' +
+    JSON.stringify(navigation), 'Atlas shell');
+  await session.evaluate('document.fonts.ready.then(() => true)');
+  const build = await session.evaluate(`new URL(document.querySelector('script[src^="/app.js"]').src).searchParams.get("v")`);
+  buildIds.add(build);
+  if (viewport.scale === 200) {
+    await session.evaluate(`(() => {
+      const style = document.createElement('style');
+      style.textContent = ':root {--text-display:48px !important;--text-body:26px !important;--text-micro:22px !important;}';
+      document.documentElement.appendChild(style);
+    })()`);
   }
-  cases.push(record);
-  const own = (list) => list.filter((x) => !x.vendor);
-  const label = `${viewport.width}x${viewport.height} ${lang} ${record.lens}`;
-  console.log(`  ${label}: overflowX ${measured.overflowX} · screens ${measured.viewportHeights} · ` +
-    `small ${own(measured.smallTargets).length} · unnamed ${own(measured.unnamedControls).length} · ` +
-    `occluded ${own(measured.occludedInteractives).length} · blowouts ${own(measured.blowouts).length} · ` +
-    `unreachable ${own(measured.unreachableControls).length} · map ${Math.round(measured.mapShare * 100)}% · sizes ${Object.keys(measured.fontCensus.sizes).join(' ')}`);
-  if (!ready?.ready) console.log(`    ! ${label} never became ready — treat its numbers as unverified`);
+}
+
+async function observe(lens, lang) {
+  await session.evaluate(inPage(setLens, lens));
+  const timeout = ['cloud','aerosol','night','water'].includes(lens) ? 45000 : 32000;
+  return waitFor(session, inPage(lensWitness, lens, lang), lens + ' · ' + lang, timeout);
+}
+
+async function measureCase(viewport, lang, lens) {
+  const witness = await observe(lens || 'city', lang);
+  const measured = await session.evaluate(MEASURE);
+  const measurements = Object.fromEntries(Object.entries(measured)
+    .filter(([key]) => key !== 'viewport' && key !== 'interactiveCount')
+    .map(([key, value]) => [key, {status:'ok', value}]));
+  cases.push({viewport, lang, lens:lens || 'default', ready:true, witness, measurements});
+}
+
+async function capture(name) {
+  if (!OUT || !SHOTS) return null;
+  const result = await session.send('Page.captureScreenshot', {format:'png', captureBeyondViewport:false});
+  const bytes = Buffer.from(result.data, 'base64');
+  const file = name + '.png';
+  writeFileSync(join(OUT, file), bytes);
+  return {file, sha256:createHash('sha256').update(bytes).digest('hex')};
 }
 
 try {
-  await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
-
-  for (const viewport of VIEWPORTS) {
+  if (LOCAL) {
+    await session.send('Network.setBlockedURLs', {
+      urls:['https://tiles.openfreemap.org/*', 'https://services.arcgisonline.com/*'],
+    });
+    const fixtures = new Map(['air', 'flood'].map(kind => {
+      const url = BASE + '/api/atlas/outlook?kind=' + kind;
+      return [url, readFileSync(new URL('./fixtures/outlook-audit-' + kind + '.json', import.meta.url)).toString('base64')];
+    }));
+    session.on('Fetch.requestPaused', event => {
+      const body = fixtures.get(event.request.url);
+      const requestId = event.requestId;
+      const request = body
+        ? session.send('Fetch.fulfillRequest', {requestId, responseCode:200, responseHeaders:[
+          {name:'Content-Type', value:'application/json'},
+        ], body})
+        : session.send('Fetch.continueRequest', {requestId});
+      request.catch(error => console.error('Local outlook fixture: ' + error.message));
+    });
+    await session.send('Fetch.enable', {patterns:[{urlPattern:BASE + '/api/atlas/outlook?kind=*', requestStage:'Request'}]});
+  }
+  if (!TASKS_ONLY) for (const viewport of VIEWPORTS) {
     for (const lang of LANGUAGES) {
-      await session.send('Emulation.setDeviceMetricsOverride', {
-        width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: false,
-      });
-      const loaded = session.once('Page.loadEventFired', 45000);
-      await session.send('Page.navigate', { url: `${BASE}/?lang=${lang}` });
-      await loaded.catch(() => {});
-
-      let ready = { ready: false };
-      for (let attempt = 0; attempt < 60; attempt += 1) {
-        ready = await session.evaluate(READY);
-        if (ready?.ready) break;
-        await sleep(500);
-      }
-      await session.evaluate('document.fonts ? document.fonts.ready.then(() => true) : true');
-      await sleep(2500);
-
+      await navigate(viewport, lang);
       const lenses = ALL_LENSES && LENS_WIDTHS.has(viewport.width)
-        ? await session.evaluate(`[...document.querySelectorAll('#atlas-lens option')].map((o) => o.value)`)
+        ? await session.evaluate(`[...document.querySelectorAll('#atlas-lens option')].map(o => o.value)`)
         : [null];
       if (GATE && LENS_WIDTHS.has(viewport.width)) {
-        assert.deepEqual(lenses, expectedLenses,
-          `rendered lens list differs from the release at ${viewport.width}px (${lang})`);
+        assert.deepEqual(lenses, expectedLenses, `rendered lens registry at ${viewport.width}px (${lang})`);
       }
       for (const lens of lenses) {
-        if (lens) {
-          await session.evaluate(`(() => { const s = document.querySelector('#atlas-lens'); s.value = ${JSON.stringify(lens)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-          await sleep(3000);
+        try {
+          await measureCase(viewport, lang, lens);
+          console.log(`${viewport.width} ${lang} ${lens || 'default'} settled`);
+        } catch (error) {
+          const screenshot = await capture(`lens-${viewport.width}-${lang}-${lens || 'default'}-failed`);
+          cases.push({viewport,lang,lens:lens || 'default',ready:false,
+            reasonCode:'lens-did-not-settle', detail:error.message, screenshot});
+          console.error(error.message);
         }
-        await measureCase(viewport, lang, lens, ready);
+      }
+    }
+  }
+  for (const viewport of TASK_VIEWPORTS) {
+    if (ONLY.length && !ONLY.includes(viewport.width)) continue;
+    for (const lang of LANGUAGES) {
+      await navigate(viewport, lang);
+      for (const task of TASK_FILTER.length ? TASK_FILTER : TASKS) {
+        const lens = ['city-inspection', 'sun'].includes(task) ? 'city' : task;
+        const key = `${viewport.width}-${viewport.height}-${viewport.scale}-${lang}-${task}`;
+        const images = [];
+        const shot = async state => {
+          const image = await capture(key + '-' + state);
+          if (image) images.push(image);
+        };
+        try {
+          const witness = await observe(lens, lang);
+          // Independent task start. A prior disclosure or feature HUD can occlude this task.
+          if (task === 'sun') await session.evaluate(`document.querySelector('.atlas-lens-story').open = false`);
+          const falsify = LOCAL && viewport.width === 390 && viewport.scale === 100 && lang === 'bn';
+          if (falsify && task === 'city-inspection') {
+            await falsifyLensWitness(session, lang);
+            falsifiers.blockedLensTransition = true;
+          }
+          const result = await performTask(session, task, witness, shot, viewport, falsify && task === 'air');
+          const overflow = await session.evaluate('document.documentElement.scrollWidth - innerWidth');
+          if (overflow > 2) throw Error('SP-01 html overflow: ' + overflow + ' px');
+          if (result.falsifiedExpanded) falsifiers.expandedForecast = true;
+          tasks.push({viewport, lang, task, witness, images, ...result});
+          console.log(`${key}: ${result.status}`);
+        } catch (error) {
+          await shot('failure');
+          tasks.push({viewport, lang, task, images, status:'failed', reasonCode:'task-witness-failed', detail:error.message});
+          console.error(`${key}: ${error.message}`);
+        } finally {
+          await session.evaluate(`(() => {
+            document.querySelector('.atlas-lens-story').open = false;
+            document.querySelector('#atlas-observation-hud').hidden = true;
+            for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+          })()`);
+        }
       }
     }
   }
@@ -350,7 +432,7 @@ try {
 // Every runtime measurement the registry names is accounted for, measured or
 // explicitly unavailable. Silence would read as a pass.
 const declared = [...new Set(PATTERNS.filter((p) => p.runtime).map((p) => p.runtime))];
-const measuredKeys = new Set(Object.keys(cases[0]?.measurements || {}));
+const measuredKeys = new Set(Object.keys(cases.find(item => item.ready)?.measurements || {}));
 const unavailable = {};
 for (const key of declared) {
   if (measuredKeys.has(key)) continue;
@@ -360,6 +442,12 @@ for (const key of declared) {
 const record = {
   instrument: 'scripts/slop-audit.mjs',
   base: BASE,
+  basis: LOCAL ? 'localhost-with-replayed-outlook' : 'production',
+  buildId: buildIds.size === 1 ? [...buildIds][0] : null,
+  startedAt,
+  sourceCommit,
+  tasks,
+  falsifiers,
   capturedAt: new Date().toISOString(),
   viewports: VIEWPORTS,
   languages: LANGUAGES,
@@ -368,39 +456,18 @@ const record = {
   coverage: { declared: declared.length, measured: declared.filter((k) => measuredKeys.has(k)).length, unavailable: Object.keys(unavailable).length },
 };
 
+record.findings = findDesignIssues(record);
+record.score = scoreDesign(record.findings);
 if (OUT) {
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(`${OUT}/slop-runtime.json`, `${JSON.stringify(record, null, 2)}\n`);
-  if (SHOTS) console.log(`\n✓ Wrote ${OUT}/slop-runtime.json`);
-} else {
-  console.log(`\n${JSON.stringify({ coverage: record.coverage, unavailable: Object.keys(unavailable) }, null, 2)}`);
+  const path = join(OUT, 'slop-runtime.json');
+  writeFileSync(path, JSON.stringify(record, null, 2) + '\n');
+  console.log('Rendered evidence: ' + path);
 }
-// Findings the owner has been shown and not yet ruled on. A recorded finding is
-// printed on every run and does not block; anything not listed here does.
-// Never add an entry to make a release pass — add it when the finding is
-// reported to the owner, with the date and the trade-off it is waiting on.
-const RECORDED = [];
 
-// S0 auto-blockers the runtime lane can prove (field guide §12): sideways
-// scroll, a project control covered or unreachable, a frame that never loaded.
-const blockers = [];
-for (const c of cases) {
-  const m = c.measurements, at = `${c.viewport.width} ${c.lang} ${c.lens}`;
-  const own = (k) => m[k].value.filter((x) => !x.vendor);
-  if (!c.ready) blockers.push(`${at}: never ready`);
-  if ((c.lens === 'default' || c.lens === 'city') && m.mapShare.value < 0.6) blockers.push(`${at}: map ${Math.round(m.mapShare.value * 100)}% of first screen, law is 60%`);
-  if (m.overflowX.value > 2) blockers.push(`${at}: SP-01 overflowX ${m.overflowX.value}px`);
-  for (const x of own('occludedInteractives')) blockers.push(`${at}: SP-04 occluded ${x.node} ${x.box} by ${x.by.node} ${x.by.box}`);
-  for (const f of m.foreignFamilies.value) blockers.push(`${at}: ST-05 (S1, house law) text painted in ${f}, not a house face`);
-  for (const x of own('unreachableControls')) blockers.push(`${at}: SP-13 unreachable ${x.node}`);
+for (const finding of record.findings) console.error(JSON.stringify(finding));
+const failed = tasks.filter(task => task.status === 'failed');
+console.log(`Runtime design: ${cases.length} lens cases · ${tasks.length} task cases · ${record.coverage.measured}/${declared.length} measurements · rubric ${record.score.status}`);
+if ((GATE || TASKS_ONLY) && (record.score.status === 'blocked' || failed.length)) {
+  console.error(`${record.findings.length} blocking findings · ${failed.length} failed tasks`);
+  process.exitCode = 1;
 }
-const recorded = blockers.filter((b) => RECORDED.some((r) => r.match.test(b)));
-const unrecorded = blockers.filter((b) => !recorded.includes(b));
-record.blockers = unrecorded;
-record.recorded = recorded;
-if (OUT) writeFileSync(`${OUT}/slop-runtime.json`, `${JSON.stringify(record, null, 2)}\n`);
-for (const b of recorded) console.log(`  ~ recorded ${b}`);
-for (const b of unrecorded) console.log(`  ✗ ${b}`);
-console.log(`✓ Runtime lane: ${cases.length} cases · ${record.coverage.measured}/${declared.length} registry measurements implemented · ` +
-  `${Object.keys(unavailable).length} reported unavailable with a reason code`);
-if (GATE && unrecorded.length) { console.error(`✗ ${unrecorded.length} unrecorded blocker(s)`); process.exit(1); }

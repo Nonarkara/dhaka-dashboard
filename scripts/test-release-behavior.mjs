@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, ex
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import {validateDesignEvidence} from './lib/design-evidence.mjs';
 import { pathToFileURL } from 'node:url';
 import { createReceipt, applyStage, finalizeReceipt, saveReceipt, runStage, assertWriterIdle, REQUIRED_RELEASE_STAGES } from './lib/release-receipt.mjs';
 
@@ -83,11 +84,68 @@ try {
   // uploaded and the command log proves ordering and stop/continue behavior.
   const root=join(dir,'repo');mkdirSync(join(root,'scripts/lib'),{recursive:true});mkdirSync(join(root,'bin'));mkdirSync(join(root,'src'));
   cpSync(resolve('scripts/deploy-live.sh'),join(root,'scripts/deploy-live.sh'));
-  cpSync(resolve('scripts/lib/release-receipt.mjs'),join(root,'scripts/lib/release-receipt.mjs'));
+  for (const name of ['release-receipt', 'design-evidence', 'atlas-audit-states']) {
+    cpSync(resolve('scripts/lib',name+'.mjs'),join(root,'scripts/lib',name+'.mjs'));
+  }
+  mkdirSync(join(root, 'public'));
+  writeFileSync(join(root, 'public/index.html'), '<select id="atlas-lens"><option value="city">City</option></select>');
+  writeFileSync(join(root, 'make-design.mjs'), `
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {crc32,deflateSync} from 'node:zlib';
+import {execFileSync} from 'node:child_process';
+import {TASKS,TASK_VIEWPORTS} from './scripts/lib/atlas-audit-states.mjs';
+import {VIEWPORTS,LANGUAGES,LENS_WIDTHS,scoreDesign,findDesignIssues,TASK_EVIDENCE} from './scripts/lib/design-evidence.mjs';
+const local=process.argv.includes('local');
+const time=new Date().toISOString();
+const out=process.env.DHAKA_RELEASE_DIR+'/'+(local?'design-preflight':'slop-runtime');
+mkdirSync(out,{recursive:true});
+const chunk=(code,data)=>{
+  const header=Buffer.alloc(8), crc=Buffer.alloc(4);
+  header.writeUInt32BE(data.length);header.write(code,4);
+  crc.writeUInt32BE(crc32(Buffer.concat([header.subarray(4),data])));
+  return Buffer.concat([header,data,crc]);
+};
+const makePng=(width,height)=>{
+  const header=Buffer.alloc(13);
+  header.writeUInt32BE(width);header.writeUInt32BE(height,4);header[8]=8;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),
+    chunk('IDAT',deflateSync(Buffer.alloc((width+1)*height))),chunk('IEND',Buffer.alloc(0))]);
+};
+const witness={status:'ready',layer:'fixture'};
+const tasks=TASK_VIEWPORTS.flatMap(viewport=>LANGUAGES.flatMap(lang=>TASKS.map(task=>{
+  const proof=TASK_EVIDENCE[task];
+  const images=proof.images.map(state=>{
+    const file=[viewport.width,viewport.height,viewport.scale,lang,task,state].join('-')+'.png';
+    const bytes=makePng(viewport.width,viewport.height);
+    writeFileSync(out+'/'+file,bytes);
+    return {file,sha256:createHash('sha256').update(bytes).digest('hex')};
+  });
+  const boxes=proof.controls.map(selector=>({selector,reachable:true,width:24,height:24}));
+  return {viewport,lang,task,witness,status:'ready',boxes,images};
+})));
+const cases=local?[]:VIEWPORTS.flatMap(viewport=>LANGUAGES.map(lang=>({
+  viewport,lang,lens:LENS_WIDTHS.has(viewport.width)?'city':'default',witness,
+  measurements:{overflowX:{value:process.env.FAIL_STAGE==='overflow'?4:0},mapShare:{value:.75},
+    unreachableControls:{value:[]},occludedInteractives:{value:[]},
+    foreignFamilies:{value:process.env.FAIL_STAGE==='foreign'?['Arial']:[]}},
+})));
+const fault=local?'':process.env.FAIL_STAGE;
+if(fault==='duplicate')tasks[0]=tasks[1];
+if(fault==='missing-case')tasks.pop();
+const report={tasks,cases,sourceCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),basis:local?'localhost-with-replayed-outlook':'production',falsifiers:{blockedLensTransition:true,expandedForecast:true},startedAt:fault==='stale-design'?'2026-01-01T00:00:00Z':time,capturedAt:time,
+  buildId:local?'fixture-baseline':fault==='wrong-build'?'wrong-build':'fixture-build',
+  base:local?'http://localhost:5555':'https://dhaka.nonarkara.org'};
+report.findings=findDesignIssues(report);
+report.score=scoreDesign(report.findings);
+if(fault==='fake-score')report.score.total=100;
+writeFileSync(out+'/slop-runtime.json',JSON.stringify(report));
+`);
   writeFileSync(join(root,'scripts/stamp-build-id.mjs'),'import{writeFileSync}from"node:fs";writeFileSync("src/build-id.ts",\'export const BUILD_ID = "fixture-build";\');');
   writeFileSync(join(root,'bin/gh'),'#!/bin/sh\nprintf "[]"\n',{mode:0o755});
   writeFileSync(join(root,'bin/npm'),`#!/bin/sh
 printf 'npm %s\\n' "$*" >> "$COMMAND_LOG"
+if [ "$*" = 'run test:browser' ]; then node make-design.mjs local; fi
 if [ "$FAIL_STAGE" = preflight ] && [ "$*" = test ]; then exit 4; fi
 if [ "$*" = 'run verify:satellite' ]; then
   if [ "$FAIL_STAGE" = satellite ]; then printf '{"status":"degraded","reasonCode":"upstream-absent","coverage":0.7,"quietLayers":["a","b"]}' > "$DHAKA_GATE_RESULT_PATH"; exit 1; fi
@@ -104,6 +162,7 @@ esac
   for(const name of ['verify-live-bytes','verify-gibs-live','verify-snapshots-live','verify-people-live','verify-planning-live','slop-audit']) {
     writeFileSync(join(root,'scripts',name+'.mjs'),`import{appendFileSync}from'node:fs';appendFileSync(process.env.COMMAND_LOG,'${name}\\n');if(process.env.FAIL_STAGE==='bytes'&&'${name}'==='verify-live-bytes')process.exit(3);`);
   }
+  writeFileSync(join(root,'scripts/slop-audit.mjs'),"import '../make-design.mjs';");
   const fixtureGit = (...args) => {
     const run = spawnSync('git', args, {cwd:root, encoding:'utf8'});
     assert.equal(run.status, 0, run.stderr);
@@ -112,6 +171,7 @@ esac
   fixtureGit('init', '-b', 'main');
   fixtureGit('config', 'user.email', 'fixture@example.invalid');
   fixtureGit('config', 'user.name', 'Release fixture');
+  writeFileSync(join(root,'src/build-id.ts'), 'export const BUILD_ID = "fixture-baseline";');
   fixtureGit('add', '.');
   fixtureGit('commit', '-m', 'Release fixture');
   const origin = join(dir, 'origin.git');
@@ -119,7 +179,7 @@ esac
   fixtureGit('remote', 'add', 'origin', origin);
   fixtureGit('push', 'origin', 'main');
   function release(fail) {
-    rmSync(join(root, 'src/build-id.ts'), {force:true});
+    writeFileSync(join(root, 'src/build-id.ts'), 'export const BUILD_ID = "fixture-baseline";');
     const output=join(dir,fail||'success'),commandLog=join(dir,(fail||'success')+'.commands');
     const result=spawnSync('bash',['scripts/deploy-live.sh'],{cwd:root,encoding:'utf8',timeout:60000,
       env:{...process.env,GITHUB_ACTIONS:'false',FAIL_STAGE:fail,COMMAND_LOG:commandLog,DHAKA_RELEASE_DIR:output,PATH:join(root,'bin')+':'+process.env.PATH}});
@@ -149,6 +209,33 @@ esac
   const success=release('');assert.equal(success.result.status,0,success.result.stderr);
   assert.equal(success.receipt.releaseAccepted,true);assert.equal(success.receipt.buildId,'fixture-build');
   assert.equal(success.receipt.workerVersion,'11111111-1111-1111-1111-111111111111');
+  assert.equal(success.receipt.design.status,'incomplete','partial coverage must never be represented as 100');
+  const liveReport = join(dir, 'success/slop-runtime/slop-runtime.json');
+  const raw = readFileSync(liveReport, 'utf8');
+  const expectedDesign = {buildId:'fixture-build', sourceCommit:success.receipt.sourceCommit, lenses:['city'],
+    startedAt:success.receipt.startedAt, finishedAt:success.receipt.finishedAt};
+  assert.doesNotThrow(() => validateDesignEvidence(liveReport, expectedDesign));
+  const mutations = [
+    report => { report.startedAt = '2026-01-01T00:00:00Z'; },
+    report => { report.buildId = 'wrong-build'; },
+    report => { report.sourceCommit = '0'.repeat(40); },
+    report => { report.tasks[0] = report.tasks[1]; },
+    report => { report.tasks.pop(); },
+    report => { report.tasks.find(task=>task.task==='air').images.shift(); },
+    report => { report.tasks[0].boxes = []; },
+    report => { report.cases[0].measurements.overflowX.value = 4; },
+    report => { report.cases[0].measurements.foreignFamilies.value = ['Arial']; },
+    report => { report.score.total = 100; },
+  ];
+  for (const mutate of mutations) {
+    const report = JSON.parse(raw);
+    mutate(report);
+    writeFileSync(liveReport,JSON.stringify(report));
+    assert.throws(() => validateDesignEvidence(liveReport, expectedDesign), mutate.toString());
+  }
+  const failedReport=release('wrong-build');
+  assert.equal(failedReport.receipt.outcome,'deployed-verification-failed');
+  assert.equal(failedReport.receipt.stages.at(-1).reasonCode,'invalid-design-evidence');
   // The actual live verifier runs offline against maintained fixture data.
   // These cases prove source-health failures cannot hide contract defects.
   const preload=join(dir,'satellite-preload.mjs');

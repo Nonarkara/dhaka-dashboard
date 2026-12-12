@@ -128,7 +128,10 @@ async function main() {
       join(normalDir, 'geometry.json'), join(enlargedDir, 'geometry.json'), '--include-narrow',
     ]);
 
-    console.log('[gate] ✓ All MSH geometry contracts passed');
+    const out = join(process.env.DHAKA_RELEASE_DIR ?? root, 'design-preflight');
+    await run('scripts/slop-audit.mjs', ['--url', `http://localhost:${port}`,
+      '--tasks-only', '--local-archives', '--gate', '--out', out]);
+    console.log('[gate] ✓ All MSH geometry and task contracts passed');
   } finally {
     wrangler.kill('SIGTERM');
   }

@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  let map, lens, data, index = 0, timer, generation = 0, watchWasOpen, priorMinZoom, focusedLens;
+  let map, lens, data, index = 0, timer, generation = 0, priorMinZoom, focusedLens;
   const tr = (en,bn) => document.documentElement.lang === 'bn' ? bn : en;
   const panel = () => document.getElementById('forecast-player');
   const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -40,16 +40,22 @@
     const place = tr(c.place || '',c.place_bn || c.place || '');
     hud.dataset.owner = 'outlook';
     hud.hidden = false;
-    hud.innerHTML = `<h3>${escape(place ? tr('Model reach near ','কাছাকাছি মডেল নদীখণ্ড: ') + place : tr('Model reach','মডেল নদীখণ্ড'))}</h3>
+    hud.innerHTML = `<div class="hud-header">
+      <h3 class="hud-title">${escape(place ? tr('Model reach near ','কাছাকাছি মডেল নদীখণ্ড: ') + place : tr('Model reach','মডেল নদীখণ্ড'))}</h3>
+      <button id="forecast-inspection-close" class="modal-close-btn" type="button" aria-label="${tr('Close','বন্ধ করুন')}">×</button>
+      </div>
       <p>${escape(c.latitude.toFixed(3))}, ${escape(c.longitude.toFixed(3))}</p>
       <p>${tr('Modeled discharge','মডেল নদীপ্রবাহ')}: <strong>${valueText(c.value)} ${escape(data.unit)}</strong></p>
       <p>${tr('Valid model day (UTC)','কার্যকর মডেল দিন (UTC)')}: ${dateText(data.frames[index].validAt)}</p>
       <p>${tr('Ensemble middle 50%','এনসেম্বলের মধ্যবর্তী ৫০%')}: ${numeric(c.p25) && numeric(c.p75) ? `${c.p25.toFixed(1)}–${c.p75.toFixed(1)} ${escape(data.unit)}` : tr('Unavailable','অনুপলব্ধ')}</p>
       <p>${tr('Maximum in available daily series','উপলব্ধ দৈনিক সিরিজে সর্বোচ্চ')}: ${valueText(c.seriesMaximum)} ${escape(data.unit)} · ${dateText(c.seriesMaximumValidAt)}</p>
       <p>${tr('Station match, flood arrival and harvest guidance are unvalidated or unavailable.','স্টেশনের মিল যাচাই হয়নি; বন্যা আসার সময় ও কর্তন পরামর্শ অনুপলব্ধ।')}</p>
-      <p>${escape(data.source)} · ${tr('Retrieved','সংগৃহীত')}: ${escape(data.fetchedAt)}</p>
-      <button id="forecast-inspection-close" class="atlas-btn" type="button">${tr('Close','বন্ধ করুন')}</button>`;
-    document.getElementById('forecast-inspection-close').onclick = () => {hud.hidden = true;};
+      <p>${escape(data.source)} · ${tr('Retrieved','সংগৃহীত')}: ${escape(data.fetchedAt)}</p>`;
+    hud.scrollTop = 0;
+    document.getElementById('forecast-inspection-close').onclick = () => {
+      hud.hidden = true;
+      map.getCanvas?.()?.focus();
+    };
   }
 
   function frame() {
@@ -74,7 +80,13 @@
     }
     document.getElementById('forecast-time').textContent = flood
       ? `${dateText(f.validAt)} · ${tr('valid model day, UTC','কার্যকর মডেল দিন, UTC')}`
-      : new Date(f.validAt).toLocaleString(isBn?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) + tr(' · valid time, Bangladesh',' · কার্যকর সময়, বাংলাদেশ');
+      : new Date(f.validAt).toLocaleString(isBn?'bn-BD':'en-GB',{timeZone:'Asia/Dhaka',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) + tr(' · valid time, Bangladesh',' · কার্যকর সময়, বাংলাদেশ');
+    const compactTime = document.getElementById('forecast-time-short');
+    if (compactTime) compactTime.textContent = flood
+      ? dateText(f.validAt) + ' · UTC'
+      : new Date(f.validAt).toLocaleString(isBn?'bn-BD':'en-GB',{
+        timeZone:'Asia/Dhaka',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,
+      });
     document.getElementById('forecast-range').value=index;
     const vals=f.cells.filter(c=>numeric(c.value)).map(c=>c.value);
     document.getElementById('forecast-values').textContent=vals.length ? `${Math.min(...vals).toFixed(1)}–${Math.max(...vals).toFixed(1)} ${data.unit} · ${vals.length}/${f.cells.length} ${flood?tr('model reaches','মডেল নদীখণ্ড'):tr('model cells','মডেল সেল')}` : tr('No data for this frame','এই ধাপে তথ্য নেই');
@@ -107,9 +119,13 @@
   function render() {
     if (!data) return;
     const flood = lens === 'rivers', el = panel();
-    el.innerHTML = `<h2>${flood ? tr('Northeast · river discharge','উত্তর-পূর্ব · নদীপ্রবাহ') : tr('Central Bangladesh · PM2.5','মধ্য বাংলাদেশ · পিএম২.৫')}</h2>
-      <p>${flood ? tr('Daily modeled flow; not a flood-arrival or inundation forecast.','দৈনিক মডেলপ্রবাহ; বন্যা আসার সময় বা প্লাবনের পূর্বাভাস নয়।') : tr('CAMS global · ~45 km cells · modeled, not street measurements.','CAMS বৈশ্বিক · প্রায় ৪৫ কিমি সেল · মডেল, রাস্তার পরিমাপ নয়।')}</p>
+    const open = document.getElementById('forecast-disclosure')?.open ?? !window.matchMedia?.('(max-width: 600px)').matches;
+    el.innerHTML = `<details id="forecast-disclosure" ${open ? 'open' : ''}>
+      <summary><span>${flood ? tr('River model','নদীপ্রবাহ মডেল') : tr('PM2.5 model','পিএম২.৫ মডেল')}</span> <span id="forecast-time-short"></span></summary>
+      <div class="forecast-body">
+      <p><strong>${flood ? tr('Northeast · river discharge','উত্তর-পূর্ব · নদীপ্রবাহ') : tr('Central Bangladesh · PM2.5','মধ্য বাংলাদেশ · পিএম২.৫')}</strong></p>
       <output id="forecast-time"></output>
+      <p>${flood ? tr('Daily modeled flow; not a flood-arrival or inundation forecast.','দৈনিক মডেলপ্রবাহ; বন্যা আসার সময় বা প্লাবনের পূর্বাভাস নয়।') : tr('CAMS global · ~45 km cells · modeled, not street measurements.','CAMS বৈশ্বিক · প্রায় ৪৫ কিমি সেল · মডেল, রাস্তার পরিমাপ নয়।')}</p>
       <div class="forecast-controls">
         <button id="forecast-play" type="button">${tr('Play','চালান')}</button>
         <input id="forecast-range" aria-label="${tr('Forecast time','পূর্বাভাস এর সময়')}" type="range" min="0" max="${data.frames.length-1}" value="${index}">
@@ -117,7 +133,7 @@
       </div>
       <output id="forecast-values"></output>
       ${flood ? `<div id="forecast-harvest-card" class="forecast-harvest-card"></div>` : `<div class="forecast-scale">${['<15','15–35','35–75','≥75'].map((label,i)=>`<span style="--value-color:${colors[i]}">${label}</span>`).join('')} μg/m³</div>`}
-      <details>
+      <details class="forecast-sources">
         <summary>${tr('Source, reaches & uncertainty','উৎস, নদীখণ্ড ও অনিশ্চয়তা')}</summary>
         <p><a href="${data.sourceUrl}" target="_blank" rel="noopener">${data.source}</a> · ${flood ? tr('~5 km, daily steps','প্রায় ৫ কিমি, দৈনিক ধাপ') : tr('native 3-hour steps; updates every 12 hours','মূল ধাপ ৩ ঘণ্টা; প্রতি ১২ ঘণ্টায় হালনাগাদ')}</p>
         <p>${tr('Retrieved','সংগৃহীত')}: ${data.fetchedAt}</p>
@@ -125,8 +141,10 @@
         ${flood ? `<p><strong>${tr('Why river discharge does not equal field inundation:','কেন নদীপ্রবাহ প্লাবনসীমার সমান নয়:')}</strong> ${tr('The largest modeled river within 5 km may be a different channel. Place names describe query context only. Local warning thresholds, crop stage, terrain and embankment conditions have not been validated. A daily series maximum does not establish flash-flood arrival.','৫ কিমির মধ্যে বৃহত্তম মডেল নদীটি ভিন্ন খালও হতে পারে। স্থানের নাম কেবল অনুসন্ধানের প্রেক্ষাপট। স্থানীয় বিপৎসীমা, ফসলের পরিপক্বতা, ভূমি ও বাঁধের অবস্থা যাচাই হয়নি। দৈনিক সিরিজের সর্বোচ্চ মান আকস্মিক বন্যার আগমন সময় প্রমাণ করে না।')}</p>
         <div id="forecast-reaches" class="forecast-reaches"></div>
         <a href="https://ffwc.gov.bd" target="_blank" rel="noopener">${tr('Official FFWC water level & warning bulletins ↗','সরকারি FFWC পানি সমতল ও সতর্কবার্তা ↗')}</a>` : ''}
-      </details>`;
+      </details></div></details>`;
 
+    const disclosure = document.getElementById('forecast-disclosure');
+    disclosure?.addEventListener?.('toggle', () => { if (!disclosure.open) pause(); });
     document.getElementById('forecast-play').disabled = reducedMotion();
     document.getElementById('forecast-play').title = reducedMotion() ? tr('Use the time slider with reduced motion','কম গতির জন্য সময়ের স্লাইডার ব্যবহার করুন') : '';
     document.getElementById('forecast-play').onclick = () => {
@@ -154,12 +172,41 @@
   }
 
   function focus() {
-    map?.fitBounds(lens === 'rivers' ? [[91.05,24.65],[92.4,25.4]] : [[89.8,23],[91.4,25]], {
-      padding: { top: 90, bottom: 230, left: 30, right: 30 },
-      pitch: 0,
-      bearing: 0,
-      duration: 0
-    });
+    let padding = {top:90, bottom:230, left:30, right:30};
+    const wrap = panel()?.closest?.('.atlas-map-wrap');
+    if (wrap && wrap.clientWidth <= 600) {
+      const watch = document.getElementById('atlas-watch');
+      const top = Math.min(90, Math.floor(wrap.clientHeight * 0.18));
+      const watchClear = wrap.getBoundingClientRect().bottom - watch.getBoundingClientRect().top;
+      // Fit the observations above the folded player and measured Watch.
+      // The expanded disclosure may scroll independently of the map.
+      const summary = document.querySelector('#forecast-disclosure > summary');
+      const foldedHeight = (summary?.getBoundingClientRect().height || 0) + 22;
+      const bottom = Math.min(wrap.clientHeight - top - 48, watchClear + foldedHeight);
+      padding = {top, bottom:Math.max(0,bottom), left:18, right:18};
+      if (lens === 'rivers' && wrap.clientWidth <= 390) {
+        // Reaches fit in the open column below zoom and beside the folded
+        // map-edge instruments. The visible positions still use source data.
+        const columnTop = Math.min(108, Math.ceil(wrap.clientHeight * 0.24));
+        padding = {
+          top:columnTop, left:Math.round(wrap.clientWidth * 0.60), right:12,
+          bottom:Math.max(0, Math.min(watchClear + 8, wrap.clientHeight - columnTop - 48)),
+        };
+      }
+    }
+    const bounds = lens === 'rivers' ? [[91.05,24.65],[92.4,25.4]] : [[89.8,23],[91.4,25]];
+    if (lens === 'air' && wrap?.clientWidth <= 390) {
+      const fit = map.cameraForBounds(bounds, {padding, bearing:0});
+      if (fit && fit.zoom < map.getMinZoom()) {
+        const [[west,south],[east,north]] = bounds;
+        map.flyTo({
+          center:[(west+east)/2,(south+north)/2], zoom:map.getMinZoom(), pitch:0, bearing:0,
+          offset:[0,(padding.top-padding.bottom)/2], duration:0, essential:true,
+        });
+        return;
+      }
+    }
+    map?.fitBounds(bounds, {padding, pitch:0, bearing:0, duration:0});
   }
 
   async function activate(next) {
@@ -171,22 +218,15 @@
     data = null;
     panel().hidden = !['air','rivers'].includes(next);
 
-    const watch = document.getElementById('atlas-watch-shell');
     if (panel().hidden) {
       focusedLens = undefined;
       if (priorMinZoom !== undefined) { map.setMinZoom(priorMinZoom); priorMinZoom = undefined; }
-      if (watch && watchWasOpen !== undefined) watch.open = watchWasOpen;
-      watchWasOpen = undefined;
       return;
     }
 
     if (priorMinZoom === undefined) {
       priorMinZoom = map.getMinZoom();
       map.setMinZoom(6);
-    }
-    if (watch && watchWasOpen === undefined) {
-      watchWasOpen = watch.open;
-      watch.open = false;
     }
 
     panel().innerHTML = `<p role="status">${tr('Loading model outlook…','মডেলের পূর্বাভাস আসছে…')}</p>`;

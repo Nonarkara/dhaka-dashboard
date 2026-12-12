@@ -372,15 +372,13 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .building-swatches i { width:9px; height:9px; border:1px solid var(--dim); flex-shrink:0; }
 .forecast-player { position:absolute; z-index:var(--z-map-player); bottom:68px; left:8px; width:min(280px,calc(100% - 16px)); padding:6px 8px; background:var(--bg); border:1px solid var(--line); border-top:2px solid var(--accent); font-size:var(--text-micro); line-height:1.3; }
 .forecast-player[hidden] { display:none; }
-.forecast-player h2 { font:600 var(--text-body) var(--font-sans); margin:0 0 2px; }
 .forecast-player p { margin:3px 0; font-size:var(--text-micro); }
-.forecast-player .forecast-controls { display:flex; gap:6px; align-items:center; }
-.forecast-player input[type="range"] { flex:1; min-width:30px; accent-color:var(--accent); }
+.forecast-player .forecast-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.forecast-player input[type="range"] { flex:1; min-width:48px; accent-color:var(--accent); }
 .forecast-player button { min-height:26px; height:26px; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:2px 8px; font:500 var(--text-body) var(--font-sans); cursor:pointer; }
 .forecast-player output { display:block; font-variant-numeric:tabular-nums; font-size:var(--text-micro); }
 .forecast-player a { color:var(--ink); }
 .forecast-player details { margin-top:3px; }
-.forecast-player details[open] { max-height:140px; overflow:auto; }
 .forecast-scale { display:flex; gap:8px; flex-wrap:wrap; font-size:var(--text-micro); }
 .forecast-scale span { border-bottom:3px solid var(--value-color); }
 @media(max-width:600px) {
@@ -496,10 +494,8 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .atlas-map-key p { font-size:var(--text-body); line-height:1.4; margin:6px 8px; }
 .building-swatches { font-size:var(--text-body); line-height:1.35; }
 .forecast-player { width:min(320px,calc(100% - 16px)); font-size:var(--text-body); line-height:1.4; }
-.forecast-player h2 { font-size:var(--text-display); }
 .forecast-player p,.forecast-player output { font-size:var(--text-body); }
 .forecast-player button { min-height:36px; height:auto; font-size:var(--text-body); }
-.forecast-player details[open] { max-height:180px; }
 .forecast-harvest-card { padding:6px 0; border:0; font-size:var(--text-body); background:transparent; }
 .reach-row { display:grid; gap:3px; font-size:var(--text-body); }
 .atlas-map-key summary { white-space:normal; overflow:visible; text-overflow:clip; }
@@ -686,3 +682,33 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 #atlas-fabric-note[hidden] { display:none; }
 #atlas-parliament-view { padding:4px 8px; }
 #atlas-parliament-view a { display:inline-block; padding:4px 0; }
+
+
+/* The forecast title and valid time anchor the same map-edge instrument at
+   every width. The phone opens with the cells and reaches in view. */
+.forecast-player #forecast-disclosure { margin:0; max-height:none; overflow:visible; }
+#forecast-disclosure > summary { padding-block:0; background:var(--bg); }
+#forecast-disclosure > summary > span:first-child { font-weight:600; }
+#forecast-time, #forecast-time-short { font-variant-numeric:tabular-nums; }
+.forecast-player {
+  max-height:calc(100% - var(--map-watch-clear, 110px) - 16px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+@media (max-width:600px) {
+  #forecast-disclosure:not([open]) { max-width:calc(100vw - 80px); }
+  .forecast-player:has(#forecast-disclosure:not([open])) { width:fit-content; }
+}
+@media (max-width:600px) {
+  .forecast-player:has(#forecast-disclosure:not([open])) { padding-block:6px; }
+  #forecast-disclosure:not([open]) > summary { line-height:1.2; }
+  #forecast-time-short { display:block; font-size:var(--text-micro); }
+}
+@media (max-width:360px) {
+  .forecast-player:has(#forecast-disclosure:not([open])) { padding-block:3px; }
+}
+@media (max-width:768px) {
+  .atlas-observation-hud[data-owner="outlook"] {
+    max-height:calc(100% - var(--map-watch-clear, 110px) - 16px);
+  }
+}
