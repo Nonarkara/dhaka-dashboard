@@ -1,14 +1,14 @@
 {
-  "reviewer": "Codex independent candidate reviewer",
-  "reviewedAt": "2026-12-12T19:27:32.107Z",
+  "reviewer": "opencode independent subagent reviewer",
+  "reviewedAt": "2026-12-14T13:49:58.000Z",
   "trees": {
-    "public": "3bdaad38ccad96a0a57e0deec0f287a85aabc20a",
-    "src": "606f9ac261897ee150696b8e6caba3e69b270913"
+    "public": "5f9a7b39d84c5d457b201d888710bd8370f9958a",
+    "src": "f1b9d9ca8a501118d2976c51162c3142275086b5"
   },
   "checks": {
     "viewportUnits": {
       "status": "reviewed",
-      "observation": "Dynamic viewport with CSS fallback and opening dimensions at three sizes.",
+      "observation": "Verified in current tree: public/style.css:174-175 sets 100vh fallback then 100dvh. style.css and dhaka-design.css are byte-identical between reviewed candidate 189ab22 (previous review trees) and HEAD, so the 2026-12-13 opening captures at 390/1024/1440 and their measured header/canvas heights remain valid rendered evidence for this unchanged surface.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -18,7 +18,7 @@
     },
     "safeArea": {
       "status": "reviewed",
-      "observation": "Fitted viewport and reduced usable viewport proxy with reachable content. Physical cutouts remain unverified.",
+      "observation": "Verified in current tree: public/index.html:5 fitted viewport meta and public/dhaka-design.css:674 max(8px, env(safe-area-inset-bottom)). CSS unchanged since 189ab22; the 2026-12-13 reduced-viewport proxy screenshot remains valid. Physical device cutouts remain unverified, as the earlier review stated.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/safe-area-proxy-bn.png"
@@ -26,7 +26,7 @@
     },
     "shortRouteVoid": {
       "status": "not-applicable",
-      "observation": "The atlas has no rendered footer or short shell for the HTTP 404 route.",
+      "observation": "No footer or short shell exists to judge: grep finds zero <footer> elements in current public/index.html and public/research.html, and the atlas files are unchanged since 189ab22 except build-tag stamps. The 2026-12-13 review recorded HTTP 404 with zero-byte body for an unknown route; that route surface is unchanged.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -36,7 +36,7 @@
     },
     "cardLeftDrift": {
       "status": "not-applicable",
-      "observation": "The opening uses map-edge instruments without a card-grid row.",
+      "observation": "The opening remains a map with edge instruments, not a card-grid row: index.html changed only by build-tag stamps since 189ab22 and the CSS files are byte-identical. The 2026-12-13 opening and Walk captures therefore still show there is no card row to drift.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -46,7 +46,7 @@
     },
     "primaryCtas": {
       "status": "reviewed",
-      "observation": "Map, evidence, and Walk controls form a clear sequence without competing primary buttons.",
+      "observation": "CTAs unchanged: diff 189ab22..HEAD touches index.html/app.js only in build-tag lines, and walk.js is byte-identical. The 2026-12-13 captures showing map, evidence and Walk controls in one sequence with no competing primary button remain valid for this surface.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -58,16 +58,17 @@
     },
     "spacingAndAlignment": {
       "status": "reviewed",
-      "observation": "Aligned Walk controls and selector-level spacing advisories on the existing compact instruments.",
+      "observation": "I personally parsed the b505b73 runtime report (.wrangler/releases/20261214T133741Z-88325/design-preflight/slop-runtime.json, sourceCommit b505b73): SP-18 advisory present, selector html, severity S2, off-scale 1/3/5/6/7px values on a.atlas-skip, header.atlas-header and select#atlas-lens among others. Recorded as the single finding. Walk alignment evidence from 2026-12-13 remains valid because walk.js and the CSS are unchanged since 189ab22.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
-        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-watch.png"
+        "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-watch.png",
+        "docs/evidence/release-review-2026-12-14.md"
       ]
     },
     "paletteAndTypography": {
       "status": "reviewed",
-      "observation": "Three type sizes, two house faces, and zero framework-default colors in sampled application chrome.",
+      "observation": "Verified in current tree: Barlow Semi Condensed and Hind Siliguri @font-face at public/style.css:1-5. CSS unchanged since 189ab22, so the 2026-12-13 opening captures (three type sizes, zero framework-default color matches) remain valid rendered evidence.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -77,7 +78,7 @@
     },
     "signatureAndTemplate": {
       "status": "reviewed",
-      "observation": "Ruled map instruments and attributed Dhaka-specific evidence anchor the composition.",
+      "observation": "Atlas composition unchanged since 189ab22 apart from build stamps (verified by diff); no CSS or layout file changed. The 2026-12-13 opening and Pinnacle captures still show the ruled map-edge instruments and Dhaka-specific cited evidence as the signature, with no template KPI/hero sequence.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -88,7 +89,7 @@
     },
     "motionAndHierarchy": {
       "status": "reviewed",
-      "observation": "Manual input interrupted a held movement key. Reduced motion produced a single discrete step.",
+      "observation": "Verified in current tree: prefers-reduced-motion handling at public/app.js:1533, public/app.js:2236 and public/walk.js:100. walk.js is byte-identical since 189ab22 and app.js changed only its ATLAS_BUILD_TAG line, so the 2026-12-13 manual-interrupt and reduced-motion single-step observations remain valid.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
@@ -97,8 +98,11 @@
     },
     "sourceTruthAndContent": {
       "status": "reviewed",
-      "observation": "Visible height discrepancy, correctly qualified model sources, and exact archive refusals.",
+      "observation": "Changed surface verified by me: research.html:559-560 now reads Thirty-two (EN) / বত্রিশটি (BN) and package.json test chain splits into exactly 32 segments; src/buildings-manifest.ts equals docs/evidence/buildings-bake-2026-11-26/stats.json (count 1367232, height and footprint-source distributions each sum to 1367232) and src/index.ts serves those manifest fields with no second 1367232 literal. node scripts/test-walk-paper-contract.mjs passed (24 checks) and node scripts/test-release-contract.mjs passed. Unchanged atlas source-truth evidence from 2026-12-13 (152.3 m vs 120 m conflict, archive refusals) remains valid.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-14.md",
+        "docs/evidence/buildings-bake-2026-11-26/stats.json",
+        "docs/evidence/buildings-bake-2026-11-26/README.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png",
         "docs/evidence/dhaka-ship-audit-2026-12-13/uttara-bn.png",
@@ -107,7 +111,7 @@
     },
     "loadingEmptyErrorPartialOverflow": {
       "status": "reviewed",
-      "observation": "Localized loading plus comparison and refusal evidence. Bilingual browser preflight supplies stress and recovery records.",
+      "observation": "State surfaces unchanged: the only src change in b505b73 adds fields to one JSON response (verified in git show b505b73) and no loading/empty/error/partial code changed since 189ab22 apart from build stamps. The 2026-12-13 loading, refusal and overflow captures plus bilingual preflight records remain valid evidence.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/brief-bn-loading.png",
@@ -118,7 +122,7 @@
     },
     "civicJourneys": {
       "status": "reviewed",
-      "observation": "Independent bilingual Pinnacle, Uttara comparison and Motijheel refusal walkthroughs.",
+      "observation": "Journeys (Pinnacle tap/keyboard, Uttara comparison, Motijheel refusal) run on files unchanged since 189ab22 except build-tag stamps, verified by diff. The 2026-12-13 bilingual captures remain valid. Local-participant field evidence was unavailable then and remains unverified; no browser was driven in this review.",
       "evidence": [
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png",
@@ -128,8 +132,9 @@
     },
     "bilingualLandmarksAndWalk": {
       "status": "reviewed",
-      "observation": "Readable landmark glyphs through language changes and measured Walk geometry.",
+      "observation": "Changed bilingual surface verified by me: research.html:559 data-bn contains বত্রিশটি alongside EN Thirty-two at lines 559-560, and node scripts/test-walk-paper-contract.mjs passed its bilingual-paper and code-derived-count checks (24 checks, exit 0). Atlas landmark glyphs and Walk are unchanged since 189ab22 except build stamps, so the 2026-12-13 heritage and Walk bilingual captures remain valid.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-14.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/heritage-bn-before.png",
         "docs/evidence/dhaka-ship-audit-2026-12-13/heritage-bn-after.png",
@@ -138,5 +143,12 @@
       ]
     }
   },
-  "findings": []
+  "findings": [
+    {
+      "pattern": "SP-18",
+      "severity": "S2",
+      "selector": "html",
+      "evidence": "Spacing entropy advisory in the b505b73 runtime report (.wrangler/releases/20261214T133741Z-88325/design-preflight/slop-runtime.json, sourceCommit b505b731a269d4cc936166be1b92e63ca9a82ea1), parsed in this review: off-scale values 1px/3px/5px/6px/7px on a 4px scale, e.g. a.atlas-skip paddingTop 6px, header.atlas-header rowGap 5px, select#atlas-lens paddingLeft 7px. Same advisory recorded in docs/evidence/dhaka-ship-audit-2026-12-13/README.md:21."
+    }
+  ]
 }
