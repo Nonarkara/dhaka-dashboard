@@ -11,6 +11,7 @@ import { inspectGibsTile, workerInflate } from "./gibs-png.js";
 import { GIBS_CATALOGUE_CAPTURED } from "./gibs-catalogue.js";
 import { MACRO_INDICATORS, RIVER_STATIONS, AIR_STATIONS, DHAKA_STUDY_BOUNDARY, FLOOD_SCENARIO_TYPES, DDM_SHELTER_SOURCE, SHELTER_REGISTER, SHELTER_SCENARIO_TYPES } from "./dhaka-data.js";
 import { buildCollage, DOMAINS, type CollageResult, type CorridorPoint, type District } from "./collage.js";
+import { BUILDINGS_MANIFEST } from "./buildings-manifest.js";
 
 export interface Env extends RateLimitEnv, SnapshotEnv {
   ASSETS: Fetcher;
@@ -663,7 +664,10 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       url: BUILDINGS_PMTILES_PATH,
       waterwaysUrl: WATERWAYS_PMTILES_PATH,
       bytes: head.size,
-      bbox: [90.25, 23.61, 90.53, 23.93],
+      count: BUILDINGS_MANIFEST.count,
+      heightSources: BUILDINGS_MANIFEST.height,
+      footprintSources: BUILDINGS_MANIFEST.source,
+      bbox: BUILDINGS_MANIFEST.bbox,
       provenance: "reference",
       heightHierarchy: ["measured (OSM height)", "floors (OSM num_floors × 3.3 m)", "google (Open Buildings 2.5D Temporal 2023)", "ghsl (EC JRC R2023A 2018)", "estimated (unknown · flat 0 m)"],
       attribution: "© OpenStreetMap, Microsoft, Google via Overture Maps; heights Google Open Buildings 2.5D (2023), GHSL (EC JRC 2018)",

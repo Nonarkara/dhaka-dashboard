@@ -298,11 +298,11 @@ const EN_NUM = {
   nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
   seventy: 70, eighty: 80, ninety: 90,
 };
-// 0-30 covers every count this paper states. Extend it when a count passes 30.
+// 0-32 covers every count this paper states. Extend it when a count passes 32.
 const BN_NUM = ["শূন্য", "এক", "দুই", "তিন", "চার", "পাঁচ", "ছয়", "সাত", "আট", "নয়",
   "দশ", "এগারো", "বারো", "তেরো", "চৌদ্দ", "পনেরো", "ষোলো", "সতেরো", "আঠারো", "উনিশ",
   "বিশ", "একুশ", "বাইশ", "তেইশ", "চব্বিশ", "পঁচিশ", "ছাব্বিশ", "সাতাশ", "আটাশ",
-  "ঊনত্রিশ", "ত্রিশ", "একত্রিশ"];
+  "ঊনত্রিশ", "ত্রিশ", "একত্রিশ", "বত্রিশ"];
 
 const enNumber = (word) => {
   let n = 0;
