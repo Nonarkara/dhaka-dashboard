@@ -32,5 +32,19 @@ database_name = "dhaka-observations"
 database_id = "61bdde6b-5afb-4dda-95ad-2971839f9416"
 migrations_dir = "migrations"
 
+# Upstream bases overridable per deployment. Code defaults equal these
+# values, so unset variables change nothing. Overriding a HOST also requires
+# adding it to the CSP connect-src list in src/index.ts (SECURITY_HEADERS).
+[vars]
+OPEN_METEO_BASE = "https://api.open-meteo.com"
+OPEN_METEO_AIR_BASE = "https://air-quality-api.open-meteo.com"
+OPEN_METEO_FLOOD_BASE = "https://flood-api.open-meteo.com"
+RAINVIEWER_ENDPOINT = "https://api.rainviewer.com/public/weather-maps.json"
+USGS_EARTHQUAKE_ENDPOINT = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=3.0&minlatitude=20.5&maxlatitude=27.0&minlongitude=88.0&maxlongitude=93.0&limit=5"
+NOMINATIM_SEARCH_BASE = "https://nominatim.openstreetmap.org/search"
+WORLDBANK_BASE = "https://api.worldbank.org/v2/country/BGD/indicator"
+CURRENCY_API_BASE = "https://latest.currency-api.pages.dev"
+GIBS_BASE_URL = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best"
+
 [triggers]
 crons = ["*/15 * * * *"]

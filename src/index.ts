@@ -1,4 +1,5 @@
 import { readSnapshot, collectSnapshot, sourceHealth, observationHistory, historicalSnapshot, type SnapshotEnv } from "./snapshots.js";
+import { GIBS_BASE } from "./satellite.js";
 import { IMMUTABLE_CACHE_SECONDS, HSTS_MAX_AGE_SECONDS, API_CACHE_TTL_SECONDS, API_S_MAXAGE_SECONDS, API_STALE_WHILE_REVALIDATE_SECONDS, INCOMPLETE_CACHE_TTL_MS, DAY_MS, RATE_LIMIT_CONFIG } from "./constants.js";
 import { validateCurrentModel, currentModelReason, validateRainfall24h } from "./current-model.js";
 import { getInstruments } from "./instruments.js";
@@ -16,6 +17,19 @@ import { BUILDINGS_MANIFEST } from "./buildings-manifest.js";
 
 export interface Env extends RateLimitEnv, SnapshotEnv {
   ASSETS: Fetcher;
+  // Upstream bases, overridable per deployment via wrangler.toml [vars].
+  // Code defaults equal the production values, so an unset variable changes
+  // nothing. Overriding a HOST (not just a path) also requires adding that
+  // host to the CSP connect-src list in src/http.ts.
+  OPEN_METEO_BASE?: string;
+  OPEN_METEO_AIR_BASE?: string;
+  OPEN_METEO_FLOOD_BASE?: string;
+  RAINVIEWER_ENDPOINT?: string;
+  USGS_EARTHQUAKE_ENDPOINT?: string;
+  NOMINATIM_SEARCH_BASE?: string;
+  WORLDBANK_BASE?: string;
+  CURRENCY_API_BASE?: string;
+  GIBS_BASE_URL?: string;
 }
 
 const CITY_BBOX = {
@@ -411,7 +425,6 @@ interface GibsLayerReport {
 }
 
 const GIBS_AVAILABILITY_TTL_MS = 60_000;
-const GIBS_BASE = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 
 const GIBS_LAYERS: GibsLayerSpec[] = [
   {
@@ -448,15 +461,15 @@ const GIBS_LAYERS: GibsLayerSpec[] = [
   },
 ];
 
-function gibsTemplate(spec: GibsLayerSpec, date: string | null): string {
+function gibsTemplate(spec: GibsLayerSpec, date: string | null, base: string = GIBS_BASE): string {
   const t = date ? `${date}/` : "";
-  return `${GIBS_BASE}/${spec.id}/default/${t}GoogleMapsCompatible_Level${spec.tileLevel}/{z}/{y}/{x}.${spec.format}`;
+  return `${base}/${spec.id}/default/${t}GoogleMapsCompatible_Level${spec.tileLevel}/{z}/{y}/{x}.${spec.format}`;
 }
 
-async function gibsTileAvailable(spec: GibsLayerSpec, date: string | null): Promise<boolean> {
+async function gibsTileAvailable(spec: GibsLayerSpec, date: string | null, base: string = GIBS_BASE): Promise<boolean> {
   const p = spec.probe;
   const t = date ? `${date}/` : "";
-  const url = `${GIBS_BASE}/${spec.id}/default/${t}GoogleMapsCompatible_Level${spec.tileLevel}/${p.z}/${p.y}/${p.x}.${spec.format}`;
+  const url = `${base}/${spec.id}/default/${t}GoogleMapsCompatible_Level${spec.tileLevel}/${p.z}/${p.y}/${p.x}.${spec.format}`;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return false;
@@ -488,14 +501,15 @@ async function gibsTileAvailable(spec: GibsLayerSpec, date: string | null): Prom
 // discovered by probing candidate dates rather than assumed. A layer with no
 // observation reports unavailable with a reason code — never a blank raster
 // presented as data.
-async function resolveGibsLayer(spec: GibsLayerSpec): Promise<GibsLayerReport> {
+async function resolveGibsLayer(spec: GibsLayerSpec, env?: Env): Promise<GibsLayerReport> {
+  const base = env?.GIBS_BASE_URL ?? GIBS_BASE;
   // Current raster availability uses the same four UTC dates as the client.
   // A frozen catalogue date must never keep a retired observation current.
   const candidates = Array.from({ length: 4 }, (_, back) =>
     new Date(Date.now() - back * DAY_MS).toISOString().split("T")[0],
   );
   const results = await Promise.all(
-    candidates.map(async (date) => ({ date, ok: await gibsTileAvailable(spec, date) })),
+    candidates.map(async (date) => ({ date, ok: await gibsTileAvailable(spec, date, base) })),
   );
   for (const r of results) {
     if (r.ok) {
@@ -504,7 +518,7 @@ async function resolveGibsLayer(spec: GibsLayerSpec): Promise<GibsLayerReport> {
         name: spec.name,
         provider: spec.provider,
         kind: "gibs-raster",
-        template: gibsTemplate(spec, r.date),
+        template: gibsTemplate(spec, r.date, base),
         endpoint: null,
         tile_level: spec.tileLevel,
         format: spec.format,
@@ -515,7 +529,7 @@ async function resolveGibsLayer(spec: GibsLayerSpec): Promise<GibsLayerReport> {
       };
     }
   }
-  const undated = await gibsTileAvailable(spec, null);
+  const undated = await gibsTileAvailable(spec, null, base);
   return {
     id: spec.id,
     name: spec.name,
@@ -534,8 +548,8 @@ async function resolveGibsLayer(spec: GibsLayerSpec): Promise<GibsLayerReport> {
 
 // RainViewer serves a live composite; the newest observation is the last
 // published frame, so the date is read from the payload rather than assumed.
-async function resolveRadarLayer(): Promise<GibsLayerReport> {
-  const endpoint = "https://api.rainviewer.com/public/weather-maps.json";
+async function resolveRadarLayer(env?: Env): Promise<GibsLayerReport> {
+  const endpoint = env?.RAINVIEWER_ENDPOINT ?? "https://api.rainviewer.com/public/weather-maps.json";
   const base: GibsLayerReport = {
     id: "rainviewer-radar",
     name: "Doppler Weather Radar Composite",
@@ -808,7 +822,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       15 * 60 * 1000, // 15 mins
       async () => {
         const res = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${CITY_CENTER.lat}&longitude=${CITY_CENTER.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,rain&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FDhaka&forecast_days=3`,
+          `${env.OPEN_METEO_BASE ?? "https://api.open-meteo.com"}/v1/forecast?latitude=${CITY_CENTER.lat}&longitude=${CITY_CENTER.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,rain&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FDhaka&forecast_days=3`,
           { signal: AbortSignal.timeout(10000), headers: { "user-agent": "dhaka-3d-atlas/1.0 (dhaka.nonarkara.org)" } },
         );
         if (!res.ok) throw new Error(`Open-Meteo returned status ${res.status}`);
@@ -852,7 +866,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       20 * 60 * 1000, // 20 mins
       async () => {
         const res = await fetch(
-          `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CITY_CENTER.lat}&longitude=${CITY_CENTER.lng}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi&hourly=pm2_5,pm10,us_aqi&timezone=Asia%2FDhaka&forecast_hours=72`,
+          `${env.OPEN_METEO_AIR_BASE ?? "https://air-quality-api.open-meteo.com"}/v1/air-quality?latitude=${CITY_CENTER.lat}&longitude=${CITY_CENTER.lng}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi&hourly=pm2_5,pm10,us_aqi&timezone=Asia%2FDhaka&forecast_hours=72`,
           { signal: AbortSignal.timeout(10000), headers: { "user-agent": "dhaka-3d-atlas/1.0 (dhaka.nonarkara.org)" } },
         );
         if (!res.ok) throw new Error(`Open-Meteo Air API returned ${res.status}`);
@@ -907,7 +921,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
           points.map(async (p) => {
             try {
               const r = await fetch(
-                `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current=precipitation,rain&hourly=precipitation,rain&forecast_hours=24&timezone=Asia%2FDhaka`,
+                `${env.OPEN_METEO_BASE ?? "https://api.open-meteo.com"}/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current=precipitation,rain&hourly=precipitation,rain&forecast_hours=24&timezone=Asia%2FDhaka`,
                 { signal: AbortSignal.timeout(10000), headers: { "user-agent": "dhaka-3d-atlas/1.0" } },
               );
               if (!r.ok) throw new Error(`upstream-http-${r.status}`);
@@ -956,7 +970,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       30 * 60 * 1000,
       async () => {
         const res = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${CITY_CENTER.lat}&longitude=${CITY_CENTER.lng}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=wind_speed_10m,wind_direction_10m&timezone=Asia%2FDhaka&forecast_hours=12`,
+          `${env.OPEN_METEO_BASE ?? "https://api.open-meteo.com"}/v1/forecast?latitude=${CITY_CENTER.lat}&longitude=${CITY_CENTER.lng}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=wind_speed_10m,wind_direction_10m&timezone=Asia%2FDhaka&forecast_hours=12`,
           { signal: AbortSignal.timeout(10000), headers: { "user-agent": "dhaka-3d-atlas/1.0" } },
         );
         if (!res.ok) throw new Error("Wind fetch failed");
@@ -980,7 +994,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   // National statistics: values retain their reporting periods and source age.
   if (url.pathname === "/api/atlas/instruments") {
-    const data=await getInstruments();
+    const data=await getInstruments(env);
     return jsonResponse(data,{status:data.status==='unavailable'?503:200,headers:{'cache-control':'no-store'}});
   }
 
@@ -990,8 +1004,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       "gibs:environment",
       GIBS_AVAILABILITY_TTL_MS,
       async () => {
-        const gibs = await Promise.all(GIBS_LAYERS.map((spec) => resolveGibsLayer(spec)));
-        const radar = await resolveRadarLayer();
+        const gibs = await Promise.all(GIBS_LAYERS.map((spec) => resolveGibsLayer(spec, env)));
+        const radar = await resolveRadarLayer(env);
         return [...gibs, radar];
       },
       [],
@@ -1035,7 +1049,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       30 * 60 * 1000,
       async () => {
         const res = await fetch(
-          "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=3.0&minlatitude=20.5&maxlatitude=27.0&minlongitude=88.0&maxlongitude=93.0&limit=5",
+          env.USGS_EARTHQUAKE_ENDPOINT ?? "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=3.0&minlatitude=20.5&maxlatitude=27.0&minlongitude=88.0&maxlongitude=93.0&limit=5",
           { signal: AbortSignal.timeout(10000), headers: { "user-agent": "dhaka-3d-atlas/1.0" } },
         );
         if (!res.ok) throw new Error("USGS query failed");
@@ -1075,7 +1089,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       );
     }
     try {
-      const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+      const nominatimUrl = `${env.NOMINATIM_SEARCH_BASE ?? "https://nominatim.openstreetmap.org/search"}?q=${encodeURIComponent(
         q + ", Dhaka, Bangladesh",
       )}&format=json&viewbox=${CITY_BBOX.minLon},${CITY_BBOX.maxLat},${CITY_BBOX.maxLon},${CITY_BBOX.minLat}&bounded=1&limit=5`;
       const res = await fetch(nominatimUrl, {
@@ -1201,7 +1215,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/api/atlas/outlook") {
     const kind = url.searchParams.get("kind");
     if (kind !== "air" && kind !== "flood") return jsonResponse({status:"unavailable",reasonCode:"invalid-outlook-kind",timestamp:new Date().toISOString()}, {status:400});
-    const data = await getOutlook(kind) as {status:string};
+    const data = await getOutlook(kind, env) as {status:string};
     return jsonResponse(data, {status:data.status === "ok" ? 200 : 503,headers:{"cache-control":`public, max-age=${API_CACHE_TTL_SECONDS}`}});
   }
 
@@ -1225,7 +1239,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
           points.map(async (p) => {
             try {
               const r = await fetch(
-                `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current=precipitation,rain&hourly=precipitation,rain&forecast_hours=24&timezone=Asia%2FDhaka`,
+                `${env.OPEN_METEO_BASE ?? "https://api.open-meteo.com"}/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current=precipitation,rain&hourly=precipitation,rain&forecast_hours=24&timezone=Asia%2FDhaka`,
                 { signal: AbortSignal.timeout(10000), headers: { "user-agent": "dhaka-3d-atlas/1.0" } },
               );
               if (!r.ok) throw new Error(`upstream-http-${r.status}`);
@@ -1394,7 +1408,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   // exports, FX rate). Corridor workforce/export figures are unsourced
   // constants and remain labeled reference-only.
   if (url.pathname === "/api/dhaka/economy") {
-    const instruments = await getInstruments();
+    const instruments = await getInstruments(env);
     const wbById = new Map(instruments.macro.map((m: any) => [m.id, m]));
 
     const indicators = MACRO_INDICATORS.map(ind => {

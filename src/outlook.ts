@@ -196,7 +196,7 @@ export function normalizeOutlook(raw: unknown, kind: 'air' | 'flood', now = Date
   return { frames, unit, ...(reaches ? { reaches } : {}) };
 }
 
-export async function getOutlook(kind: 'air' | 'flood') {
+export async function getOutlook(kind: 'air' | 'flood', env: { OPEN_METEO_AIR_BASE?: string; OPEN_METEO_FLOOD_BASE?: string } = {}) {
   const cached = cache.get(kind), ttl = kind === 'air' ? ONE_HOUR_MS : SIX_HOURS_MS;
   if (cached && Date.now() - cached.at < ttl) return cached.data;
   if (pending.has(kind)) return pending.get(kind);
@@ -204,7 +204,7 @@ export async function getOutlook(kind: 'air' | 'flood') {
     const coords = kind === 'air'
       ? [23.2,23.6,24,24.4,24.8].flatMap(lat => [90,90.4,90.8,91.2].map(lon => [lat,lon]))
       : [[24.9,91.87],[25.07,91.4],[24.86,92.18],[25.2,91.27]];
-    const url = new URL(kind === 'air' ? 'https://air-quality-api.open-meteo.com/v1/air-quality' : 'https://flood-api.open-meteo.com/v1/flood');
+    const url = new URL(kind === 'air' ? `${env.OPEN_METEO_AIR_BASE ?? 'https://air-quality-api.open-meteo.com'}/v1/air-quality` : `${env.OPEN_METEO_FLOOD_BASE ?? 'https://flood-api.open-meteo.com'}/v1/flood`);
     url.searchParams.set('latitude',coords.map(c => c[0]).join(','));
     url.searchParams.set('longitude',coords.map(c => c[1]).join(','));
     url.searchParams.set('timezone','GMT');

@@ -52,13 +52,13 @@ async function cached(key:string,ttl:number,run:()=>Promise<unknown>) {
   pending.set(key,task);return task;
 }
 function reason(e:unknown) {return e instanceof Error && /^(worldbank|fx)-[a-z-]+$/.test(e.message) ? e.message : 'upstream-unreachable';}
-export async function getInstruments() {
+export async function getInstruments(env: { WORLDBANK_BASE?: string; CURRENCY_API_BASE?: string } = {}) {
   const [currency,macro]=await Promise.all([
     cached('fx',ONE_HOUR_MS,async()=>{
       const timestamp=new Date().toISOString();
       const base={base:'USD',quote:'BDT',source:'Fawaz Ahmed Currency API',sourceUrl:'https://github.com/fawazahmed0/exchange-api',license:'CC0-1.0',provenance:'reference',cadence:'daily',fetchedAt:timestamp,timestamp};
       let reasonCode='fx-upstream-unreachable';
-      for(const url of FX_URLS) {
+      for(const url of env.CURRENCY_API_BASE ? [`${env.CURRENCY_API_BASE.replace(/\/$/, '')}/v1/currencies/usd.json`] : FX_URLS) {
         try {
           const res=await fetch(url,{signal:AbortSignal.timeout(7000)});
           if(!res.ok)throw Error(res.status===429?'fx-rate-limited':'fx-upstream-http-error');
@@ -71,7 +71,7 @@ export async function getInstruments() {
       const timestamp=new Date().toISOString();
       const base={...spec,source:'World Bank WDI',sourceUrl:`https://data.worldbank.org/indicator/${spec.indicator}?locations=BD`,cadence:'annual',fetchedAt:timestamp,timestamp};
       try {
-        const res=await fetch(`https://api.worldbank.org/v2/country/BGD/indicator/${spec.indicator}?format=json&mrv=5&per_page=10`,{signal:AbortSignal.timeout(10000)});
+        const res=await fetch(`${env.WORLDBANK_BASE ?? 'https://api.worldbank.org/v2/country/BGD/indicator'}/${spec.indicator}?format=json&mrv=5&per_page=10`,{signal:AbortSignal.timeout(10000)});
         if(!res.ok)throw Error(res.status===429?'worldbank-rate-limited':'worldbank-upstream-http-error');
         return {...base,...selectMacro(await res.json(),spec.indicator),status:'ok',provenance:'reference',reasonCode:null};
       } catch(e) {return {...base,status:'unavailable',provenance:'unavailable',reasonCode:reason(e),value:null,period:null};}
