@@ -374,7 +374,7 @@ html[lang="bn"] { --font-sans: "Hind Siliguri", "Barlow Semi Condensed", sans-se
 .forecast-player[hidden] { display:none; }
 .forecast-player p { margin:4px 0; font-size:var(--text-micro); }
 .forecast-player .forecast-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.forecast-player input[type="range"] { flex:1; min-width:48px; accent-color:var(--accent); }
+.forecast-player input[type="range"] { flex:1; min-width:48px; margin:0; accent-color:var(--accent); }
 .forecast-player button { min-height:26px; height:26px; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:4px 8px; font:500 var(--text-body) var(--font-sans); cursor:pointer; }
 .forecast-player output { display:block; font-variant-numeric:tabular-nums; font-size:var(--text-micro); }
 .forecast-player a { color:var(--ink); }
