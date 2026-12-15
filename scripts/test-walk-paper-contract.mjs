@@ -503,8 +503,8 @@ ok("the paper's places, freshness windows and cadence match the Worker", () => {
 
   // The freshness window and the point at which a snapshot stops being
   // served, read from the snapshot policy rather than from the prose.
-  const fresh = snapshots.match(/const FRESH_MS = (\d+) \* 3600000/);
-  const maxAge = snapshots.match(/const MAX_AGE_MS = (\d+) \* 86400000/);
+  const fresh = snapshots.match(/const FRESH_MS = (\d+) \* ONE_HOUR_MS/);
+  const maxAge = snapshots.match(/const MAX_AGE_MS = (\d+) \* DAY_MS/);
   assert.ok(fresh && maxAge, "the snapshot policy does not state its windows");
   assertEnClaims("hours is fresh", Number(fresh[1]));
   assertEnClaims("days it is not served at all", Number(maxAge[1]));
