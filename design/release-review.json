@@ -1,9 +1,9 @@
 {
   "reviewer": "opencode independent subagent reviewer (Muse Ember 1.1 Free)",
-  "reviewedAt": "2026-12-15T05:36:32.000Z",
+  "reviewedAt": "2026-12-15T05:38:59.000Z",
   "trees": {
     "public": "adde9f058e0b7676d87d0821c86fd5e68fdfce87",
-    "src": "ce716639efb2df24a7aaa7f180994f4f96ad202f"
+    "src": "7d94f1ec492bb5e69f7026966246c4f382ba5874"
   },
   "checks": {
     "viewportUnits": {
@@ -107,7 +107,7 @@
     },
     "sourceTruthAndContent": {
       "status": "reviewed",
-      "observation": "Re-verified by me at public/research.html:559-560: Thirty-five (EN prose and data-en) beside পঁয়ত্রিশটি in data-bn, with the 1,337-layer claim unchanged; my count of the package.json test chain is exactly 35 suites, and my runs of test-catalogue-drift and test-buildings-manifest pass. src/constants.ts values and every env ?? default checked against 96c7d1f literals (see evidence note), with one non-design caveat documented there: deployed CURRENCY_API_BASE collapses the FX fallback to a single URL where 96c7d1f tried two (unset-env path unchanged).",
+      "observation": "Re-verified by me at public/research.html:559-560: Thirty-five (EN prose and data-en) beside পঁয়ত্রিশটি in data-bn, with the 1,337-layer claim unchanged; my count of the package.json test chain is exactly 35 suites, and my runs of test-catalogue-drift and test-buildings-manifest pass. src/constants.ts values and every env ?? default checked against 96c7d1f literals (see evidence note). Re-bound at 7611e7d: the FX fallback caveat from the first review is closed — src/instruments.ts:61 now prepends the CURRENCY_API_BASE URL to FX_URLS instead of replacing them, so deployed order is [pages.dev custom, jsDelivr mirror, pages.dev mirror] via the in-order try loop (:62-67), and unset-env behaviour is the original two mirrors unchanged.",
       "evidence": [
         "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
@@ -119,7 +119,7 @@
     },
     "loadingEmptyErrorPartialOverflow": {
       "status": "reviewed",
-      "observation": "Client state code unchanged (forecast.js/walk.js absent from diff; app.js delta is arithmetic-identical const naming). Backend refusal contracts preserved at the level I verified: all 30 pathnames matched exactly once, watch self-fetch equivalent via ctx.selfFetch (src/index.ts:113, src/routes/watch.ts:12), env defaults and constants value-identical. My runs of test-data-behavior, test-api-truthfulness and test-security-headers (which load and execute the split worker) pass. Handler bodies beyond those spot-checks were not line-diffed by me; see evidence note.",
+      "observation": "Client state code unchanged (forecast.js/walk.js absent from diff; app.js delta is arithmetic-identical const naming). Backend refusal contracts preserved at the level I verified: all 30 pathnames matched exactly once, watch self-fetch equivalent via ctx.selfFetch (src/index.ts:113, src/routes/watch.ts:12), env defaults and constants value-identical. Re-bound at 7611e7d: the FX try-loop (src/instruments.ts:61-67) again falls through mirrors on failure, so a dead primary custom URL no longer ends the FX reading as unavailable. My runs of test-data-behavior, test-api-truthfulness and test-security-headers (which load and execute the split worker) pass. Handler bodies beyond those spot-checks were not line-diffed by me; see evidence note.",
       "evidence": [
         "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",

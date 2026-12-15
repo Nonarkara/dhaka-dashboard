@@ -255,3 +255,49 @@ a rendered surface.
 - Physical safe-area cutouts, real-device rendering, participant field
   testing — unchanged open items from prior reviews.
 - Whether the currency single-URL deployment is intended.
+  (Closed by the addendum below: 7611e7d restores the fallback.)
+
+## Addendum — re-binding to 7611e7d (same reviewer, later on 2026-12-15)
+
+HEAD is now `7611e7d393550bd0c28d93a064f990c21c38c37f`. Trees recomputed by
+me: public `adde9f058e0b7676d87d0821c86fd5e68fdfce87` (unchanged),
+src `7d94f1ec492bb5e69f7026966246c4f382ba5874`. The commit also contains
+this review's first-pass files (`design/release-review.json`, this note);
+those paths do not affect either tree. `git diff 52a7ecf..HEAD -- public/`
+is empty, confirming no public change. Delta verified item by item:
+
+1. **FX fallback (`src/instruments.ts:61`)** — read by me in context:
+   `for (const url of env.CURRENCY_API_BASE ? [`${…}/v1/currencies/usd.json`, ...FX_URLS] : FX_URLS)`
+   with the loop body (`:62–67`) returning on first success and recording
+   `reasonCode` on failure before trying the next URL. `FX_URLS` (`:30`)
+   is the original [jsDelivr, pages.dev] pair. With the var set as in
+   `wrangler.toml [vars]` (`CURRENCY_API_BASE=https://latest.currency-api.pages.dev`,
+   `:46`) the sequence is now [pages.dev custom, jsDelivr mirror,
+   pages.dev mirror]; with it unset the loop iterates `FX_URLS` alone —
+   the original two mirrors, no behaviour change. Observation #1 is
+   closed; `sourceTruthAndContent` and `loadingEmptyErrorPartialOverflow`
+   observations in `design/release-review.json` updated to record this,
+   dispositions unchanged.
+2. **Recursive constants scan (`scripts/test-constants.mjs:32–46`)** —
+   the walker recurses via `withFileTypes` directory entries, builds
+   slash-joined relative paths (`routes/weather.ts`, …), excludes only
+   `constants.ts`, and applies the `[31536000, 86400000, 3600000]` literal
+   check to every collected file, routes included. (The narrower 60000 /
+   21600 checks remain scoped to `index.ts`/`instruments.ts` /
+   `current-model.ts`, as before.) My run:
+   `node --import ./scripts/lib/ts-resolver.mjs scripts/test-constants.mjs`
+   — PASS, exit 0. Falsifier, in a temp copy outside the repo (tree
+   untouched, copy removed after): planting
+   `export const planted = 31536000;` in a copied `src/routes/planted.ts`
+   makes the suite fail with
+   `routes/planted.ts reintroduces the literal 31536000`, exit 1 —
+   routes coverage is real, not just recursive in name. Observation #2
+   is closed.
+3. **Wrangler CSP pointer (`wrangler.toml:37`)** — now reads
+   "adding it to the CSP connect-src list in src/http.ts
+   (SECURITY_HEADERS)", matching where `SECURITY_HEADERS` lives.
+   Observation #3 is closed.
+
+All other checks carry from the first pass unchanged: no CSS, layout or
+public file changed between 52a7ecf and 7611e7d, and the only src change
+is the one instruments line. Findings remain `[]`.
