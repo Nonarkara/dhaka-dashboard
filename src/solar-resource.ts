@@ -1,4 +1,5 @@
 import { fetchSource } from "./source-fetch.js";
+import { DAY_MS } from "./constants.js";
 /**
  * The solar resource — NASA's POWER climatology.
  *
@@ -147,7 +148,7 @@ async function collectSolarResource(lat: number, lng: number): Promise<SolarRead
       monthly: selected.monthly,
       reasonCode: null,
     };
-    cache.set(key, {reading, expires: Date.now() + 86400000});
+    cache.set(key, {reading, expires: Date.now() + DAY_MS});
     return reading;
   } catch (err) {
     const reasonCode =

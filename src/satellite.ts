@@ -1,4 +1,5 @@
 import { fetchSource } from "./source-fetch.js";
+import { DAY_MS } from "./constants.js";
 /**
  * Satellite measurement over Dhaka.
  *
@@ -114,7 +115,7 @@ export function observationAgeDays(date: string, today = new Date()): number {
   const then = Date.parse(`${date}T00:00:00Z`);
   if (Number.isNaN(then)) return Number.POSITIVE_INFINITY;
   const midnight = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  return Math.round((midnight - then) / 86400000);
+  return Math.round((midnight - then) / DAY_MS);
 }
 
 // NASA LP DAAC: https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-cease-december-1-2026
@@ -683,7 +684,7 @@ async function resolveObservationDate(
 export function candidateDates(today = new Date(), days = 6): string[] {
   const out: string[] = [];
   for (let back = 0; back < days; back++) {
-    out.push(new Date(today.getTime() - back * 86400000).toISOString().split("T")[0]);
+    out.push(new Date(today.getTime() - back * DAY_MS).toISOString().split("T")[0]);
   }
   return out;
 }

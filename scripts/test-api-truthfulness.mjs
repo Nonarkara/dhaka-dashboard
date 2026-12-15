@@ -35,7 +35,7 @@ assert.match(
 );
 assert.match(
   worker,
-  /failed \? "no-store" : "public, max-age=60/,
+  /failed \? "no-store" : `public, max-age=\$\{API_CACHE_TTL_SECONDS\}/,
   'an unavailable answer must be published as no-store',
 );
 
@@ -49,7 +49,7 @@ assert.match(worker, /record\.status === "unavailable"/, 'an object payload may 
 assert.match(worker, /for \(const key of \["features", "stations"\] as const\)/, 'the cache must look inside a list of rows');
 assert.match(
   worker,
-  /ttlMs:\s*incomplete\s*\?\s*Math\.min\(ttlMs,\s*60000\)\s*:\s*ttlMs/,
+  /ttlMs:\s*incomplete\s*\?\s*Math\.min\(ttlMs,\s*INCOMPLETE_CACHE_TTL_MS\)\s*:\s*ttlMs/,
   'a payload with a missing reading must not be remembered for the full lifetime',
 );
 
@@ -61,7 +61,7 @@ assert.ok(
   'a failed solar reading must not be cached',
 );
 assert.match(solar, /const cache = new Map<string, \{ reading: SolarReading; expires: number \}>\(\);/, 'the solar cache must exist');
-assert.match(solar, /cache\.set\(key, \{reading, expires: Date\.now\(\) \+ 86400000\}\);/, 'a successful solar reading must be kept');
+assert.match(solar, /cache\.set\(key, \{reading, expires: Date\.now\(\) \+ DAY_MS\}\);/, 'a successful solar reading must be kept');
 
 // ── 5. A measured corridor carries no reason to be missing ───────────────
 assert.match(

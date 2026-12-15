@@ -2,7 +2,22 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import vm from 'node:vm';
-function load(){const m={exports:{}};new Function('module','exports',ts.transpileModule(readFileSync('src/instruments.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);return m.exports;}
+import { createRequire } from 'node:module';
+const nativeRequire = createRequire(import.meta.url);
+// Fresh module graph per load() call: the suite relies on a cold cache per
+// phase (the original loader re-evaluated the module on every call).
+function load(name = 'instruments') {
+  const modules = new Map();
+  const evaluate = modName => {
+    if (modules.has(modName)) return modules.get(modName);
+    const m = { exports: {} };
+    modules.set(modName, m.exports);
+    const js = ts.transpileModule(readFileSync(`src/${modName}.ts`, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+    new Function('require', 'module', 'exports', js)(path => path.startsWith('.') ? evaluate(path.replace('./', '').replace('.js', '')) : nativeRequire(path), m, m.exports);
+    return m.exports;
+  };
+  return evaluate(name);
+}
 const {selectMacro,selectFx}=load(), now=Date.parse('2026-10-28T12:00Z');
 const row=(value,date='2025',code='BGD',id='SP.POP.TOTL')=>({value,date,countryiso3code:code,indicator:{id}});
 assert.deepEqual(selectMacro([{},[row(null,'2026'),row(170000000,'2024'),row(177000000,'2025')]],'SP.POP.TOTL',now),{value:177000000,period:'2025'});

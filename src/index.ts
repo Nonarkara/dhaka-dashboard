@@ -1,4 +1,5 @@
 import { readSnapshot, collectSnapshot, sourceHealth, observationHistory, historicalSnapshot, type SnapshotEnv } from "./snapshots.js";
+import { IMMUTABLE_CACHE_SECONDS, HSTS_MAX_AGE_SECONDS, API_CACHE_TTL_SECONDS, API_S_MAXAGE_SECONDS, API_STALE_WHILE_REVALIDATE_SECONDS, INCOMPLETE_CACHE_TTL_MS, DAY_MS, RATE_LIMIT_CONFIG } from "./constants.js";
 import { validateCurrentModel, currentModelReason, validateRainfall24h } from "./current-model.js";
 import { getInstruments } from "./instruments.js";
 import { publicShelterRegister } from "./planning.js";
@@ -74,7 +75,7 @@ async function streamR2Range(
   const headers = new Headers();
   headers.set("content-type", "application/octet-stream");
   headers.set("accept-ranges", "bytes");
-  headers.set("cache-control", "public, max-age=31536000, immutable");
+  headers.set("cache-control", `public, max-age=${IMMUTABLE_CACHE_SECONDS}, immutable`);
   applyTileCors(headers);
   if (obj.httpEtag) headers.set("etag", obj.httpEtag);
   headers.set("x-dhkx-source", `R2 dhaka-observations/${key}`);
@@ -93,7 +94,7 @@ async function servePmtilesFromR2(request: Request, env: Env, key: string): Prom
       "content-type": "application/octet-stream",
       "accept-ranges": "bytes",
       "content-length": String(head.size),
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": `public, max-age=${IMMUTABLE_CACHE_SECONDS}, immutable`,
     });
     if (head.httpEtag) headers.set("etag", head.httpEtag);
     applyTileCors(headers);
@@ -124,7 +125,7 @@ async function servePmtilesFromR2(request: Request, env: Env, key: string): Prom
   const headers = new Headers({
     "content-type": "application/octet-stream",
     "accept-ranges": "bytes",
-    "cache-control": "public, max-age=31536000, immutable",
+    "cache-control": `public, max-age=${IMMUTABLE_CACHE_SECONDS}, immutable`,
     "content-length": String(obj.size),
     "x-dhkx-source": `R2 dhaka-observations/${key}`,
   });
@@ -132,12 +133,6 @@ async function servePmtilesFromR2(request: Request, env: Env, key: string): Prom
   applyTileCors(headers);
   return new Response(obj.body, { status: 200, headers });
 }
-
-const RATE_LIMIT_CONFIG = {
-  limit: 600,
-  windowSeconds: 60,
-  scope: "dhaka-api",
-};
 
 // Security headers applied to every response the worker serves: API JSON,
 // static documents, and the error path alike.
@@ -184,7 +179,7 @@ function applySecurityHeaders(headers: Headers): void {
   const vary = headers.get("vary");
   if (!vary) headers.set("vary", "Origin");
   else if (!/(?:^|,)\s*origin\s*(?:,|$)/i.test(vary)) headers.append("vary", "Origin");
-  headers.set("strict-transport-security", "max-age=31536000");
+  headers.set("strict-transport-security", `max-age=${HSTS_MAX_AGE_SECONDS}`);
 }
 
 /**
@@ -201,7 +196,7 @@ function ensureBaselineHeaders(response: Response): Response {
     changed = true;
   }
   if (!headers.has("strict-transport-security")) {
-    headers.set("strict-transport-security", "max-age=31536000");
+    headers.set("strict-transport-security", `max-age=${HSTS_MAX_AGE_SECONDS}`);
     changed = true;
   }
   if (!changed) return response;
@@ -228,7 +223,7 @@ function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
   if (!headers.has("cache-control")) {
     headers.set(
       "cache-control",
-      failed ? "no-store" : "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+      failed ? "no-store" : `public, max-age=${API_CACHE_TTL_SECONDS}, s-maxage=${API_S_MAXAGE_SECONDS}, stale-while-revalidate=${API_STALE_WHILE_REVALIDATE_SECONDS}`,
     );
   }
   return new Response(JSON.stringify(body), { ...init, headers });
@@ -303,7 +298,7 @@ async function fetchWithCache<T>(
     try {
       const data = await fetcher();
       const incomplete=containsUnavailableReading(data);
-      memoryCache.set(cacheKey, { data, timestamp: Date.now(), ttlMs:incomplete?Math.min(ttlMs,60000):ttlMs });
+      memoryCache.set(cacheKey, { data, timestamp: Date.now(), ttlMs:incomplete?Math.min(ttlMs,INCOMPLETE_CACHE_TTL_MS):ttlMs });
       return { data, fromCache: false };
     } catch (err: unknown) {
       // Expired model output must not masquerade as a current reading.
@@ -497,7 +492,7 @@ async function resolveGibsLayer(spec: GibsLayerSpec): Promise<GibsLayerReport> {
   // Current raster availability uses the same four UTC dates as the client.
   // A frozen catalogue date must never keep a retired observation current.
   const candidates = Array.from({ length: 4 }, (_, back) =>
-    new Date(Date.now() - back * 86400000).toISOString().split("T")[0],
+    new Date(Date.now() - back * DAY_MS).toISOString().split("T")[0],
   );
   const results = await Promise.all(
     candidates.map(async (date) => ({ date, ok: await gibsTileAvailable(spec, date) })),
@@ -1001,7 +996,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       },
       [],
       reports => {
-        const oldestDate = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+        const oldestDate = new Date(Date.now() - 3 * DAY_MS).toISOString().slice(0, 10);
         for (const report of reports) {
           const age = Date.now() - Date.parse(report.availability_checked_at);
           if (!Number.isFinite(age) || age < 0 || age >= GIBS_AVAILABILITY_TTL_MS ||
@@ -1207,7 +1202,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const kind = url.searchParams.get("kind");
     if (kind !== "air" && kind !== "flood") return jsonResponse({status:"unavailable",reasonCode:"invalid-outlook-kind",timestamp:new Date().toISOString()}, {status:400});
     const data = await getOutlook(kind) as {status:string};
-    return jsonResponse(data, {status:data.status === "ok" ? 200 : 503,headers:{"cache-control":"public, max-age=60"}});
+    return jsonResponse(data, {status:data.status === "ok" ? 200 : 503,headers:{"cache-control":`public, max-age=${API_CACHE_TTL_SECONDS}`}});
   }
 
   // ── /api/dhaka/rivers ────────────────────────────────────────────────────

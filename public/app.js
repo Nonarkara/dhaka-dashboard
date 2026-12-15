@@ -577,16 +577,21 @@
    * as the sun drops toward the horizon, and once the sun is down the light
    * goes cool and dim, because that is what the hour looks like.
    */
+  // Bangladesh Standard Time is UTC+6 year-round; the hour form is the
+  // single source, the millisecond form derives from it.
+  const BST_OFFSET_HOURS = 6;
+  const BST_OFFSET_MS = BST_OFFSET_HOURS * 3600000;
+
   function applySolarLight() {
     if (!map || typeof map.setLight !== "function") return null;
     let targetDate = new Date();
     const readout = $("#atlas-sun-readout");
     if (manualSunHourBst !== null) {
       const now = new Date();
-      const bstDate = new Date(now.getTime() + 6 * 3600000);
+      const bstDate = new Date(now.getTime() + BST_OFFSET_MS);
       const hh = Math.floor(manualSunHourBst);
       const mm = Math.round((manualSunHourBst - hh) * 60);
-      targetDate = new Date(Date.UTC(bstDate.getUTCFullYear(), bstDate.getUTCMonth(), bstDate.getUTCDate(), hh - 6, mm, 0));
+      targetDate = new Date(Date.UTC(bstDate.getUTCFullYear(), bstDate.getUTCMonth(), bstDate.getUTCDate(), hh - BST_OFFSET_HOURS, mm, 0));
       if (readout) {
         const formatted = targetDate.toLocaleTimeString(tr("en-GB", "bn-BD"), {
           timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", hour12: false

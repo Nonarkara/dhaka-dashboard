@@ -1,3 +1,4 @@
+import { DAY_MS, INCOMPLETE_CACHE_TTL_MS, ONE_HOUR_MS, SIX_HOURS_MS } from "./constants.js";
 // National reference data. Annual statistics and daily FX are not live readings.
 //
 // Each series carries the city domain it speaks to, so the national picture
@@ -39,7 +40,7 @@ export function selectFx(raw: unknown,now=Date.now()) {
   const x=raw as {date?:string;usd?:{bdt?:number;usd?:number}};
   if (typeof x?.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !Number.isFinite(x.usd?.bdt) || x.usd!.bdt!<=0 || x.usd?.usd!==1) throw Error('fx-invalid-response');
   const ms=Date.parse(x.date+'T00:00:00Z');
-  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10)!==x.date || ms>now || now-ms>3*86400000) throw Error('fx-stale-or-invalid-date');
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10)!==x.date || ms>now || now-ms>3*DAY_MS) throw Error('fx-stale-or-invalid-date');
   return {rate:x.usd!.bdt!,period:x.date};
 }
 const cache=new Map<string,{at:number;ttl:number;data:unknown}>();
@@ -47,13 +48,13 @@ const pending=new Map<string,Promise<any>>();
 async function cached(key:string,ttl:number,run:()=>Promise<unknown>) {
   const hit=cache.get(key);if(hit&&Date.now()-hit.at<hit.ttl)return hit.data;
   if(pending.has(key))return pending.get(key);
-  const task=run().then(data=>{const healthy=Array.isArray(data)?data.every(r=>r.status==='ok'):(data as {status?:string}).status==='ok';cache.set(key,{at:Date.now(),ttl:healthy?ttl:60000,data});return data;}).finally(()=>pending.delete(key));
+  const task=run().then(data=>{const healthy=Array.isArray(data)?data.every(r=>r.status==='ok'):(data as {status?:string}).status==='ok';cache.set(key,{at:Date.now(),ttl:healthy?ttl:INCOMPLETE_CACHE_TTL_MS,data});return data;}).finally(()=>pending.delete(key));
   pending.set(key,task);return task;
 }
 function reason(e:unknown) {return e instanceof Error && /^(worldbank|fx)-[a-z-]+$/.test(e.message) ? e.message : 'upstream-unreachable';}
 export async function getInstruments() {
   const [currency,macro]=await Promise.all([
-    cached('fx',3600000,async()=>{
+    cached('fx',ONE_HOUR_MS,async()=>{
       const timestamp=new Date().toISOString();
       const base={base:'USD',quote:'BDT',source:'Fawaz Ahmed Currency API',sourceUrl:'https://github.com/fawazahmed0/exchange-api',license:'CC0-1.0',provenance:'reference',cadence:'daily',fetchedAt:timestamp,timestamp};
       let reasonCode='fx-upstream-unreachable';
@@ -66,7 +67,7 @@ export async function getInstruments() {
       }
       return {...base,status:'unavailable',provenance:'unavailable',reasonCode,rate:null,period:null};
     }),
-    cached('macro',6*3600000,()=>Promise.all(MACRO_SPECS.map(async spec=>{
+    cached('macro',SIX_HOURS_MS,()=>Promise.all(MACRO_SPECS.map(async spec=>{
       const timestamp=new Date().toISOString();
       const base={...spec,source:'World Bank WDI',sourceUrl:`https://data.worldbank.org/indicator/${spec.indicator}?locations=BD`,cadence:'annual',fetchedAt:timestamp,timestamp};
       try {

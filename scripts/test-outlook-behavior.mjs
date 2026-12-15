@@ -2,9 +2,22 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import vm from 'node:vm';
-const module={exports:{}};
-new Function('module','exports',ts.transpileModule(readFileSync('src/outlook.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(module,module.exports);
-const {normalizeOutlook,getOutlook}=module.exports;
+import { createRequire } from 'node:module';
+const nativeRequire = createRequire(import.meta.url);
+// Fresh module graph per load() call (see test-instruments-behavior.mjs).
+function load(name = 'outlook') {
+  const modules = new Map();
+  const evaluate = modName => {
+    if (modules.has(modName)) return modules.get(modName);
+    const m = { exports: {} };
+    modules.set(modName, m.exports);
+    const js = ts.transpileModule(readFileSync(`src/${modName}.ts`, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+    new Function('require', 'module', 'exports', js)(path => path.startsWith('.') ? evaluate(path.replace('./', '').replace('.js', '')) : nativeRequire(path), m, m.exports);
+    return m.exports;
+  };
+  return evaluate(name);
+}
+const { normalizeOutlook, getOutlook } = load();
 const now=Date.parse('2026-10-28T00:00Z');
 const air={latitude:24,longitude:90.4,hourly_units:{pm2_5:'μg/m³'},hourly:{time:['2026-10-27T21:00','2026-10-28T00:00','2026-10-28T01:00','2026-10-28T03:00','2026-10-28T06:00'],pm2_5:[99,0,3,null,42]}};
 const output=normalizeOutlook([air,air],'air',now);

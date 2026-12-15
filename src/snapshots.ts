@@ -1,12 +1,13 @@
 import type { CollageResult } from "./collage.js";
+import { DAY_MS, ONE_HOUR_MS } from "./constants.js";
 import { withSourceArchive } from "./source-fetch.js";
 import { PUBLICATION_CONTRACT_VERSION, PUBLICATION_CLOCK_SKEW_MS, validateCollagePublication, recordPublicationMethods, publicationLayers } from "./publication-contract.js";
 
 export interface SnapshotEnv { OBSERVATION_ARCHIVE?: R2Bucket; OBSERVATION_DB?: D1Database }
 export const SNAPSHOT_SCHEMA = 3;
-const REFRESH_MS = 2 * 3600000;
-const FRESH_MS = 4 * 3600000;
-const MAX_AGE_MS = 7 * 86400000;
+const REFRESH_MS = 2 * ONE_HOUR_MS;
+const FRESH_MS = 4 * ONE_HOUR_MS;
+const MAX_AGE_MS = 7 * DAY_MS;
 interface StoredSnapshot { schemaVersion: number; publicationContractVersion?: number; id: string; collectedAt: string; data: CollageResult }
 export interface Delivery { status: "fresh" | "stale"; collectedAt: string; ageSeconds: number; snapshotId: string; source: "persistent-snapshot"; publicationContractVersion: number | null; reasonCode: string | null }
 

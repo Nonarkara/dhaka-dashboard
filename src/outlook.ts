@@ -1,3 +1,4 @@
+import { DAY_MS, ONE_HOUR_MS, SIX_HOURS_MS } from "./constants.js";
 // Spatial model output, never observations or calibrated inundation extents.
 type Row = { latitude: number; longitude: number; hourly?: Record<string, unknown[]>; daily?: Record<string, unknown[]>; hourly_units?: Record<string,string>; daily_units?: Record<string,string> };
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -82,9 +83,9 @@ export function normalizeOutlook(raw: unknown, kind: 'air' | 'flood', now = Date
       if (typeof t !== 'string' || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(t)) throw new Error('invalid-valid-time');
       const time = t.length === 10 ? `${t}T00:00:00Z` : `${t}:00Z`;
       const ms = Date.parse(time);
-      const start = kind === 'air' ? now : Math.floor(now / 86400000) * 86400000;
+      const start = kind === 'air' ? now : Math.floor(now / DAY_MS) * DAY_MS;
       if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10) !== t.slice(0,10)) throw new Error('invalid-valid-time');
-      if (ms < start || ms > now + (kind === 'air' ? 48 * 3600000 : 10 * 86400000)) return;
+      if (ms < start || ms > now + (kind === 'air' ? 48 * ONE_HOUR_MS : 10 * DAY_MS)) return;
       if (kind === 'air' && new Date(ms).getUTCHours() % 3 !== 0) return;
       const v = series[key][i], lo = series.river_discharge_p25?.[i], hi = series.river_discharge_p75?.[i];
       const quartilesValid = units.river_discharge_p25 === unit && units.river_discharge_p75 === unit && finite(lo) && finite(hi) && lo <= hi;
@@ -196,7 +197,7 @@ export function normalizeOutlook(raw: unknown, kind: 'air' | 'flood', now = Date
 }
 
 export async function getOutlook(kind: 'air' | 'flood') {
-  const cached = cache.get(kind), ttl = kind === 'air' ? 3600000 : 6 * 3600000;
+  const cached = cache.get(kind), ttl = kind === 'air' ? ONE_HOUR_MS : SIX_HOURS_MS;
   if (cached && Date.now() - cached.at < ttl) return cached.data;
   if (pending.has(kind)) return pending.get(kind);
   const task = (async () => {
