@@ -11,7 +11,7 @@
  *     failure, and it is invisible to anyone reading the other language.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import "./lib/ts-resolver.mjs";
 
 const { DOMAIN_SIGNALS } = await import("../src/collage.ts");
@@ -375,8 +375,15 @@ ok("the paper's lens count matches the atlas", () => {
 });
 
 ok("the paper's route count matches the Worker", () => {
-  const worker = readFileSync("src/index.ts", "utf8");
-  const routes = [...worker.matchAll(/url\.pathname\s*===\s*"([^"]+)"/g)].map(m => m[1]);
+  // Routes live in the router (src/index.ts) and in src/routes/*.ts modules;
+  // the count is over the union, distinct paths only.
+  const routeSources = [readFileSync("src/index.ts", "utf8")];
+  if (existsSync("src/routes")) {
+    for (const f of readdirSync("src/routes").filter(f => f.endsWith(".ts"))) {
+      routeSources.push(readFileSync(`src/routes/${f}`, "utf8"));
+    }
+  }
+  const routes = [...routeSources.join("\n").matchAll(/url\.pathname\s*===\s*"([^"]+)"/g)].map(m => m[1]);
   assert.ok(routes.length > 0, "no routes parsed from the Worker");
   // The count is of distinct routes, not of the places they are matched.
   const distinct = new Set(routes);

@@ -23,7 +23,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const worker = readFileSync('src/index.ts', 'utf8');
+// The Worker's source is split across modules (router + http/upstream/gibs/
+// geo); contracts read the union so a pattern is checked wherever it lives.
+const worker = ['src/index.ts', 'src/http.ts', 'src/upstream.ts', 'src/gibs.ts', 'src/geo.ts']
+  .map(f => readFileSync(f, 'utf8')).join('\n');
 const collage = readFileSync('src/collage.ts', 'utf8');
 const solar = readFileSync('src/solar-resource.ts', 'utf8');
 

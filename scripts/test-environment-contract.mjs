@@ -63,11 +63,13 @@ for (const m of clientRegion.matchAll(
   });
 }
 
-// ── Worker registry (src/index.ts) ─────────────────────────────────────────
+// ── Worker registry (src/gibs.ts; the router in src/index.ts serves it) ───
 const srcIndex = readFileSync(join(root, "src", "index.ts"), "utf8");
-const serverRegion = srcIndex.slice(
-  srcIndex.indexOf("const GIBS_LAYERS"),
-  srcIndex.indexOf("function gibsTemplate"),
+const gibsTs = readFileSync(join(root, "src", "gibs.ts"), "utf8");
+const geoTs = readFileSync(join(root, "src", "geo.ts"), "utf8");
+const serverRegion = gibsTs.slice(
+  gibsTs.indexOf("const GIBS_LAYERS"),
+  gibsTs.indexOf("function gibsTemplate"),
 );
 const serverLayers = [];
 for (const m of serverRegion.matchAll(
@@ -237,6 +239,7 @@ const RETIRED = {
 const retiredScan = [
   ["public/app.js", appJs],
   ["src/index.ts", srcIndex],
+  ["src/gibs.ts", gibsTs],
   ["src/satellite.ts", satelliteTs],
   ["src/collage.ts", collageTs],
 ];
@@ -256,7 +259,7 @@ const REQUIRED_ENDPOINT_PATTERNS = [
   "api.open-meteo.com",
   "air-quality-api.open-meteo.com",
 ];
-const codebase = `${appJs}\n${srcIndex}`;
+const codebase = `${appJs}\n${srcIndex}\n${gibsTs}`;
 for (const p of REQUIRED_ENDPOINT_PATTERNS) {
   if (!codebase.includes(p)) {
     fail(`missing required environmental layer endpoint: ${p}`);
@@ -264,8 +267,8 @@ for (const p of REQUIRED_ENDPOINT_PATTERNS) {
 }
 
 // Authoritative Dhaka centre coordinates.
-if (!srcIndex.includes("23.8103") || !srcIndex.includes("90.4125")) {
-  fail("src/index.ts missing authoritative Dhaka center coordinates (23.8103, 90.4125)");
+if (!geoTs.includes("23.8103") || !geoTs.includes("90.4125")) {
+  fail("src/geo.ts missing authoritative Dhaka center coordinates (23.8103, 90.4125)");
 }
 
 // Execute the browser probe: a decoding/read/context failure is unknown, not data.
