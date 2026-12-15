@@ -259,7 +259,7 @@ const REQUIRED_ENDPOINT_PATTERNS = [
   "api.open-meteo.com",
   "air-quality-api.open-meteo.com",
 ];
-const codebase = `${appJs}\n${srcIndex}\n${gibsTs}`;
+const codebase = `${appJs}\n${srcIndex}\n${gibsTs}\n${geoTs}\n${readFileSync(join(root, "src", "outlook.ts"), "utf8")}\n${readFileSync(join(root, "src", "routes", "weather.ts"), "utf8")}\n${readFileSync(join(root, "src", "routes", "environment.ts"), "utf8")}`;
 for (const p of REQUIRED_ENDPOINT_PATTERNS) {
   if (!codebase.includes(p)) {
     fail(`missing required environmental layer endpoint: ${p}`);

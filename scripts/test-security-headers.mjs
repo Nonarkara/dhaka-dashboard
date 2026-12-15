@@ -13,14 +13,24 @@ const realFetch = globalThis.fetch;
 function loadWorker(fetcher) {
   globalThis.fetch = fetcher;
   const modules = new Map();
+  const resolveRel = (dir, spec) => {
+    const parts = (dir ? dir.split('/') : []).concat(spec.split('/'));
+    const out = [];
+    for (const p of parts) {
+      if (p === '.' || p === '') continue;
+      if (p === '..') out.pop(); else out.push(p);
+    }
+    return out.join('/').replace(/\.js$/, '');
+  };
   function load(name) {
     if (modules.has(name)) return modules.get(name);
     const source = readFileSync(new URL(`../src/${name}.ts`, import.meta.url), 'utf8');
     const js = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
     const module = {exports: {}};
     modules.set(name, module.exports);
+    const dir = name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
     new Function('require', 'module', 'exports', js)(
-      path => path.startsWith('.') ? load(path.replace('./', '').replace('.js', '')) : nativeRequire(path),
+      path => path.startsWith('.') ? load(resolveRel(dir, path)) : nativeRequire(path),
       module, module.exports,
     );
     return module.exports;

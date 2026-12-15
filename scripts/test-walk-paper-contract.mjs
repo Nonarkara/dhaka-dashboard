@@ -522,8 +522,9 @@ ok("the paper's places, freshness windows and cadence match the Worker", () => {
   assert.ok(stalePair.bn.includes(`${BN_NUM[Number(maxAge[1])]} দিনের`),
     `the Bengali twin does not say ${BN_NUM[Number(maxAge[1])]} days`);
 
-  // The collector's cadence, from the Worker's own schedule.
-  const cron = worker.match(/15 \* 60 \* 1000/);
+  // The collector's cadence, from the Worker's own schedule (the weather
+  // route's fifteen-minute cache window in src/routes/weather.ts).
+  const cron = (worker + readFileSync("src/routes/weather.ts", "utf8")).match(/15 \* 60 \* 1000/);
   assert.ok(cron, "the Worker does not schedule a fifteen-minute collection");
   assert.ok(/every fifteen minutes/.test(research),
     "the paper no longer states the collector's fifteen-minute cadence");

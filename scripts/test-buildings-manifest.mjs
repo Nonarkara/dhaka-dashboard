@@ -33,10 +33,10 @@ assert.match(BUILDINGS_MANIFEST.pmtiles.sha256, /^[a-f0-9]{64}$/, 'buildings arc
 assert.equal(BUILDINGS_MANIFEST.waterways.features, 663, 'waterway feature count is part of the dataset identity — update manifest and evidence together on rebake');
 assert.match(BUILDINGS_MANIFEST.waterways.sha256, /^[a-f0-9]{64}$/, 'waterways archive sha256 recorded');
 
-const index = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
-assert.ok(index.includes('BUILDINGS_MANIFEST.count'), 'the buildings endpoint must serve the manifest count');
-assert.ok(index.includes('BUILDINGS_MANIFEST.height'), 'the buildings endpoint must serve the manifest height distribution');
-assert.ok(index.includes('BUILDINGS_MANIFEST.bbox'), 'the buildings endpoint must serve the manifest bbox');
-assert.ok(!index.includes('1367232'), 'the footprint count must live only in the manifest, never as a second literal');
+const pmtileRoute = readFileSync(new URL('../src/routes/pmtile.ts', import.meta.url), 'utf8');
+assert.ok(pmtileRoute.includes('BUILDINGS_MANIFEST.count'), 'the buildings endpoint must serve the manifest count');
+assert.ok(pmtileRoute.includes('BUILDINGS_MANIFEST.height'), 'the buildings endpoint must serve the manifest height distribution');
+assert.ok(pmtileRoute.includes('BUILDINGS_MANIFEST.bbox'), 'the buildings endpoint must serve the manifest bbox');
+assert.ok(!pmtileRoute.includes('1367232'), 'the footprint count must live only in the manifest, never as a second literal');
 
 console.log(`✓ Buildings manifest: ${BUILDINGS_MANIFEST.count.toLocaleString('en')} footprints, distributions sum to the count, API serves the manifest, ten provenance checks passed.`);

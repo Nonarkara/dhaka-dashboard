@@ -24,8 +24,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // The Worker's source is split across modules (router + http/upstream/gibs/
-// geo); contracts read the union so a pattern is checked wherever it lives.
-const worker = ['src/index.ts', 'src/http.ts', 'src/upstream.ts', 'src/gibs.ts', 'src/geo.ts']
+// geo + routes/*); contracts read the union so a pattern is checked
+// wherever it lives.
+import { readdirSync } from 'node:fs';
+const worker = ['src/index.ts', 'src/http.ts', 'src/upstream.ts', 'src/gibs.ts', 'src/geo.ts',
+    ...readdirSync('src/routes').filter(f => f.endsWith('.ts')).map(f => `src/routes/${f}`)]
   .map(f => readFileSync(f, 'utf8')).join('\n');
 const collage = readFileSync('src/collage.ts', 'utf8');
 const solar = readFileSync('src/solar-resource.ts', 'utf8');
@@ -135,12 +138,22 @@ const { createRequire } = await import('node:module');
 const nativeRequire = createRequire(import.meta.url);
 function loadWorker() {
   const modules = new Map();
+  const resolveRel = (dir, spec) => {
+    const parts = (dir ? dir.split('/') : []).concat(spec.split('/'));
+    const out = [];
+    for (const p of parts) {
+      if (p === '.' || p === '') continue;
+      if (p === '..') out.pop(); else out.push(p);
+    }
+    return out.join('/').replace(/\.js$/, '');
+  };
   function load(name) {
     if (modules.has(name)) return modules.get(name);
     const js = ts.transpileModule(readFileSync(`src/${name}.ts`, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
     const module = {exports: {}};
     modules.set(name, module.exports);
-    new Function('require', 'module', 'exports', js)(path => path.startsWith('.') ? load(path.replace('./', '').replace('.js', '')) : nativeRequire(path), module, module.exports);
+    const dir = name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
+    new Function('require', 'module', 'exports', js)(path => path.startsWith('.') ? load(resolveRel(dir, path)) : nativeRequire(path), module, module.exports);
     return module.exports;
   }
   return load('index').default;
