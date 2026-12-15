@@ -213,9 +213,12 @@ export function measureExpression() {
     // Computed auto margins are layout results, not authored spacing:
     // margin:0 auto centers .atlas-watch, and the used px varies with the
     // viewport (146px at 768px wide). Read the specified value back from the
-    // cascade (last matching readable declaration wins) so a centered box is
-    // not reported as a typed 146px. A false negative here still flags the
-    // value — it cannot hide one.
+    // cascade so a centered box is not reported as a typed 146px. Documented
+    // instrument limit: the winner is the last matching declaration in order,
+    // ignoring specificity, !important and cascade layers — a hypothetical
+    // specificity inversion could misread one element. No live instance: the
+    // six auto declarations in this tree have no competing non-auto margin.
+    // A misread still flags the value rather than hiding the finding class.
     const marginDecls = [];
     const collectMarginRules = (rules) => {
       for (const rule of rules) {
