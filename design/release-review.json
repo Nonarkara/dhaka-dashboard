@@ -1,15 +1,16 @@
 {
   "reviewer": "opencode independent subagent reviewer (Muse Ember 1.1 Free)",
-  "reviewedAt": "2026-12-15T04:10:28.000Z",
+  "reviewedAt": "2026-12-15T05:36:32.000Z",
   "trees": {
-    "public": "4967319fcfcf24c10acdb7edb92b82687bd926f9",
-    "src": "4a8a6fbbb2ff1764b139a73604cb795cdde7d72f"
+    "public": "adde9f058e0b7676d87d0821c86fd5e68fdfce87",
+    "src": "ce716639efb2df24a7aaa7f180994f4f96ad202f"
   },
   "checks": {
     "viewportUnits": {
       "status": "reviewed",
-      "observation": "Re-grepped in current tree: public/style.css:174-175 keeps 100vh fallback then 100dvh, and style.css is absent from the b3024ca..HEAD diff, so the b3024ca-reviewed composition is byte-identical apart from build-stamp ?v= queries in index.html. Dec-13 opening captures and the previous review's candidate geometry (41px header, full-height map) remain the basis.",
+      "observation": "Re-grepped by me: public/style.css:174-175 keeps 100vh fallback then 100dvh, and no CSS file is in the 96c7d1f..HEAD diff (git diff -- public/*.css empty), so the 96c7d1f-reviewed composition is byte-identical apart from build-stamp ?v= queries. Dec-13 opening captures and the previous reviews' geometry remain the basis.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -19,8 +20,9 @@
     },
     "safeArea": {
       "status": "reviewed",
-      "observation": "Re-grepped by me: neither public/index.html:5 nor public/research.html:5 uses viewport-fit=cover, so the SP-16 trigger is absent; env(safe-area-inset-bottom) is consumed at public/dhaka-design.css:676, a line unchanged by 96c7d1f (only :377 changed). Physical device cutouts remain unverified (headless evidence only), as in the previous review.",
+      "observation": "Re-grepped by me: neither public/index.html nor public/research.html uses viewport-fit=cover, so the SP-16 trigger is absent; env(safe-area-inset-bottom) is consumed at public/dhaka-design.css:676 and all CSS is byte-identical to 96c7d1f (no CSS in diff). Physical device cutouts remain unverified (headless evidence only), as in prior reviews.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/safe-area-proxy-bn.png"
@@ -28,8 +30,9 @@
     },
     "shortRouteVoid": {
       "status": "not-applicable",
-      "observation": "No footer or short shell exists to judge: my grep counts zero <footer> elements in current public/index.html and public/research.html, and the only src/ change since b3024ca is the BUILD_ID stamp string in src/build-id.ts, so no routing surface changed.",
+      "observation": "No footer or short shell exists to judge: my grep counts zero <footer> elements in current public/index.html and public/research.html. The src route split preserves all 30 pathnames exactly once (my set diff vs 96c7d1f is empty), so no routing surface a reader sees changed.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
@@ -38,8 +41,9 @@
     },
     "cardLeftDrift": {
       "status": "not-applicable",
-      "observation": "The opening remains a map with edge instruments, not a card-grid row: since b3024ca the only layout-affecting change is margin:0 on the forecast range input inside its existing flex row; no card row was created. Previous candidate geometry and Dec-13 opening/Walk captures show the same structure.",
+      "observation": "The opening remains a map with edge instruments, not a card-grid row: no CSS, section or structure change in the delta (public diff is stamps, the BST constant block in app.js, and one research numeral). Previous candidate geometry and Dec-13 opening/Walk captures show the same structure.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -48,8 +52,9 @@
     },
     "primaryCtas": {
       "status": "reviewed",
-      "observation": "Delta-specific: forecast.js is byte-unchanged (absent from b3024ca..HEAD diff); the controls row (dhaka-design.css:376, flex wrap, gap 8px, align center) holds Play / #forecast-range / Locate (forecast.js:129-133). The new margin:0 at :377 frees 4px horizontal and 4px vertical outer space and cannot shrink targets: the AX-02 min-height rules are elsewhere and untouched (range 24px at :623, summary 32px at :624, buttons 26px at :378). No competing primary added.",
+      "observation": "Delta-specific: forecast.js, walk.js and all CSS are byte-unchanged (absent from 96c7d1f..HEAD diff); the only app.js change is the BST_OFFSET const block (app.js:582-583, used :591/:594) whose arithmetic is identical to the literals it replaced (6*3600000 ms, hh-6). No control, target size or competing primary changed.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -58,8 +63,9 @@
     },
     "spacingAndAlignment": {
       "status": "reviewed",
-      "observation": "Verified against this delta directly. I parsed the production report (.wrangler/releases/20261215T031949Z-15673/slop-runtime/slop-runtime.json, 74 cases) myself: distinctSpacing is exactly [4px,8px,12px,24px] in 70 cases; spacingDetails is non-empty in exactly 4 cases (1440px, EN/BN x air/rivers), each listing only input#forecast-range marginTop/Right/Bottom/Left = 2px; top-level findings are exactly 4 SP-18 S2 with offScale [2px] on that selector. So the UA 2px margin was the ONLY off-scale value in all 74 production cases. Commit 96c7d1f zeroes it via margin:0 at dhaka-design.css:377 — the sole range-margin declaration in all public CSS (my grep), author origin beating the UA sheet. My classification of b3024ca..HEAD public/src (filtering stamp strings) leaves only that line changed, so no new off-scale value entered. My run of node scripts/test-design-slop.mjs passes with 0 blocking and no SP-18 line. No SP-18 finding recorded for HEAD; post-fix rendered rerun is the author's computed-margin probe, cited not re-run by me.",
+      "observation": "Verified against this delta directly: git diff 96c7d1f..HEAD -- public/*.css is empty, so the 96c7d1f SP-18 fix (margin:0 at dhaka-design.css:377) and the 4px scale carry byte-for-byte, and no new spacing token entered. The research.html padding-left:20px lists (:195, :367) are identical in 96c7d1f and HEAD (my grep of both trees); the section-09 ul at :558 is bare in both.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
@@ -68,8 +74,9 @@
     },
     "paletteAndTypography": {
       "status": "reviewed",
-      "observation": "No colour, font-family or font-size declaration changed since b3024ca: the classification filter over b3024ca..HEAD public/src leaves only stamp strings and the margin:0 token, none of which carry palette or type values. The previous candidate report (painted defaults 0, one family, three sizes per case) and Dec-13 captures remain valid for this unchanged surface.",
+      "observation": "No colour, font-family or font-size declaration changed: zero CSS in the delta, and the public code diff is stamps, an arithmetic-identical const block and one numeral word pair. The prior candidate census (painted defaults 0, one family, three sizes per case) and Dec-13 captures remain valid for this byte-identical surface.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-390-bn.png",
@@ -78,8 +85,9 @@
     },
     "signatureAndTemplate": {
       "status": "reviewed",
-      "observation": "No section, ordering or template change since b3024ca: diff is stamp query values plus one margin token inside an existing flex row. The ruled map-edge instrument composition verified in the previous review and Dec-13 opening/Pinnacle captures is unchanged.",
+      "observation": "No section, ordering or template change since 96c7d1f: public diff classified by me as stamp ?v= queries, the app.js BST block and the research.html numeral. The ruled map-edge instrument composition verified in prior reviews and Dec-13 opening/Pinnacle captures is unchanged.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/opening-1024-en.png",
@@ -88,8 +96,9 @@
     },
     "motionAndHierarchy": {
       "status": "reviewed",
-      "observation": "Re-grepped by me in the current tree: prefers-reduced-motion handling at public/app.js:1533, public/app.js:2236 and public/walk.js:100. app.js changed since b3024ca only in the ATLAS_BUILD_TAG stamp string (line 7, same line count); walk.js and forecast.js are absent from the diff; no transition/animation declaration changed, and margin:0 is static layout with no motion effect.",
+      "observation": "Re-grepped by me: prefers-reduced-motion handling at public/app.js:1538, public/app.js:2241 and public/walk.js:100 (app.js lines shifted +5 by the BST block). The app.js delta is static arithmetic inside applySolarLight with no transition/animation declaration; no CSS changed, so no motion behaviour changed.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/walk-320-bn-after.png",
@@ -98,8 +107,9 @@
     },
     "sourceTruthAndContent": {
       "status": "reviewed",
-      "observation": "Re-verified by me at public/research.html:559-560: Thirty-three (EN) beside তেত্রিশটি in data-bn, with the 1,337-layer catalogue claim on the same lines. package.json, docs/SATELLITE-CATALOGUE.md and the fixture are absent from the b3024ca..HEAD diff, so the previous review's counted basis (33 suites, 1,337 layers) carries; src/ changed only in the BUILD_ID stamp string (src/build-id.ts:1), ATLAS_VERSION untouched. research.html changes are stamp ?v= queries only (lines 9-11).",
+      "observation": "Re-verified by me at public/research.html:559-560: Thirty-five (EN prose and data-en) beside পঁয়ত্রিশটি in data-bn, with the 1,337-layer claim unchanged; my count of the package.json test chain is exactly 35 suites, and my runs of test-catalogue-drift and test-buildings-manifest pass. src/constants.ts values and every env ?? default checked against 96c7d1f literals (see evidence note), with one non-design caveat documented there: deployed CURRENCY_API_BASE collapses the FX fallback to a single URL where 96c7d1f tried two (unset-env path unchanged).",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/buildings-bake-2026-11-26/stats.json",
@@ -109,8 +119,9 @@
     },
     "loadingEmptyErrorPartialOverflow": {
       "status": "reviewed",
-      "observation": "State code unchanged since b3024ca (forecast.js untouched; app.js stamp line only). Delta effect on refusal geometry: margin:0 shrinks the forecast controls row outer height by at most 4px inside the player, which carries max-height plus overflow:auto (dhaka-design.css:719-723), and the <=600px/<=360px forecast rules (:393, :724-735) set no range margin — so the change introduces no clipping or collapse mechanism, and flex-wrap/gap are retained. Previous candidate stress/refusal evidence (10/10 states overflowX 0, honest EN/BN refusals with recovery) carries for the unchanged code.",
+      "observation": "Client state code unchanged (forecast.js/walk.js absent from diff; app.js delta is arithmetic-identical const naming). Backend refusal contracts preserved at the level I verified: all 30 pathnames matched exactly once, watch self-fetch equivalent via ctx.selfFetch (src/index.ts:113, src/routes/watch.ts:12), env defaults and constants value-identical. My runs of test-data-behavior, test-api-truthfulness and test-security-headers (which load and execute the split worker) pass. Handler bodies beyond those spot-checks were not line-diffed by me; see evidence note.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/independent-review.md",
@@ -119,8 +130,9 @@
     },
     "civicJourneys": {
       "status": "reviewed",
-      "observation": "Journey code unchanged since b3024ca. My parse of the pre-fix production report shows 74/74 cases ready including the air and rivers forecast lenses across viewports and languages; the post-fix change is confined to the range margin analysed in primaryCtas/spacingAndAlignment (flex row gains room, targets unchanged). I drove no browser in this review; Dec-13 bilingual Pinnacle/Uttara/Motijheel captures cover the unchanged interaction code. Local-participant field evidence remains unavailable and unverified.",
+      "observation": "Journey code (walk.js, forecast.js, app.js interactions) unchanged except the arithmetic-identical BST const block in app.js; backend JSON routes feeding journeys verified at dispatch level (30/30 pathnames, wind/fires transposition between disjoint exact matches only). I drove no browser in this review; Dec-13 bilingual Pinnacle/Uttara/Motijheel captures cover the unchanged interaction code. Local-participant field evidence remains unavailable and unverified.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/pinnacle-en.png",
@@ -130,8 +142,9 @@
     },
     "bilingualLandmarksAndWalk": {
       "status": "reviewed",
-      "observation": "BN surface re-verified by me: research.html:559 data-bn carries তেত্রিশটি beside EN Thirty-three. The four off-scale production cases included BN air/rivers at 1440px, and the fix selector (.forecast-player input[type=range]) has no lang qualifier, so margin:0 applies identically in EN and BN — no BN-only geometry change is introduced. Landmark glyph and walk code are absent from the diff; Dec-13 heritage/Walk BN captures and the previous review's BN geometry basis (BN mapShare minimum equals EN) carry.",
+      "observation": "BN surface re-verified by me: research.html:559 data-bn carries পঁয়ত্রিশটি beside EN Thirty-five in both attribute and prose, and the walk-paper suite I ran (24 checks passed) now parses the counts to 35 in both languages with BN_NUM extended. Landmark glyph and walk code are absent from the diff and CSS is byte-identical, so no BN-only geometry change is introduced; Dec-13 heritage/Walk BN captures carry.",
       "evidence": [
+        "docs/evidence/release-review-2026-12-15-phase2.md",
         "docs/evidence/release-review-2026-12-15-range.md",
         "docs/evidence/release-review-2026-12-15.md",
         "docs/evidence/dhaka-ship-audit-2026-12-13/heritage-bn-before.png",

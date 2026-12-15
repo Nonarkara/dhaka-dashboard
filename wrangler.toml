@@ -34,7 +34,7 @@ migrations_dir = "migrations"
 
 # Upstream bases overridable per deployment. Code defaults equal these
 # values, so unset variables change nothing. Overriding a HOST also requires
-# adding it to the CSP connect-src list in src/index.ts (SECURITY_HEADERS).
+# adding it to the CSP connect-src list in src/http.ts (SECURITY_HEADERS).
 [vars]
 OPEN_METEO_BASE = "https://api.open-meteo.com"
 OPEN_METEO_AIR_BASE = "https://air-quality-api.open-meteo.com"

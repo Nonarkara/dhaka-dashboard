@@ -29,7 +29,15 @@ assert.equal(C.MAX_CURRENT_FUTURE_MS, 15 * 60000);
 assert.deepEqual({ ...C.RATE_LIMIT_CONFIG }, { limit: 600, windowSeconds: 60, scope: 'dhaka-api' });
 
 const word = n => new RegExp(`\\b${n}\\b`);
-const srcFiles = readdirSync(new URL('../src', import.meta.url)).filter(f => f.endsWith('.ts') && f !== 'constants.ts');
+const srcFiles = [];
+const walk = dir => {
+  for (const entry of readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true })) {
+    const rel = dir ? `${dir}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) walk(rel);
+    else if (entry.name.endsWith('.ts') && rel !== 'constants.ts') srcFiles.push(rel);
+  }
+};
+walk('');
 for (const file of srcFiles) {
   const text = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
   for (const literal of [31536000, 86400000, 3600000]) {

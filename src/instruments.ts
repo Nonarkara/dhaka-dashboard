@@ -58,7 +58,7 @@ export async function getInstruments(env: { WORLDBANK_BASE?: string; CURRENCY_AP
       const timestamp=new Date().toISOString();
       const base={base:'USD',quote:'BDT',source:'Fawaz Ahmed Currency API',sourceUrl:'https://github.com/fawazahmed0/exchange-api',license:'CC0-1.0',provenance:'reference',cadence:'daily',fetchedAt:timestamp,timestamp};
       let reasonCode='fx-upstream-unreachable';
-      for(const url of env.CURRENCY_API_BASE ? [`${env.CURRENCY_API_BASE.replace(/\/$/, '')}/v1/currencies/usd.json`] : FX_URLS) {
+      for(const url of env.CURRENCY_API_BASE ? [`${env.CURRENCY_API_BASE.replace(/\/$/, '')}/v1/currencies/usd.json`, ...FX_URLS] : FX_URLS) {
         try {
           const res=await fetch(url,{signal:AbortSignal.timeout(7000)});
           if(!res.ok)throw Error(res.status===429?'fx-rate-limited':'fx-upstream-http-error');
