@@ -209,6 +209,59 @@ export function measureExpression() {
     // SP-18 — the distinct spacing values this project's own CSS uses. The
     // guide counts values, not property-qualified pairs: one 8px used for four
     // properties is one value on the scale, not four.
+    //
+    // Computed auto margins are layout results, not authored spacing:
+    // margin:0 auto centers .atlas-watch, and the used px varies with the
+    // viewport (146px at 768px wide). Read the specified value back from the
+    // cascade (last matching readable declaration wins) so a centered box is
+    // not reported as a typed 146px. A false negative here still flags the
+    // value — it cannot hide one.
+    const marginDecls = [];
+    const collectMarginRules = (rules) => {
+      for (const rule of rules) {
+        if (rule.cssRules && rule.cssRules.length) {
+          if (rule.conditionText && !matchMedia(rule.conditionText).matches) continue;
+          collectMarginRules(rule.cssRules);
+        }
+        if (typeof rule.selectorText !== 'string' || !rule.style) continue;
+        const style = rule.style;
+        for (let i = 0; i < style.length; i += 1) {
+          const raw = style[i];
+          const val = style.getPropertyValue(raw).trim();
+          if (raw === 'margin') {
+            const toks = val.match(/calc\\([^)]*\\)|\\S+/g) || [];
+            if (!toks.length) continue;
+            const horiz = toks.length === 1 ? toks[0] : toks[1];
+            const left = toks.length === 4 ? toks[3] : horiz;
+            marginDecls.push({ sel: rule.selectorText, side: 'right', auto: horiz === 'auto' });
+            marginDecls.push({ sel: rule.selectorText, side: 'left', auto: left === 'auto' });
+          } else if (raw === 'margin-left' || raw === 'margin-right' || raw === 'margin-inline-start' || raw === 'margin-inline-end') {
+            marginDecls.push({ sel: rule.selectorText, prop: raw, auto: val === 'auto' });
+          }
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try { collectMarginRules(sheet.cssRules); } catch { /* cross-origin sheet */ }
+    }
+    const specifiedMarginAuto = (el, prop, direction) => {
+      const inlineVal = prop === 'marginLeft' ? el.style.marginLeft : el.style.marginRight;
+      if (inlineVal === 'auto') return true;
+      const want = prop === 'marginLeft' ? 'left' : 'right';
+      let winner = null;
+      for (const entry of marginDecls) {
+        let side = entry.side || null;
+        if (!side) {
+          if (entry.prop === 'margin-left') side = 'left';
+          else if (entry.prop === 'margin-right') side = 'right';
+          else if (entry.prop === 'margin-inline-start') side = direction === 'rtl' ? 'right' : 'left';
+          else if (entry.prop === 'margin-inline-end') side = direction === 'rtl' ? 'left' : 'right';
+        }
+        if (side !== want) continue;
+        try { if (el.matches(entry.sel)) winner = entry.auto; } catch { /* selector outside el.matches */ }
+      }
+      return winner === true;
+    };
     const spacing = new Set();
     const spacingDetails = new Map();
     for (const el of all) {
@@ -218,6 +271,7 @@ export function measureExpression() {
         'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'rowGap', 'columnGap']) {
         const v = cs[prop];
         if (!v || v === '0px' || v === 'normal') continue;
+        if ((prop === 'marginLeft' || prop === 'marginRight') && specifiedMarginAuto(el, prop, cs.direction)) continue;
         spacing.add(v);
         const px = parseFloat(v);
         if (Number.isInteger(px) && px % 4 !== 0) {

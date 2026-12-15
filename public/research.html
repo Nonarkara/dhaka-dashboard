@@ -192,7 +192,7 @@
         </p>
         <div class="provenance-box">
           <strong data-en="The three failures this design refuses:" data-bn="যে তিনটি ব্যর্থতা এই নকশা প্রত্যাখ্যান করে:">The three failures this design refuses:</strong>
-          <ul style="margin:8px 0 0;padding-left:18px;">
+          <ul style="margin:8px 0 0;padding-left:20px;">
             <li data-en="A number with no upstream — typed in as if it were data." data-bn="উৎসহীন সংখ্যা — ডেটার মতো টাইপ করে দেওয়া।">A number with no upstream — typed in as if it were data.</li>
             <li data-en="A zero where a measurement is missing — indistinguishable from a real zero." data-bn="পরিমাপ অনুপস্থিত অবস্থায় শূন্য — বাস্তব শূন্য থেকে আলাদা করা যায় না।">A zero where a measurement is missing — indistinguishable from a real zero.</li>
             <li data-en="A plausible number in the wrong unit — the hardest to catch, because it looks right." data-bn="ভুল এককে যুক্তিসঙ্গত সংখ্যা — ধরা কঠিনতম, কারণ তা ঠিকই দেখায়।">A plausible number in the wrong unit — the hardest to catch, because it looks right.</li>
@@ -364,7 +364,7 @@
 
         <div class="provenance-box">
           <strong data-en="Three traps this chain has to survive, each of which has already been observed in the wild:" data-bn="এই শৃঙ্খলকে যে তিনটি ফাঁদ পার করতে হয়, প্রতিটিই বাস্তবে ঘটেছে:">Three traps this chain has to survive, each of which has already been observed in the wild:</strong>
-          <ul style="margin:8px 0 0;padding-left:18px;">
+          <ul style="margin:8px 0 0;padding-left:20px;">
             <li data-en="The blank placeholder. A provider publishes a date directory before the observation behind it is ingested, and serves that date as a flat, opaque, single-colour tile. It is HTTP 200, non-empty, and indistinguishable from data to a status check or a byte count. Only decoding it, and then asking how much of the window actually carries an observation, tells the truth."
                data-bn="ফাঁকা প্লেসহোল্ডার। প্রদানকারী পর্যবেক্ষণের আগেই তারিখের ডিরেক্টরি প্রকাশ করে এবং সেই তারিখটিকে সমতল, অস্বচ্ছ ও একক রঙের টাইল হিসেবে পরিবেশন করে। এটি HTTP 200, খালি নয়, এবং অবস্থা-পরীক্ষা বা বাইট-গণনায় ডেটা থেকে আলাদা করা যায় না। কেবল ডিকোড করে তারপর জানতে হয় যে উইন্ডোর কতটা আসলেই পর্যবেক্ষণ বহন করে।">
               The blank placeholder. A provider publishes a date directory before the observation behind it is ingested, and serves that date as a flat, opaque, single-colour tile. It is HTTP 200, non-empty, and indistinguishable from data to a status check or a byte count. Only decoding it, and then asking how much of the window actually carries an observation, tells the truth.
@@ -556,8 +556,8 @@
           A claim in a paper is worth exactly what the reader can check. Every assertion this system makes about its own behaviour is enforced by a test that can be made to fail.
         </p>
         <ul>
-          <li data-en="Thirty-two test suites run on every release, with two rendered gates that measure the page itself. One of them validates every satellite layer id, tile level and unit against the vendored 1,337-layer capabilities catalogue, checks the tile arithmetic against the published scale denominators, and checks that the tile cache cannot hold a failure for long." data-bn="প্রতিটি প্রকাশে বত্রিশটি পরীক্ষা-স্যুট চলে, সঙ্গে দুটি রেন্ডার-গেট যা পাতাটি নিজেই মাপে। এর একটি যাচাই করে প্রতিটি উপগ্রহ স্তরের আইডি, টাইল স্তর ও একককে সংরক্ষিত ১,৩৩৭-স্তরের capabilities নথিপত্রের সঙ্গে মিলিয়ে, প্রকাশিত স্কেল ডিনমিনেটরের সঙ্গে টাইল হিসাব মিলিয়ে, এবং যাচাই করে যে টাইল ক্যাশ দীর্ঘ সময় ব্যর্থতা ধরে রাখতে পারে না।">
-            Thirty-two test suites run on every release, with two rendered gates that measure the page itself. One of them validates every satellite layer id, tile level and unit against the vendored 1,337-layer capabilities catalogue, checks the tile arithmetic against the published scale denominators, and checks that the tile cache cannot hold a failure for long.
+          <li data-en="Thirty-three test suites run on every release, with two rendered gates that measure the page itself. One of them validates every satellite layer id, tile level and unit against the vendored 1,337-layer capabilities catalogue, checks the tile arithmetic against the published scale denominators, and checks that the tile cache cannot hold a failure for long." data-bn="প্রতিটি প্রকাশে তেত্রিশটি পরীক্ষা-স্যুট চলে, সঙ্গে দুটি রেন্ডার-গেট যা পাতাটি নিজেই মাপে। এর একটি যাচাই করে প্রতিটি উপগ্রহ স্তরের আইডি, টাইল স্তর ও একককে সংরক্ষিত ১,৩৩৭-স্তরের capabilities নথিপত্রের সঙ্গে মিলিয়ে, প্রকাশিত স্কেল ডিনমিনেটরের সঙ্গে টাইল হিসাব মিলিয়ে, এবং যাচাই করে যে টাইল ক্যাশ দীর্ঘ সময় ব্যর্থতা ধরে রাখতে পারে না।">
+            Thirty-three test suites run on every release, with two rendered gates that measure the page itself. One of them validates every satellite layer id, tile level and unit against the vendored 1,337-layer capabilities catalogue, checks the tile arithmetic against the published scale denominators, and checks that the tile cache cannot hold a failure for long.
           </li>
           <li data-en="A mutation harness breaks the code that each assertion guards — one defect at a time — and requires the suite to fail every time. A green test that cannot go red is a comment, and this project does not ship comments." data-bn="একটি মিউটেশন হারনেস প্রতিটি অনুমানের পাহারা ভাঙে — একবারে একটি ত্রুটি — এবং প্রতিবার স্যুট ব্যর্থ হতে হয়। যে সবুজ পরীক্ষা লাল হতে পারে না তা মন্তব্য, এবং এই প্রকল্প মন্তব্য পাঠায় না।">
             A mutation harness breaks the code that each assertion guards — one defect at a time — and requires the suite to fail every time. A green test that cannot go red is a comment, and this project does not ship comments.

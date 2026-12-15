@@ -376,7 +376,7 @@
       markFeedReady(container);
       container.innerHTML = `
         <p>${tr("Model valid time (Asia/Dhaka)", "মডেলের কার্যকর সময় (ঢাকা)")}: ${data.data.current?.time ?? tr("Unavailable", "অনুপলব্ধ")}</p>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
           <strong>${tr("72-hour modeled PM2.5 · CAMS / Open-Meteo", "৭২ ঘণ্টার মডেলভিত্তিক পিএম২.৫ · CAMS / Open-Meteo")}</strong>
           <span style="font-size:var(--text-micro);color:var(--dim);">Current PM2.5: ${data.data.current?.pm2_5 ?? tr("Unavailable", "অনুপলব্ধ")} μg/m³ · US AQI: ${data.data.current?.us_aqi ?? tr("Unavailable", "অনুপলব্ধ")}</span>
         </div>
@@ -395,7 +395,7 @@
             <tbody>${rowsHtml}</tbody>
           </table>
         </details>
-        <div class="aqi-action-card" style="margin-top:8px;padding:6px 8px;background:var(--bg-raised);border:1px solid var(--line);font-size:var(--text-micro);">
+        <div class="aqi-action-card" style="margin-top:8px;padding:8px;background:var(--bg-raised);border:1px solid var(--line);font-size:var(--text-micro);">
           <strong style="text-transform:uppercase;letter-spacing:0.05em;font-family:var(--font-mono);font-size:var(--text-micro);color:var(--dim);">${tr("Admin action guidance","প্রশাসনিক পদক্ষেপের দিকনির্দেশনা")}</strong>
           <div style="margin-top:4px;">${aqiGuidance(data.data.current?.us_aqi)}</div>
         </div>
