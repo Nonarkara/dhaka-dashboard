@@ -144,7 +144,7 @@ recorded here as an unverified surface rather than a new finding.
 
 ## Per-check basis
 
-- **viewportUnits** (reviewed): style.css:174–175 keeps the 100vh→100dvh
+- **viewportUnits** (reviewed): style.css:174–175 keeps the `100vh`→`100dvh`
   fallback pair (unchanged by this diff); candidate geometry header 41px and
   map heights at 320/390/1024/1440 in both languages. Dec 13 opening captures
   remain valid for the unchanged composition.
