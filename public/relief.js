@@ -113,6 +113,7 @@
     // The open panel stops short of the controls along the top of the map.
     function fit() {
       var box = root.getBoundingClientRect(), frame = map.getContainer().getBoundingClientRect();
+      if (!box.height) return; // hidden behind the inspect card: nothing to measure
       root.style.maxHeight = Math.max(96, Math.min(window.innerHeight * 0.56, box.bottom - frame.top - 56)) + "px";
     }
     var counted = "", countedAt = 0;
@@ -123,7 +124,7 @@
       var ids = (options.layers || []).filter(function (id) { return map.getLayer(id); });
       state.flatView = ids.length > 0 && ids.every(function (id) { return map.getLayoutProperty(id, "visibility") === "none"; });
       // Querying a dense view is slow; do not repeat it for an unchanged one.
-      var view = [map.getCenter().lng, map.getCenter().lat, map.getZoom(), map.getPitch(), map.getBearing(), state.flatView].join();
+      var view = [map.getCenter().lng, map.getCenter().lat, map.getZoom(), map.getPitch(), map.getBearing(), state.flatView, JSON.stringify(ids.map(function (id) { return map.getFilter(id); }))].join();
       if (view === counted && state.counts && Date.now() - countedAt < 5000) return;
       counted = view; countedAt = Date.now();
       var seen = new Map();
@@ -234,10 +235,11 @@
 
     map.on("click", function (e) { state.point = e.lngLat; if (root.querySelector("details").open) showPoint(); });
     map.on("resize", fit);
+    map.on("data", function (e) { if (state.failed && e.tile && /^relief-/.test(e.sourceId || "") && e.tile.state === "loaded") { state.failed = false; showFailed(); } });
     map.on("error", function (e) { if (/^relief-/.test(e.sourceId || "")) { state.failed = true; showFailed(); } });
     // Step aside while the host's inspect card is on screen.
     var card = options.yieldTo && document.querySelector(options.yieldTo);
-    if (card) new MutationObserver(function () { root.style.display = card.hidden ? "" : "none"; }).observe(card, { attributes: true, attributeFilter: ["hidden"] });
+    if (card) new MutationObserver(function () { root.style.display = card.hidden ? "" : "none"; fit(); }).observe(card, { attributes: true, attributeFilter: ["hidden"] });
     map.on("pitchend", applyTerrain);
     map.on("idle", count);
     new MutationObserver(function () { render(); applySky(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-theme"] });
