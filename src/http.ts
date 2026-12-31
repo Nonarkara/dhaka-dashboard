@@ -22,7 +22,7 @@ const SECURITY_HEADERS = {
     // MapLibre pulls raster tiles through fetch, so tile hosts belong here as
     // well as in img-src. The rainviewer radar host comes from its API
     // response and must be https, so tilecache is named explicitly.
-    "connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.rainviewer.com https://tilecache.rainviewer.com https://gibs.earthdata.nasa.gov https://firms.modaps.eosdis.nasa.gov https://tiles.openfreemap.org https://services.arcgisonline.com https://tile.openstreetmap.org",
+    "connect-src 'self' https://s3.amazonaws.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.rainviewer.com https://tilecache.rainviewer.com https://gibs.earthdata.nasa.gov https://firms.modaps.eosdis.nasa.gov https://tiles.openfreemap.org https://services.arcgisonline.com https://tile.openstreetmap.org",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",

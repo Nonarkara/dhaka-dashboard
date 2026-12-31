@@ -490,6 +490,7 @@
         loadCityHeights();
         loadDataLayers();
         maybeLoadParliament();
+        window.AtlasRelief?.install(map, { stops: [0, 3, 5, 7, 9, 12, 18, 30], flat: true, layers: ["city-height-buildings", "dhaka-pmtiles-buildings", "parliament-buildings"] });
         const el = $("#atlas-map-loading"); if (el) el.style.pointerEvents = "none";
       });
       map.on("render", () => {
