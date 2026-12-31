@@ -163,11 +163,16 @@
       return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
         .then(function (blob) { return createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" }); })
         .then(function (image) {
-          var c = document.createElement("canvas"); c.width = c.height = 1;
-          var ctx = c.getContext("2d");
-          ctx.drawImage(image, Math.floor((x % 1) * image.width), Math.floor((y % 1) * image.height), 1, 1, 0, 0, 1, 1);
-          var d = ctx.getImageData(0, 0, 1, 1).data;
-          return d[0] * 256 + d[1] + d[2] / 256 - 32768;
+          // Median of the 5x5 cells around the point (about 190 m): one cell of a
+          // surface model can be a roof, a tree or a hole.
+          var size = 5, c = document.createElement("canvas"); c.width = c.height = size;
+          var ctx = c.getContext("2d", { willReadFrequently: true });
+          var left = Math.min(image.width - size, Math.max(0, Math.floor((x % 1) * image.width) - 2));
+          var top = Math.min(image.height - size, Math.max(0, Math.floor((y % 1) * image.height) - 2));
+          ctx.drawImage(image, left, top, size, size, 0, 0, size, size);
+          var d = ctx.getImageData(0, 0, size, size).data, v = [];
+          for (var i = 0; i < d.length; i += 4) v.push(d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768);
+          return v.sort(function (a, b) { return a - b; })[Math.floor(v.length / 2)];
         });
     }
     function showPoint() {
